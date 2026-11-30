@@ -1,4 +1,3 @@
-
 from math import ceil
 from typing import Annotated
 from uuid import UUID
@@ -40,9 +39,7 @@ REQUIRED_UPDATE_FIELDS = {
 
 def paginate(db: Session, statement, page: int, page_size: int):
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    items = db.scalars(
-        statement.offset((page - 1) * page_size).limit(page_size)
-    ).all()
+    items = db.scalars(statement.offset((page - 1) * page_size).limit(page_size)).all()
 
     return {
         "items": items,
@@ -127,9 +124,7 @@ def list_subjects(
 
     return paginate(
         db,
-        select(Subject)
-        .where(Subject.grade_id == grade_id)
-        .order_by(Subject.name),
+        select(Subject).where(Subject.grade_id == grade_id).order_by(Subject.name),
         page,
         page_size,
     )
@@ -174,9 +169,7 @@ def list_chapters(
 
     return paginate(
         db,
-        select(Chapter)
-        .where(Chapter.book_id == book_id)
-        .order_by(Chapter.chapter_no),
+        select(Chapter).where(Chapter.book_id == book_id).order_by(Chapter.chapter_no),
         page,
         page_size,
     )
@@ -200,9 +193,7 @@ def list_pages(
 
     return paginate(
         db,
-        select(Page)
-        .where(Page.chapter_id == chapter_id)
-        .order_by(Page.page_no),
+        select(Page).where(Page.chapter_id == chapter_id).order_by(Page.page_no),
         page,
         page_size,
     )
@@ -254,9 +245,7 @@ def update_curriculum_record(
     record = get_record(db, model, record_id)
 
     try:
-        data = update_schema.model_validate(payload).model_dump(
-            exclude_unset=True
-        )
+        data = update_schema.model_validate(payload).model_dump(exclude_unset=True)
 
         if data.get("image_url") is not None:
             data["image_url"] = str(data["image_url"])
@@ -282,10 +271,7 @@ def update_curriculum_record(
     if null_fields:
         raise HTTPException(
             status_code=422,
-            detail=(
-                "These fields cannot be null: "
-                f"{', '.join(null_fields)}"
-            ),
+            detail=(f"These fields cannot be null: {', '.join(null_fields)}"),
         )
 
     if resource == "pages":
@@ -324,4 +310,3 @@ def delete_curriculum_record(
     db.commit()
 
     return None
-

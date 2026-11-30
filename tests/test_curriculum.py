@@ -1,4 +1,3 @@
-
 from uuid import uuid4
 
 import pytest
@@ -162,9 +161,7 @@ def test_student_cannot_access_admin_crud_operations(client):
             f"/curriculum/admin/{resource}/{record_id}",
             json={"name": "Unauthorized"},
         )
-        delete_response = client.delete(
-            f"/curriculum/admin/{resource}/{record_id}"
-        )
+        delete_response = client.delete(f"/curriculum/admin/{resource}/{record_id}")
 
         assert create_response.status_code == 403
         assert update_response.status_code == 403
@@ -252,9 +249,7 @@ def test_admin_can_create_update_and_delete_all_resources(
     for field, expected_value in update_payload.items():
         assert update_response.json()[field] == expected_value
 
-    delete_response = client.delete(
-        f"/curriculum/admin/{resource}/{record_id}"
-    )
+    delete_response = client.delete(f"/curriculum/admin/{resource}/{record_id}")
 
     assert delete_response.status_code == 204
 
@@ -318,9 +313,7 @@ def test_unpublished_books_are_hidden_from_public_book_listing(client):
 
     set_role(client, "student")
 
-    response = client.get(
-        f"/curriculum/subjects/{hierarchy['subject']['id']}/books"
-    )
+    response = client.get(f"/curriculum/subjects/{hierarchy['subject']['id']}/books")
 
     assert response.status_code == 200
     assert response.json()["total"] == 0

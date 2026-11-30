@@ -15,6 +15,8 @@ from app.models import (  # noqa: F401
     Topic,
     User,
 )
+from app.models.family import FamilyInvite, FamilyLink, ParentProfile, StudentProfile  # noqa: F401
+from app.models.reading_progress import ReadingProgress  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

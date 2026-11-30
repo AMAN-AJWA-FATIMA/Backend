@@ -9,3 +9,4 @@ PyJWT>=2.8,<3.0
 pytest
 ruff
 httpx
+boto3

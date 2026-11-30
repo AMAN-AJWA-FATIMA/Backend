@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 
 from app.core.database import SessionLocal
@@ -17,12 +16,8 @@ def get_or_create(db, model, filters, defaults):
 def seed_curriculum():
     with SessionLocal() as db:
         try:
-            grade_6 = get_or_create(
-                db, Grade, {"name": "Grade 6"}, {}
-            )
-            grade_7 = get_or_create(
-                db, Grade, {"name": "Grade 7"}, {}
-            )
+            grade_6 = get_or_create(db, Grade, {"name": "Grade 6"}, {})
+            grade_7 = get_or_create(db, Grade, {"name": "Grade 7"}, {})
 
             mathematics = get_or_create(
                 db,

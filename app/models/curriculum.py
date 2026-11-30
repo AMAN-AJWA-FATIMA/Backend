@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -67,6 +66,10 @@ class Book(CurriculumTimestampMixin, Base):
     published: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    pdf_storage_key: Mapped[str | None] = mapped_column(
+        String(1024),
+        nullable=True,
+    )
 
     __table_args__ = (Index("ix_books_subject_id", "subject_id"),)
 
@@ -105,6 +108,10 @@ class Page(CurriculumTimestampMixin, Base):
         Index("ix_pages_book_id", "book_id"),
         Index("ix_pages_chapter_id", "chapter_id"),
         UniqueConstraint("book_id", "page_no", name="uq_pages_book_number"),
+    )
+    image_storage_key: Mapped[str | None] = mapped_column(
+        String(1024),
+        nullable=True,
     )
 
 

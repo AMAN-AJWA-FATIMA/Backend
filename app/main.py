@@ -5,7 +5,17 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import auth, authorization_demo, curriculum, family, tasks, users
+from app.routers import (
+    auth,
+    authorization_demo,
+    bookmarks,
+    curriculum,
+    family,
+    reading_progress,
+    storage,
+    tasks,
+    users,
+)
 from app.schemas import curriculum as curriculum_schemas
 
 app = FastAPI(
@@ -22,7 +32,11 @@ app.include_router(authorization_demo.router)
 app.include_router(users.router)
 app.include_router(tasks.router)
 app.include_router(curriculum.router)
+app.include_router(reading_progress.router)
+app.include_router(bookmarks.router)
 app.include_router(family.router)
+app.include_router(storage.router)
+
 
 WEB_DIRECTORY = Path(__file__).resolve().parent.parent / "web"
 

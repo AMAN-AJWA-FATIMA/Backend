@@ -1,4 +1,3 @@
-
 """Create curriculum tables.
 
 Revision ID: 20261120_01

@@ -1,0 +1,186 @@
+{
+  "info": {
+    "name": "C04-1 - Storage, Reading Progress & Bookmarks",
+    "description": "Private object storage, reading progress, and bookmark API requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8000"},
+    {"key": "adminToken", "value": ""},
+    {"key": "studentToken", "value": ""},
+    {"key": "bookId", "value": ""},
+    {"key": "pageId", "value": ""},
+    {"key": "pageNo", "value": "1"},
+    {"key": "bookmarkId", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Private Book PDF",
+      "item": [
+        {
+          "name": "Upload Book PDF (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "file", "type": "file", "src": ""}
+              ]
+            },
+            "url": "{{baseUrl}}/storage/books/{{bookId}}/pdf"
+          }
+        },
+        {
+          "name": "Get Book PDF Signed URL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "url": "{{baseUrl}}/storage/books/{{bookId}}/pdf"
+          }
+        },
+        {
+          "name": "Delete Book PDF (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+            ],
+            "url": "{{baseUrl}}/storage/books/{{bookId}}/pdf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Private Page Images",
+      "item": [
+        {
+          "name": "Upload Page Image (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "file", "type": "file", "src": ""}
+              ]
+            },
+            "url": "{{baseUrl}}/storage/pages/{{pageId}}/image"
+          }
+        },
+        {
+          "name": "Get Page Image Signed URL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "url": "{{baseUrl}}/storage/pages/{{pageId}}/image"
+          }
+        },
+        {
+          "name": "Delete Page Image (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+            ],
+            "url": "{{baseUrl}}/storage/pages/{{pageId}}/image"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reading Progress",
+      "item": [
+        {
+          "name": "Save Reading Progress (Student)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"page_no\": {{pageNo}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/reading-progress/{{bookId}}"
+          }
+        },
+        {
+          "name": "Get Reading Progress (Student)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "url": "{{baseUrl}}/reading-progress/{{bookId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookmarks",
+      "item": [
+        {
+          "name": "Add Bookmark (Student)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"book_id\": \"{{bookId}}\", \"page_no\": {{pageNo}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/bookmarks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.id) pm.collectionVariables.set('bookmarkId', data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Bookmarks (Student)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "url": "{{baseUrl}}/bookmarks"
+          }
+        },
+        {
+          "name": "Remove Bookmark (Student)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "url": "{{baseUrl}}/bookmarks/{{bookmarkId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

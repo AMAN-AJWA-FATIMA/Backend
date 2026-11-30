@@ -13,6 +13,11 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be configured in .env}
       ACCESS_TOKEN_EXPIRE_MINUTES: "15"
       REFRESH_TOKEN_EXPIRE_DAYS: "14"
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER}
+      B2_BUCKET_NAME: ${B2_BUCKET_NAME}
+      B2_ENDPOINT_URL: ${B2_ENDPOINT_URL}
+      B2_ACCESS_KEY_ID: ${B2_ACCESS_KEY_ID}
+      B2_SECRET_ACCESS_KEY: ${B2_SECRET_ACCESS_KEY}
     depends_on:
       db:
         condition: service_healthy
