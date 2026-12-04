@@ -16,7 +16,8 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 14
 
     # Object storage
-    storage_provider: str = "r2"
+    storage_provider: str = "local"
+    files_directory: str = "files"
 
     storage_bucket_name: str = ""
 

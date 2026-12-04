@@ -1,6 +1,7 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -140,6 +141,7 @@ def upload_book_pdf(
 @router.get("/books/{book_id}/pdf")
 def get_book_pdf_url(
     book_id: uuid.UUID,
+    request: Request,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -161,7 +163,9 @@ def get_book_pdf_url(
 
     return {
         "book_id": str(book.id),
-        "url": signed_url,
+        "url": signed_url
+        if signed_url.startswith(("http://", "https://"))
+        else str(request.base_url).rstrip("/") + signed_url,
         "expires_in": settings.storage_signed_url_expire_seconds,
     }
 
@@ -291,6 +295,7 @@ def upload_page_image(
 @router.get("/pages/{page_id}/image")
 def get_page_image_url(
     page_id: uuid.UUID,
+    request: Request,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -314,7 +319,9 @@ def get_page_image_url(
 
     return {
         "page_id": str(page.id),
-        "url": signed_url,
+        "url": signed_url
+        if signed_url.startswith(("http://", "https://"))
+        else str(request.base_url).rstrip("/") + signed_url,
         "expires_in": settings.storage_signed_url_expire_seconds,
     }
 
@@ -353,3 +360,20 @@ def delete_page_image(
         "message": "Page image deleted successfully.",
         "page_id": str(page.id),
     }
+
+
+@router.get("/files/{token}", name="download_stored_file")
+def download_stored_file(token: str):
+    storage = get_storage()
+
+    try:
+        file_path = storage.get_file_path(token)
+    except ObjectStorageError as exc:
+        detail = str(exc)
+        status_code = 410 if "expired" in detail.lower() else 404
+        raise HTTPException(status_code=status_code, detail=detail) from exc
+
+    return FileResponse(
+        path=file_path,
+        filename=file_path.name,
+    )
