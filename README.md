@@ -356,11 +356,32 @@ Role restrictions are enforced by backend authorization dependencies, not only b
 
 ### Object Storage
 
-Educational PDFs and page images are stored in an S3-compatible object-storage service, such as Cloudflare R2 or Backblaze B2.
+The application supports three storage providers:
+
+- `local`: Stores uploaded PDFs and page images in a directory on the server.
+- `b2`: Uses Backblaze B2 through its S3-compatible API.
+- `r2`: Uses Cloudflare R2 through its S3-compatible API.
 
 The application stores object keys in PostgreSQL rather than storing file contents in database records.
 
-Files are retrieved through signed URLs. These URLs are time-limited and expire according to `STORAGE_SIGNED_URL_EXPIRE_SECONDS` (default: 900 seconds).
+Configure the provider using these environment variables:
+
+| Variable | Description |
+|---|---|
+| `STORAGE_PROVIDER` | Storage provider: `local`, `b2`, or `r2` |
+| `FILES_DIRECTORY` | Local directory used to store uploaded files |
+| `STORAGE_BUCKET_NAME` | Storage bucket name |
+| `STORAGE_SIGNED_URL_EXPIRE_SECONDS` | Signed-link validity period in seconds |
+
+For local storage, configure:
+
+```env
+STORAGE_PROVIDER=local
+FILES_DIRECTORY=files
+STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
+```
+
+Files are retrieved through signed URLs. These URLs expire according to `STORAGE_SIGNED_URL_EXPIRE_SECONDS` (default: 900 seconds). Expired or invalid local file links cannot be used to retrieve files.
 
 ### Storage Endpoints
 
@@ -609,6 +630,181 @@ docker/caddy/Caddyfile
 The production Compose configuration mounts this file into the Caddy container. The `DOMAIN` environment variable controls the configured domain.
 
 For a public deployment, configure DNS and allow the required inbound HTTP/HTTPS traffic so Caddy can provision and renew certificates.
+
+---
+
+### Native Linux Deployment (Without Docker)
+
+This section explains how to deploy and run the FastAPI application directly on a Linux server using Python, PostgreSQL, and systemd. Docker is not required.
+
+#### 1. Prerequisites
+
+Install the following on the Linux server:
+
+- Git
+- Python 3.12
+- PostgreSQL 16
+
+#### 2. Clone the Repository
+
+```bash
+git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git
+cd Backend
+```
+
+#### 3. Create and Activate the Virtual Environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+#### 4. Configure Environment Variables
+
+Create the environment file:
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+Configure the required database credentials, JWT secret, and storage settings.
+
+For local file storage, configure:
+
+```env
+STORAGE_PROVIDER=local
+FILES_DIRECTORY=files
+STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
+```
+
+Set the PostgreSQL connection variables:
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=task_management_db
+DB_USER=task_management_app
+DB_PASSWORD=your_database_password
+```
+
+Generate a strong JWT secret and keep all credentials private. Never commit `.env` to Git.
+
+#### 5. Configure PostgreSQL
+
+Create a dedicated PostgreSQL application user and database:
+
+```bash
+sudo -u postgres createuser --pwprompt task_management_app
+sudo -u postgres createdb -O task_management_app task_management_db
+```
+
+Use the same database credentials in `.env`.
+
+#### 6. Apply Database Migrations
+
+From the project directory, with the virtual environment activated, run:
+
+```bash
+alembic upgrade head
+```
+
+This applies all pending database migrations.
+
+#### 7. Start the FastAPI Application
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+The application will be available locally at:
+
+- API: `http://127.0.0.1:8000`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+- Health Check: `http://127.0.0.1:8000/health`
+
+Verify the application:
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "healthy"
+}
+```
+
+#### 8. Configure systemd for Persistent Operation
+
+For production deployment, systemd can manage the application as a Linux service.
+
+Create the service file:
+
+```bash
+sudo nano /etc/systemd/system/backend.service
+```
+
+Add the following configuration:
+
+```ini
+[Unit]
+Description=Backend FastAPI Application
+After=network.target postgresql.service
+
+[Service]
+User=backend
+Group=backend
+WorkingDirectory=/opt/backend
+EnvironmentFile=/opt/backend/.env
+ExecStart=/opt/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Ensure the `backend` service account exists and owns the application directory, environment file, and local storage directory. Adjust paths if the application is installed elsewhere.
+
+Enable and start the service:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable backend
+sudo systemctl start backend
+```
+
+Check service status:
+
+```bash
+sudo systemctl status backend
+```
+
+View application logs:
+
+```bash
+sudo journalctl -u backend -f
+```
+
+Restart the service after application updates:
+
+```bash
+sudo systemctl restart backend
+```
+
+#### 9. Production Networking and HTTPS
+
+For public deployment, configure a reverse proxy such as Caddy or Nginx in front of the FastAPI application.
+
+Use HTTPS for external access and keep the application bound to localhost unless a different secure network configuration is required.
+
+The application can run independently of Docker using native PostgreSQL, the Python virtual environment, and systemd.
 
 ---
 
