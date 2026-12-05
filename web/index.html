@@ -395,8 +395,38 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let accessToken=null,refreshToken=null,currentUser=null,gradesCache=[],currPage=1,currState={level:"grades",grade:null,subject:null,book:null,chapter:null},readingProgress=null,readingBookmarks=[],readingTimerStartedAt=null,readingTimerInterval=null,readingTimerElapsed=0;
+let accessToken=null,refreshToken=null,currentUser=null,gradesCache=[],currPage=1,currState={level:"grades",grade:null,subject:null,book:null,chapter:null},readingProgress=null,readingBookmarks=[],readingTimerStartedAt=null,readingTimerInterval=null,readingTimerElapsed=0,readingTimerPage=null,readingTimerBookId=null,readingTimerBaseSeconds=0,readingTimerAutosaveInterval=null,readingTimerSavePromise=null;
 function setStatus(msg,error=false){$("status").textContent=msg||"";$("status").classList.toggle("error",!!error)}
+async function saveActiveReadingProgress(bookId,pageNo){
+    if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
+
+    const previousSave=readingTimerSavePromise;
+    let saveRequest;
+
+    saveRequest=(async()=>{
+        if(previousSave)await previousSave.catch(()=>{});
+
+        if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
+
+        const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
+        const total=readingTimerBaseSeconds+elapsed;
+
+        return api(
+            `/reading-progress/${bookId}`,
+            method("PUT",{page_no:pageNo,time_spent_seconds:total})
+        );
+    })();
+
+    readingTimerSavePromise=saveRequest;
+
+    try{
+        const result=await saveRequest;
+        if(result&&currState.book?.id===bookId)readingProgress=result;
+        return result;
+    }finally{
+        if(readingTimerSavePromise===saveRequest)readingTimerSavePromise=null;
+    }
+}
 function showJSON(el,data){if(el)el.textContent=JSON.stringify(data,null,2)}
 let refreshing=null;
 function refreshSession(){if(!refreshing){refreshing=(async()=>{const res=await fetch("/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refreshToken})});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.detail||"Session expired.");accessToken=d.access_token;refreshToken=d.refresh_token})().finally(()=>{refreshing=null})}return refreshing}
@@ -439,7 +469,30 @@ function method(method,body){return{method,body:body===undefined?undefined:JSON.
 function roleIs(r){return currentUser?.role===r}
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function displayAccount(u){$("accountDetails").innerHTML=`<div class="list"><div class="item"><div class="item-main"><div class="item-title">${safe(u.full_name)}</div><div class="item-meta">${safe(u.email)}</div></div><span class="pill">Account #${safe(u.id)}</span></div><div class="note">Account ID: ${safe(u.id)} • Created: ${safe(u.created_at||"—")}</div></div>`}
-function activate(section){document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section===section));document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+section))}
+async function activate(section){
+    if(section!=="curriculum"&&readingTimerStartedAt){
+        try{
+            await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);
+            setStatus("Reading progress saved.");
+        }catch(err){
+            setStatus(`Could not save reading progress: ${err.message}`,true);
+            return;
+        }
+
+        if(readingTimerInterval)clearInterval(readingTimerInterval);
+        if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
+
+        readingTimerStartedAt=null;
+        readingTimerPage=null;
+        readingTimerBookId=null;
+        readingTimerBaseSeconds=0;
+        readingTimerInterval=null;
+        readingTimerAutosaveInterval=null;
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section===section));
+    document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+section));
+}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>activate(b.dataset.section)));
 function applyTheme(t){document.documentElement.setAttribute("data-theme",t);$("themeBtn").textContent=t==="dark"?"Light mode":"Dark mode";$("themeBtn").setAttribute("aria-pressed",String(t==="dark"))}
 applyTheme(document.documentElement.getAttribute("data-theme")||"light");
@@ -462,34 +515,50 @@ async function initialLoads(){if(roleIs("student")){await loadGrades().catch(()=
 function roleConfig(){let r=currentUser.role;$("dashboardNav").classList.toggle("hidden",r!=="student");$("studentProfileCard").classList.toggle("hidden",r!=="student");$("familyNav").classList.toggle("hidden",r==="admin");$("tasksNav").classList.toggle("hidden",r==="parent");$("parentProfileCard").classList.toggle("hidden",r!=="parent");$("inviteCard").classList.toggle("hidden",r!=="student");$("linkCard").classList.toggle("hidden",r!=="parent");$("childrenCard").classList.toggle("hidden",r!=="parent");$("adminNav").classList.toggle("hidden",r!=="admin");$("taskHint").textContent=r==="admin"?"Tasks visible to your admin account.":"Tasks belonging to your account."}
 $("registerForm").onsubmit=async e=>{e.preventDefault();try{let d=await api("/auth/register",method("POST",{full_name:$("regName").value,email:$("regEmail").value,password:$("regPassword").value,role:$("regRole").value}),false);setStatus(`Account created (${d.role}). Sign in to continue.`);e.target.reset()}catch(err){setStatus(err.message,true)}};
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{let d=await api("/auth/login",method("POST",{email:$("loginEmail").value,password:$("loginPassword").value}),false);e.target.reset();await postLogin(d)}catch(err){if(!currentUser){accessToken=null;refreshToken=null}setStatus(err.message,true)}};
-function clearSession(){accessToken=null;refreshToken=null;currentUser=null;currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};["studentName","studentSchool","studentExam","studentDob","parentName","parentPhone","inviteCode","taskTitle","taskDescription","adminRecordId","adminBody"].forEach(id=>$(id).value="");$("studentGrade").value="";$("studentLanguage").value="English";$("studentProfileState").textContent="";$("parentProfileState").textContent="";$("accountDetails").textContent="Loading account details…";$("inviteResult").innerHTML="";$("childrenList").innerHTML='<div class="empty">Use refresh to load linked children.</div>';$("taskList").innerHTML='<div class="empty">Refresh to load tasks.</div>';$("usersList").innerHTML='<div class="empty">Load users to view registered accounts.</div>';$("curriculumContent").innerHTML='<div class="empty">Load grades to begin exploring.</div>';$("curriculumPager").textContent="";$("adminResult").textContent="Admin operation response will appear here.";$("apiOutput").textContent="Responses will be shown here. Tokens are not displayed.";$("appView").classList.add("hidden");$("authView").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}
-async function logout(){let warn="";if(refreshToken){try{await api("/auth/logout",method("POST",{refresh_token:refreshToken}),false)}catch(e){warn=" The server could not revoke the token: "+e.message}}clearSession();setStatus("Logged out."+(warn||" Refresh token revoked."),!!warn)}
-$("logoutBtn").onclick=logout;$("logoutInline").onclick=logout;
-$("refreshTokenBtn").onclick=async()=>{if(!refreshToken)return setStatus("No active refresh token.",true);try{let d=await api("/auth/refresh",method("POST",{refresh_token:refreshToken}),false);accessToken=d.access_token;refreshToken=d.refresh_token;showJSON($("apiOutput"),{status:"Refresh token rotated",access_expires_in:d.expires_in,refresh_expires_in:d.refresh_expires_in,token_values:"hidden"});setStatus("Refresh successful. Previous refresh token is revoked.")}catch(e){setStatus(e.message,true)}};
-$("checkAdmin").onclick=async()=>{try{showJSON($("apiOutput"),await api("/admin/dashboard"));setStatus("Admin endpoint access granted.")}catch(e){showJSON($("apiOutput"),{error:e.message});setStatus(e.message,true)}};
-$("checkParent").onclick=async()=>{try{showJSON($("apiOutput"),await api("/parent/dashboard"));setStatus("Parent endpoint access granted.")}catch(e){showJSON($("apiOutput"),{error:e.message});setStatus(e.message,true)}};
+function clearSession(){
+if(readingTimerInterval)clearInterval(readingTimerInterval);
+if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
+readingTimerStartedAt=null;
+readingTimerPage=null;
+readingTimerBookId=null;
+readingTimerBaseSeconds=0;
+readingTimerElapsed=0;
+readingTimerInterval=null;
+readingTimerAutosaveInterval=null;
+accessToken=null;refreshToken=null;currentUser=null;currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};["studentName","studentSchool","studentExam","studentDob","parentName","parentPhone","inviteCode","taskTitle","taskDescription","adminRecordId","adminBody"].forEach(id=>$(id).value="");$("studentGrade").value="";$("studentLanguage").value="English";$("studentProfileState").textContent="";$("parentProfileState").textContent="";$("accountDetails").textContent="Loading account details…";$("inviteResult").innerHTML="";$("childrenList").innerHTML='<div class="empty">Use refresh to load linked children.</div>';$("taskList").innerHTML='<div class="empty">Refresh to load tasks.</div>';$("usersList").innerHTML='<div class="empty">Load users to view registered accounts.</div>';$("curriculumContent").innerHTML='<div class="empty">Load grades to begin exploring.</div>';$("curriculumPager").textContent="";$("adminResult").textContent="Admin operation response will appear here.";$("apiOutput").textContent="Responses will be shown here. Tokens are not displayed.";$("appView").classList.add("hidden");$("authView").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}
+async function logout(){
+    let warn="";
 
-// Student profile
-async function loadGrades(){let d=await api("/curriculum/grades?page=1&page_size=100",{},false);gradesCache=d.items||[];$("studentGrade").innerHTML='<option value="">Choose grade</option>'+gradesCache.map(g=>`<option value="${safe(g.id)}">${safe(g.name)}</option>`).join("");}
-async function loadStudentProfile(){let p=await api("/profiles/student/me");$("studentName").value=p.name||"";$("studentGrade").value=p.grade_id||"";$("studentSchool").value=p.school||"";$("studentExam").value=p.exam_date||"";$("studentDob").value=p.date_of_birth||"";$("studentLanguage").value=p.preferred_language||"English";$("studentProfileState").textContent=`Profile loaded • Parent consent: ${p.parent_consent_given?"given":"not recorded"}${p.parent_consent_date?" • "+p.parent_consent_date:""}`;return p}
-$("loadStudentProfile").onclick=()=>loadStudentProfile().then(()=>setStatus("Student profile reloaded.")).catch(e=>setStatus(e.message,true));
-$("studentProfileForm").onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    let body={name:$("studentName").value,grade_id:$("studentGrade").value,school:$("studentSchool").value||null,exam_date:$("studentExam").value||null,date_of_birth:$("studentDob").value||null,preferred_language:$("studentLanguage").value};
-    let existing=null;
-    try{
-      existing=await api("/profiles/student/me");
-    }catch(err){
-      if(err.status!==404)throw err;
+    if(readingTimerStartedAt){
+        try{
+            await saveActiveReadingProgress(
+                readingTimerBookId,
+                readingTimerPage
+            );
+        }catch(err){
+            setStatus(
+                `Could not save reading progress. Logout cancelled: ${err.message}`,
+                true
+            );
+            return;
+        }
     }
-    let d=await api(existing?"/profiles/student/me":"/profiles/student",method(existing?"PATCH":"POST",body));
-    $("studentProfileState").textContent=`Saved profile for ${d.name}. Consent status: ${d.parent_consent_given?"given":"not recorded"}`;
-    setStatus("Student profile saved.");
-  }catch(e){
-    setStatus(e.message,true);
-  }
-};
+
+    if(refreshToken){
+        try{
+            await api(
+                "/auth/logout",
+                method("POST",{refresh_token:refreshToken}),
+                false
+            );
+        }catch(e){
+            warn=" The server could not revoke the token: "+e.message;
+        }
+    }
+
+    clearSession();
+    setStatus("Logged out."+(warn||" Refresh token revoked."),!!warn);
+}
 
 // Parent profile
 async function loadParentProfile(){let p=await api("/profiles/parent/me");$("parentName").value=p.name||"";$("parentPhone").value=p.phone||"";$("parentProfileState").textContent="Profile loaded.";return p}
@@ -550,33 +619,127 @@ setStatus("Bookmark updated.")
 }catch(err){setStatus(err.message,true)}
 });
 
-document.querySelectorAll(".timer-btn").forEach(b=>b.onclick=()=>{
-if(readingTimerInterval){clearInterval(readingTimerInterval);readingTimerInterval=null}
-readingTimerStartedAt=Date.now();readingTimerPage=Number(b.dataset.page);
-b.textContent="Timer running…";
-readingTimerInterval=setInterval(()=>{
-let elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
-b.textContent=`Timer running: ${Math.floor(elapsed/60)}m ${elapsed%60}s`;
-},1000);
-setStatus(`Reading timer started for page ${readingTimerPage}.`)
+document.querySelectorAll(".timer-btn").forEach(b=>b.onclick=async()=>{
+    if(readingTimerStartedAt){
+        try{
+            await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);
+        }catch(err){
+            setStatus(`Previous timer could not be saved: ${err.message}`,true);
+            return;
+        }
+    }
+
+    if(readingTimerInterval)clearInterval(readingTimerInterval);
+    if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
+
+    readingTimerStartedAt=Date.now();
+    readingTimerPage=Number(b.dataset.page);
+    readingTimerBookId=bookId;
+    readingTimerBaseSeconds=Number(readingProgress?.time_spent_seconds||0);
+
+    b.textContent="Timer running…";
+
+    readingTimerInterval=setInterval(()=>{
+        const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
+        b.textContent=`Timer running: ${Math.floor(elapsed/60)}m ${elapsed%60}s`;
+    },1000);
+
+    readingTimerAutosaveInterval=setInterval(async()=>{
+        try{
+            await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);
+            setStatus("Reading progress autosaved.");
+        }catch(err){
+            setStatus(`Autosave failed: ${err.message}`,true);
+        }
+    },30000);
+
+    setStatus(`Reading timer started for page ${readingTimerPage}.`);
 });
 
 document.querySelectorAll(".save-reading-btn").forEach(b=>b.onclick=async()=>{
-let pageNo=Number(b.dataset.page),sessionSeconds=0;
-if(readingTimerStartedAt&&readingTimerPage===pageNo){
-sessionSeconds=Math.floor((Date.now()-readingTimerStartedAt)/1000);
-if(readingTimerInterval)clearInterval(readingTimerInterval);
-readingTimerInterval=null;readingTimerStartedAt=null;readingTimerPage=null;
-}
-let previous=readingProgress?.time_spent_seconds||0;
-try{
-readingProgress=await api(`/reading-progress/${bookId}`,method("PUT",{page_no:pageNo,time_spent_seconds:previous+sessionSeconds}));
-setStatus(`Reading progress saved. Total recorded: ${Math.floor(readingProgress.time_spent_seconds/60)}m ${readingProgress.time_spent_seconds%60}s`);
-loadCurriculum();
-}catch(err){setStatus(err.message,true)}
+    const pageNo=Number(b.dataset.page);
+
+    try{
+        let result;
+
+        if(readingTimerStartedAt&&readingTimerBookId===bookId&&readingTimerPage===pageNo){
+            result=await saveActiveReadingProgress(bookId,pageNo);
+
+            if(readingTimerInterval)clearInterval(readingTimerInterval);
+            if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
+
+            readingTimerStartedAt=null;
+            readingTimerPage=null;
+            readingTimerBookId=null;
+            readingTimerBaseSeconds=0;
+            readingTimerInterval=null;
+            readingTimerAutosaveInterval=null;
+        }else{
+            const previous=Number(readingProgress?.time_spent_seconds||0);
+
+            result=await api(
+                `/reading-progress/${bookId}`,
+                method("PUT",{page_no:pageNo,time_spent_seconds:previous})
+            );
+
+            readingProgress=result;
+        }
+
+        setStatus(`Reading progress saved. Total recorded: ${Math.floor(result.time_spent_seconds/60)}m ${result.time_spent_seconds%60}s`);
+        loadCurriculum();
+    }catch(err){
+        setStatus(err.message,true);
+    }
 });
 }
-}else{$("curriculumContent").innerHTML=items.map(x=>{let label=level==="grades"?x.name:level==="subjects"?x.name:level==="books"?x.title:`Chapter ${x.chapter_no}: ${x.title}`;let info=level==="books"?`<p>${safe(x.description||"")}</p><span class="pill">${x.published?"Published":"Not published"}</span>${x.published?`<div class="curriculum-actions"><button class="btn small pdf-btn" data-id="${safe(x.id)}">Open PDF</button></div>`:""}`:"";return `<article class="book-row"><div class="item"><div class="item-main"><div class="item-title">${safe(label)}</div>${info}</div><button class="btn small primary browse-btn" data-id="${safe(x.id)}">${level==="chapters"?"Open pages":"Explore"}</button></div></article>`}).join("");document.querySelectorAll(".browse-btn").forEach(b=>b.onclick=()=>{let item=items.find(x=>x.id===b.dataset.id);if(level==="grades"){currState.grade=item;currState.level="subjects"}else if(level==="subjects"){currState.subject=item;currState.level="books"}else if(level==="books"){currState.book=item;currState.level="chapters";trackRecentBook(item)}else if(level==="chapters"){currState.chapter=item;currState.level="pages"}currPage=1;loadCurriculum()});document.querySelectorAll(".pdf-btn").forEach(b=>b.onclick=async()=>{let tab=window.open("about:blank","_blank");if(!tab){setStatus("Pop-up blocked. Allow pop-ups to open the PDF.",true);return}tab.opener=null;try{let d=await api(`/storage/books/${b.dataset.id}/pdf`);tab.location=d.url;setStatus("Opening book PDF.")}catch(err){tab.close();setStatus(err.message,true)}})}let prev=document.createElement("button");prev.className="btn small";prev.textContent="Previous";prev.disabled=currPage<=1;prev.onclick=()=>{currPage--;loadCurriculum()};let next=document.createElement("button");next.className="btn small";next.textContent="Next";next.disabled=currPage>=d.pages;next.onclick=()=>{currPage++;loadCurriculum()};let pbar=document.createElement("div");pbar.className="pagination";pbar.append(prev,next);$("curriculumContent").append(pbar)}catch(e){$("curriculumContent").innerHTML=`<div class="empty">${safe(e.message)}</div>`;setStatus(e.message,true)}}
+}else{$("curriculumContent").innerHTML=items.map(x=>{let label=level==="grades"?x.name:level==="subjects"?x.name:level==="books"?x.title:`Chapter ${x.chapter_no}: ${x.title}`;let info=level==="books"?`<p>${safe(x.description||"")}</p><span class="pill">${x.published?"Published":"Not published"}</span>${x.published?`<div class="curriculum-actions"><button class="btn small pdf-btn" data-id="${safe(x.id)}">Open PDF</button></div>`:""}`:"";return `<article class="book-row"><div class="item"><div class="item-main"><div class="item-title">${safe(label)}</div>${info}</div><button class="btn small primary browse-btn" data-id="${safe(x.id)}">${level==="chapters"?"Open pages":"Explore"}</button></div></article>`}).join("");
+document.querySelectorAll(".browse-btn").forEach(b=>b.onclick=async()=>{
+    let item=items.find(x=>x.id===b.dataset.id);
+
+    if(
+        level==="books" &&
+        readingTimerStartedAt &&
+        readingTimerBookId!==item.id
+    ){
+        try{
+            await saveActiveReadingProgress(
+                readingTimerBookId,
+                readingTimerPage
+            );
+        }catch(err){
+            setStatus(`Could not save previous book progress: ${err.message}`,true);
+            return;
+        }
+
+        if(readingTimerInterval)clearInterval(readingTimerInterval);
+        if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
+
+        readingTimerStartedAt=null;
+        readingTimerPage=null;
+        readingTimerBookId=null;
+        readingTimerBaseSeconds=0;
+        readingTimerInterval=null;
+        readingTimerAutosaveInterval=null;
+    }
+
+    if(level==="grades"){
+        currState.grade=item;
+        currState.level="subjects";
+    }else if(level==="subjects"){
+        currState.subject=item;
+        currState.level="books";
+    }else if(level==="books"){
+        currState.book=item;
+        currState.level="chapters";
+        trackRecentBook(item);
+    }else if(level==="chapters"){
+        currState.chapter=item;
+        currState.level="pages";
+    }
+
+    currPage=1;
+    loadCurriculum();
+});document.querySelectorAll(".pdf-btn").forEach(b=>b.onclick=async()=>{let tab=window.open("about:blank","_blank");if(!tab){setStatus("Pop-up blocked. Allow pop-ups to open the PDF.",true);return}tab.opener=null;try{let d=await api(`/storage/books/${b.dataset.id}/pdf`);tab.location=d.url;setStatus("Opening book PDF.")}catch(err){tab.close();setStatus(err.message,true)}})}let prev=document.createElement("button");prev.className="btn small";prev.textContent="Previous";prev.disabled=currPage<=1;prev.onclick=()=>{currPage--;loadCurriculum()};let next=document.createElement("button");next.className="btn small";next.textContent="Next";next.disabled=currPage>=d.pages;next.onclick=()=>{currPage++;loadCurriculum()};let pbar=document.createElement("div");pbar.className="pagination";pbar.append(prev,next);$("curriculumContent").append(pbar)}catch(e){$("curriculumContent").innerHTML=`<div class="empty">${safe(e.message)}</div>`;setStatus(e.message,true)}}
 document.querySelector('[data-section="curriculum"]').addEventListener("click",()=>loadCurriculum());
 
 // Tasks

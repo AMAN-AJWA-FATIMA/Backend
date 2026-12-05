@@ -1,6 +1,6 @@
 # Backend API
 
-A containerized REST API for authentication, task management, educational curriculum, parent–student profiles, file storage, and reading progress tracking.
+A RESTful API built with FastAPI and PostgreSQL for authentication, task management, educational curriculum, parent–student profiles, file storage, and reading progress tracking.
 
 <p align="center">
   <a href="https://github.com/AMAN-AJWA-FATIMA/Backend/actions/workflows/ci.yml">
@@ -26,8 +26,10 @@ A containerized REST API for authentication, task management, educational curric
 - [File Storage and Reading](#file-storage-and-reading)
 - [Database and Migrations](#database-and-migrations)
 - [Administrator Setup](#administrator-setup)
+- [Curriculum Seed Data](#curriculum-seed-data)
 - [Postman Collection](#postman-collection)
 - [Production Deployment](#production-deployment)
+- [Native Linux Deployment (Without Docker)](#native-linux-deployment-without-docker)
 - [Testing and CI](#testing-and-ci)
 - [Security](#security)
 - [Project Structure](#project-structure)
@@ -38,7 +40,14 @@ A containerized REST API for authentication, task management, educational curric
 
 Backend API is a RESTful application built with FastAPI and PostgreSQL. It provides authentication, role-based authorization, task management, educational curriculum management, parent–student relationships, and student reading features.
 
-The application uses SQLAlchemy 2.x for database operations and Alembic for schema migrations. Docker Compose provides containerized application services. S3-compatible object storage is used for educational PDFs and page images, with time-limited signed URLs for file access.
+The application uses SQLAlchemy 2.x for database operations and Alembic for schema migrations.
+
+It supports local server-side file storage as well as S3-compatible object storage through Backblaze B2 and Cloudflare R2. Files are accessed through time-limited signed URLs.
+
+The project can run in two deployment environments:
+
+- **Docker deployment:** Uses Docker Compose for containerized services.
+- **Native Linux deployment:** Uses a Python virtual environment, PostgreSQL, and systemd without Docker.
 
 The repository also includes a web interface, automated tests, CI configuration, deployment files, and a Postman collection.
 
@@ -73,7 +82,8 @@ flowchart TD
     Storage["Storage Service"]
 
     DB[("PostgreSQL 16")]
-    ObjectStore[("S3-Compatible Storage")]
+    LocalStore[("Local File Storage")]
+    CloudStore[("S3-Compatible Storage")]
     Migrations["Alembic Migrations"]
 
     Client --> API
@@ -90,7 +100,8 @@ flowchart TD
     Family --> DB
     Reading --> DB
     Storage --> DB
-    Storage --> ObjectStore
+    Storage --> LocalStore
+    Storage --> CloudStore
     Migrations --> DB
 ```
 
@@ -107,7 +118,7 @@ flowchart TD
 | PyJWT | JWT authentication |
 | Argon2 | Password hashing |
 | boto3 | S3-compatible object storage integration |
-| Docker Compose | Container orchestration |
+| Docker Compose | Optional container orchestration |
 | Caddy | Reverse proxy and HTTPS support |
 | Pytest | Automated testing |
 | Ruff | Linting |
@@ -119,10 +130,17 @@ flowchart TD
 
 ### Prerequisites
 
+For Docker deployment:
+
 - Git
 - Docker Engine or Docker Desktop
 - Docker Compose
-- Python 3.12 (for local development)
+
+For native Linux deployment:
+
+- Git
+- Python 3.12
+- PostgreSQL 16
 
 ### 1. Clone the repository
 
@@ -139,7 +157,7 @@ Create a local environment file:
 cp .env.example .env
 ```
 
-Edit `.env` and provide the required database credentials, JWT signing secret, and object-storage configuration.
+Edit `.env` and provide the required database credentials, JWT signing secret, and storage configuration.
 
 Do not commit `.env` or share its secret values.
 
@@ -207,9 +225,16 @@ The application reads its configuration from environment variables.
 
 ### Object storage
 
+The application supports three storage providers:
+
+- `local`: Stores uploaded PDFs and page images in a directory on the server.
+- `b2`: Uses Backblaze B2 through its S3-compatible API.
+- `r2`: Uses Cloudflare R2 through its S3-compatible API.
+
 | Variable | Description |
 |---|---|
-| `STORAGE_PROVIDER` | Storage provider: `r2` or `b2` |
+| `STORAGE_PROVIDER` | Storage provider: `local`, `b2`, or `r2` |
+| `FILES_DIRECTORY` | Local directory used to store uploaded files |
 | `STORAGE_BUCKET_NAME` | Configured storage bucket |
 | `STORAGE_SIGNED_URL_EXPIRE_SECONDS` | Signed URL validity period |
 | `R2_ACCOUNT_ID` | Cloudflare R2 account identifier |
@@ -223,9 +248,21 @@ The application reads its configuration from environment variables.
 | `B2_SECRET_ACCESS_KEY` | Backblaze B2 secret key |
 | `B2_BUCKET_NAME` | Backblaze B2 bucket |
 
+For local storage:
+
+```env
+STORAGE_PROVIDER=local
+FILES_DIRECTORY=files
+STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
+```
+
+Local files are stored relative to the application working directory when `FILES_DIRECTORY` is a relative path.
+
+Signed URLs expire according to `STORAGE_SIGNED_URL_EXPIRE_SECONDS`. Expired or invalid local file links cannot be used to retrieve files.
+
 The development Compose configuration exposes PostgreSQL on host port `5433` and uses port `5432` inside the container network.
 
-The example environment file provides configuration variable names and placeholders only. Supply real credentials through the deployment environment.
+The `.env.example` file contains environment variable names only. Supply actual credentials through the deployment environment.
 
 ---
 
@@ -364,15 +401,6 @@ The application supports three storage providers:
 
 The application stores object keys in PostgreSQL rather than storing file contents in database records.
 
-Configure the provider using these environment variables:
-
-| Variable | Description |
-|---|---|
-| `STORAGE_PROVIDER` | Storage provider: `local`, `b2`, or `r2` |
-| `FILES_DIRECTORY` | Local directory used to store uploaded files |
-| `STORAGE_BUCKET_NAME` | Storage bucket name |
-| `STORAGE_SIGNED_URL_EXPIRE_SECONDS` | Signed-link validity period in seconds |
-
 For local storage, configure:
 
 ```env
@@ -381,7 +409,9 @@ FILES_DIRECTORY=files
 STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
 ```
 
-Files are retrieved through signed URLs. These URLs expire according to `STORAGE_SIGNED_URL_EXPIRE_SECONDS` (default: 900 seconds). Expired or invalid local file links cannot be used to retrieve files.
+Files are retrieved through signed URLs. Local signed links are validated using HMAC signatures and expiration timestamps.
+
+Expired or tampered links cannot be used to retrieve files.
 
 ### Storage Endpoints
 
@@ -402,7 +432,7 @@ Upload requirements:
 - File type and file signature validation are performed by the API.
 - Access to unpublished book content is restricted to administrators.
 
-The API returns a signed URL and its expiry information when a file is requested. Clients should request a new URL after expiration rather than relying on an old URL.
+Clients should request a new signed URL after expiration rather than relying on an old URL.
 
 ### Reading Progress
 
@@ -471,19 +501,25 @@ For the development Compose environment:
 docker compose exec api alembic upgrade head
 ```
 
+For a native Linux deployment, activate the virtual environment and run:
+
+```bash
+alembic upgrade head
+```
+
 ### Migration Commands
 
 ```bash
 # View current revision
-docker compose exec api alembic current
+alembic current
 
 # View migration history
-docker compose exec api alembic history
+alembic history
 
 # Generate a migration during development
 alembic revision --autogenerate -m "describe schema change"
 
-# Apply migrations locally
+# Apply migrations
 alembic upgrade head
 ```
 
@@ -495,20 +531,34 @@ Database schema changes should be managed through Alembic migrations rather than
 
 Public registration is restricted to student accounts. Administrator accounts are provisioned using the administrator CLI script.
 
-Run inside the API container:
+For Docker:
 
 ```bash
 docker compose exec api python scripts/create_admin.py
+```
+
+For native Linux, from the project directory with the virtual environment activated:
+
+```bash
+python scripts/create_admin.py
 ```
 
 The script prompts for administrator details and requires a password of at least 12 characters.
 
 ## Curriculum Seed Data
 
-A development seed script is available:
+A development seed script is available.
+
+For Docker:
 
 ```bash
 docker compose exec api python scripts/seed_curriculum.py
+```
+
+For native Linux:
+
+```bash
+python scripts/seed_curriculum.py
 ```
 
 The script creates sample grades, subjects, books, and chapters using get-or-create operations.
@@ -531,9 +581,14 @@ Import the collection into Postman and configure the API base URL:
 http://localhost:8000
 ```
 
-Use the collection to test the storage, reading-progress, and bookmark requests included in it.
+Use the collection to test:
 
-For storage tests, configure valid object-storage credentials before uploading files.
+- Book PDF upload, retrieval, and deletion.
+- Page image upload, retrieval, and deletion.
+- Reading progress creation and retrieval.
+- Bookmark creation, listing, and deletion.
+
+Use appropriate student and administrator bearer tokens when testing protected endpoints.
 
 For broader API testing, Swagger UI is available at:
 
@@ -541,22 +596,18 @@ For broader API testing, Swagger UI is available at:
 http://localhost:8000/docs
 ```
 
-Use separate student, parent, and administrator accounts when testing role-restricted endpoints.
-
 ---
 
 ## Production Deployment
 
 The repository provides production-oriented Docker and Compose configuration, an environment-variable template, and a Caddy reverse-proxy configuration.
 
-The technical deployment member is responsible for provisioning the staging environment and performing the actual deployment.
-
 ### Deployment Prerequisites
 
 - Docker Engine with Docker Compose.
 - A server or staging environment.
 - A configured PostgreSQL database.
-- An S3-compatible object-storage bucket.
+- A configured storage provider.
 - A domain name if public HTTPS access is required.
 - Production environment variables and unique secrets.
 
@@ -565,7 +616,7 @@ The technical deployment member is responsible for provisioning the staging envi
 1. Clone the repository on the deployment server.
 2. Create the production environment file from `.env.example`.
 3. Configure database credentials and a strong JWT signing secret.
-4. Configure the selected object-storage provider and bucket.
+4. Configure the selected storage provider.
 5. Set the production domain.
 6. Confirm that secrets are supplied through the deployment environment and are not committed to Git.
 
@@ -611,14 +662,6 @@ For a domain-based deployment:
 curl -f https://your-domain/health
 ```
 
-Expected response:
-
-```json
-{
-  "status": "healthy"
-}
-```
-
 ### Reverse Proxy and HTTPS
 
 The Caddy configuration is located at:
@@ -633,66 +676,104 @@ For a public deployment, configure DNS and allow the required inbound HTTP/HTTPS
 
 ---
 
-### Native Linux Deployment (Without Docker)
+## Native Linux Deployment (Without Docker)
 
-This section explains how to deploy and run the FastAPI application directly on a Linux server using Python, PostgreSQL, and systemd. Docker is not required.
+These instructions deploy the FastAPI application directly on an Ubuntu/Linux server using Python, PostgreSQL, and systemd. Docker is not required.
 
-#### 1. Prerequisites
+### 1. Install Prerequisites
 
-Install the following on the Linux server:
-
-- Git
-- Python 3.12
-- PostgreSQL 16
-
-#### 2. Clone the Repository
+On Ubuntu:
 
 ```bash
-git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git
-cd Backend
+sudo apt update
+sudo apt install -y git python3 python3-venv python3-pip postgresql
 ```
 
-#### 3. Create and Activate the Virtual Environment
+Install Python 3.12 if it is not available through the distribution packages.
+
+### 2. Create the Application Service Account
+
+Create a dedicated Linux service account:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
+sudo useradd --system --user-group --create-home --home-dir /var/lib/backend --shell /usr/sbin/nologin backend
 ```
 
-#### 4. Configure Environment Variables
-
-Create the environment file:
+Create the application directory:
 
 ```bash
-cp .env.example .env
-nano .env
+sudo mkdir -p /opt/backend
+sudo chown "$USER":"$USER" /opt/backend
 ```
 
-Configure the required database credentials, JWT secret, and storage settings.
+### 3. Clone the Repository
 
-For local file storage, configure:
-
-```env
-STORAGE_PROVIDER=local
-FILES_DIRECTORY=files
-STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
+```bash
+git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git /opt/backend
 ```
 
-Set the PostgreSQL connection variables:
+For a private repository, authenticate with GitHub before cloning.
+
+Set application ownership:
+
+```bash
+sudo chown -R backend:backend /opt/backend
+cd /opt/backend
+```
+
+### 4. Create the Python Environment
+
+```bash
+sudo -u backend python3 -m venv /opt/backend/.venv
+sudo -u backend /opt/backend/.venv/bin/pip install --upgrade pip
+sudo -u backend /opt/backend/.venv/bin/pip install -r /opt/backend/requirements.txt
+```
+
+### 5. Configure Environment Variables
+
+Create the environment file from the supplied template:
+
+```bash
+cd /opt/backend
+sudo cp .env.example .env
+sudo nano .env
+```
+
+Configure the required variables using the actual server credentials:
 
 ```env
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=task_management_db
 DB_USER=task_management_app
-DB_PASSWORD=your_database_password
+DB_PASSWORD=YOUR_DATABASE_PASSWORD
+
+JWT_SECRET_KEY=YOUR_LONG_RANDOM_SECRET
+
+STORAGE_PROVIDER=local
+FILES_DIRECTORY=files
+STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
 ```
 
-Generate a strong JWT secret and keep all credentials private. Never commit `.env` to Git.
+Generate a secure JWT secret:
 
-#### 5. Configure PostgreSQL
+```bash
+openssl rand -hex 32
+```
+
+Replace the placeholders with actual values. Use the same database credentials when creating the PostgreSQL role and database. Never commit `.env` or share its secrets.
+
+Set file ownership and permissions:
+
+```bash
+sudo chown backend:backend /opt/backend/.env
+sudo chmod 600 /opt/backend/.env
+sudo -u backend mkdir -p /opt/backend/files
+```
+
+The `files` directory is relative to `/opt/backend`, because that is the application working directory.
+
+### 6. Configure PostgreSQL
 
 Create a dedicated PostgreSQL application user and database:
 
@@ -703,30 +784,34 @@ sudo -u postgres createdb -O task_management_app task_management_db
 
 Use the same database credentials in `.env`.
 
-#### 6. Apply Database Migrations
+### 7. Apply Database Migrations
 
-From the project directory, with the virtual environment activated, run:
+Run the migration command:
 
 ```bash
-alembic upgrade head
+sudo -u backend /opt/backend/.venv/bin/alembic upgrade head
 ```
 
 This applies all pending database migrations.
 
-#### 7. Start the FastAPI Application
+### 8. Test the Application
+
+Start the application temporarily:
 
 ```bash
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+sudo -u backend /opt/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The application will be available locally at:
+Verify the following endpoints:
 
-- API: `http://127.0.0.1:8000`
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
-- Health Check: `http://127.0.0.1:8000/health`
+| Resource | URL |
+|---|---|
+| API | http://127.0.0.1:8000 |
+| Swagger UI | http://127.0.0.1:8000/docs |
+| ReDoc | http://127.0.0.1:8000/redoc |
+| Health check | http://127.0.0.1:8000/health |
 
-Verify the application:
+Verify the health endpoint:
 
 ```bash
 curl http://127.0.0.1:8000/health
@@ -740,11 +825,11 @@ Expected response:
 }
 ```
 
-#### 8. Configure systemd for Persistent Operation
+Stop the temporary server using `Ctrl + C`.
 
-For production deployment, systemd can manage the application as a Linux service.
+### 9. Configure systemd for Persistent Operation
 
-Create the service file:
+Create a systemd service file:
 
 ```bash
 sudo nano /etc/systemd/system/backend.service
@@ -770,14 +855,20 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-Ensure the `backend` service account exists and owns the application directory, environment file, and local storage directory. Adjust paths if the application is installed elsewhere.
-
 Enable and start the service:
 
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable backend
 sudo systemctl start backend
+```
+
+Verify that the service is enabled and running, then check the health endpoint:
+
+```bash
+sudo systemctl is-enabled backend
+sudo systemctl is-active backend
+curl -f http://127.0.0.1:8000/health
 ```
 
 Check service status:
@@ -798,19 +889,23 @@ Restart the service after application updates:
 sudo systemctl restart backend
 ```
 
-#### 9. Production Networking and HTTPS
+### 10. Production Networking and HTTPS
+
+The application listens on `127.0.0.1:8000`.
 
 For public deployment, configure a reverse proxy such as Caddy or Nginx in front of the FastAPI application.
 
 Use HTTPS for external access and keep the application bound to localhost unless a different secure network configuration is required.
 
-The application can run independently of Docker using native PostgreSQL, the Python virtual environment, and systemd.
+The application can run independently of Docker using native PostgreSQL, the Python virtual environment, local file storage, and systemd.
 
 ---
 
 ## Testing and CI
 
 ### Run Tests Locally
+
+Activate the virtual environment and run:
 
 ```bash
 pytest -v
@@ -855,12 +950,13 @@ The automated test suite covers the application modules included in the reposito
 - Role-based dependencies restrict protected operations.
 - Parent access to student information is limited to linked children.
 - Storage objects are accessed through expiring signed URLs.
+- Local signed URLs are protected using HMAC signatures.
 - File types and file signatures are validated on upload.
 - Database credentials and JWT signing secrets are configured through environment variables.
 - Public registration cannot assign administrator or parent roles.
 - `.env` files and production credentials must not be committed to version control.
 
-Production deployments should use strong unique secrets, restricted database access, appropriate object-storage permissions, HTTPS, and secure backup procedures.
+Production deployments should use strong unique secrets, restricted database access, appropriate storage permissions, HTTPS, and secure backup procedures.
 
 ---
 
@@ -874,6 +970,7 @@ Backend/
 │   ├── models/                # SQLAlchemy models
 │   ├── routers/               # API endpoints
 │   ├── schemas/               # Pydantic schemas
+│   ├── services/              # Application services
 │   └── main.py                # FastAPI application
 ├── alembic/
 │   └── versions/              # Database migrations
@@ -892,8 +989,7 @@ Backend/
 ├── Dockerfile                 # Application container
 ├── docker-compose.yml         # Development services
 ├── docker-compose.prod.yml    # Production services
-├── .env.example               # Environment variable template
+├── .env.example               # Environment variable names
 ├── requirements.txt
 └── README.md
 ```
-

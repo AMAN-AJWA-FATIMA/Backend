@@ -724,3 +724,66 @@ def test_object_storage_generates_signed_url_with_expiry(
             "ExpiresIn": 120,
         }
     ]
+
+def test_local_storage_upload_and_download(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "storage_provider", "local")
+    monkeypatch.setattr(settings, "files_directory", str(tmp_path))
+    monkeypatch.setattr(settings, "jwt_secret_key", SecretStr("test-secret"))
+
+    storage = ObjectStorage()
+    key = "books/test/pages/test.png"
+    content = b"test image content"
+
+    storage.upload_file(content, key, "image/png")
+    url = storage.generate_signed_url(key)
+    token = url.rsplit("/", 1)[-1]
+
+    assert storage.get_file_path(token).read_bytes() == content
+
+    storage.delete_file(key)
+    assert not (tmp_path / key).exists()
+
+
+def test_local_storage_rejects_expired_link(tmp_path, monkeypatch):
+    import app.services.object_storage as storage_module
+
+    monkeypatch.setattr(settings, "storage_provider", "local")
+    monkeypatch.setattr(settings, "files_directory", str(tmp_path))
+    monkeypatch.setattr(settings, "jwt_secret_key", SecretStr("test-secret"))
+    monkeypatch.setattr(storage_module.time, "time", lambda: 1000)
+
+    storage = ObjectStorage()
+    storage.upload_file(b"test", "test.txt", "text/plain")
+    url = storage.generate_signed_url("test.txt", expires_seconds=10)
+    token = url.rsplit("/", 1)[-1]
+
+    monkeypatch.setattr(storage_module.time, "time", lambda: 1011)
+
+    with pytest.raises(ObjectStorageError, match="expired"):
+        storage.get_file_path(token)
+
+
+def test_local_storage_rejects_tampered_link(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "storage_provider", "local")
+    monkeypatch.setattr(settings, "files_directory", str(tmp_path))
+    monkeypatch.setattr(settings, "jwt_secret_key", SecretStr("test-secret"))
+
+    storage = ObjectStorage()
+    storage.upload_file(b"test", "test.txt", "text/plain")
+    url = storage.generate_signed_url("test.txt")
+    token = url.rsplit("/", 1)[-1]
+
+    tampered_token = ("A" if token[0] != "A" else "B") + token[1:]
+
+    with pytest.raises(ObjectStorageError):
+        storage.get_file_path(tampered_token)
+
+
+def test_local_storage_rejects_path_traversal(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "storage_provider", "local")
+    monkeypatch.setattr(settings, "files_directory", str(tmp_path))
+
+    storage = ObjectStorage()
+
+    with pytest.raises(ObjectStorageError):
+        storage.upload_file(b"test", "../outside.txt", "text/plain")
