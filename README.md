@@ -9,7 +9,7 @@ A RESTful API built with FastAPI and PostgreSQL for authentication, task managem
   <img src="https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+  <img src="https://img.shields.io/badge-Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
 </p>
 
 ---
@@ -30,6 +30,7 @@ A RESTful API built with FastAPI and PostgreSQL for authentication, task managem
 - [Postman Collection](#postman-collection)
 - [Production Deployment](#production-deployment)
 - [Native Linux Deployment (Without Docker)](#native-linux-deployment-without-docker)
+- [Windows Local Setup (Without Docker)](#windows-local-setup-without-docker)
 - [Testing and CI](#testing-and-ci)
 - [Security](#security)
 - [Project Structure](#project-structure)
@@ -44,10 +45,11 @@ The application uses SQLAlchemy 2.x for database operations and Alembic for sche
 
 It supports local server-side file storage as well as S3-compatible object storage through Backblaze B2 and Cloudflare R2. Files are accessed through time-limited signed URLs.
 
-The project can run in two deployment environments:
+The project supports three environments:
 
 - **Docker deployment:** Uses Docker Compose for containerized services.
 - **Native Linux deployment:** Uses a Python virtual environment, PostgreSQL, and systemd without Docker.
+- **Windows local setup:** Uses a Python virtual environment, PostgreSQL, and PowerShell without Docker.
 
 The repository also includes a web interface, automated tests, CI configuration, deployment files, and a Postman collection.
 
@@ -128,6 +130,12 @@ flowchart TD
 
 ## Getting Started
 
+The following quick-start instructions use Docker Compose.
+
+For native Linux setup, see [Native Linux Deployment](#native-linux-deployment-without-docker).
+
+For Windows setup, see [Windows Local Setup](#windows-local-setup-without-docker).
+
 ### Prerequisites
 
 For Docker deployment:
@@ -141,6 +149,13 @@ For native Linux deployment:
 - Git
 - Python 3.12
 - PostgreSQL 16
+
+For Windows local setup:
+
+- Git
+- Python 3.12
+- PostgreSQL 16
+- PowerShell
 
 ### 1. Clone the repository
 
@@ -696,7 +711,7 @@ Install Python 3.12 if it is not available through the distribution packages.
 Create a dedicated Linux service account:
 
 ```bash
-sudo useradd --system --user-group --create-home --home-dir /var/lib/backend --shell /usr/sbin/nologin backend
+sudo useradd --system --create-home --home-dir /var/lib/backend --shell /usr/sbin/nologin backend
 ```
 
 Create the application directory:
@@ -731,12 +746,10 @@ sudo -u backend /opt/backend/.venv/bin/pip install -r /opt/backend/requirements.
 
 ### 5. Configure Environment Variables
 
-Create the environment file from the supplied template:
+Create the environment file:
 
 ```bash
-cd /opt/backend
-sudo cp .env.example .env
-sudo nano .env
+sudo nano /opt/backend/.env
 ```
 
 Configure the required variables using the actual server credentials:
@@ -761,7 +774,7 @@ Generate a secure JWT secret:
 openssl rand -hex 32
 ```
 
-Replace the placeholders with actual values. Use the same database credentials when creating the PostgreSQL role and database. Never commit `.env` or share its secrets.
+Replace the placeholders with actual values. Never commit `.env` or share its secrets.
 
 Set file ownership and permissions:
 
@@ -863,14 +876,6 @@ sudo systemctl enable backend
 sudo systemctl start backend
 ```
 
-Verify that the service is enabled and running, then check the health endpoint:
-
-```bash
-sudo systemctl is-enabled backend
-sudo systemctl is-active backend
-curl -f http://127.0.0.1:8000/health
-```
-
 Check service status:
 
 ```bash
@@ -898,6 +903,181 @@ For public deployment, configure a reverse proxy such as Caddy or Nginx in front
 Use HTTPS for external access and keep the application bound to localhost unless a different secure network configuration is required.
 
 The application can run independently of Docker using native PostgreSQL, the Python virtual environment, local file storage, and systemd.
+
+---
+
+## Windows Local Setup (Without Docker)
+
+These instructions run the FastAPI application locally on Windows using Python, PostgreSQL, and PowerShell. Docker is not required.
+
+### 1. Install Prerequisites
+
+Install the following software:
+
+- Git
+- Python 3.12
+- PostgreSQL 16
+
+Verify the installations in PowerShell:
+
+```powershell
+git --version
+py -3.12 --version
+psql --version
+```
+
+If `psql` is not recognized, add the PostgreSQL `bin` directory to the Windows PATH. The default location is usually:
+
+```text
+C:\Program Files\PostgreSQL\16\bin
+```
+
+### 2. Clone the Repository
+
+```powershell
+git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git
+cd Backend
+```
+
+### 3. Create and Activate the Virtual Environment
+
+Create a Python 3.12 virtual environment:
+
+```powershell
+py -3.12 -m venv .venv
+```
+
+Activate it:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks script execution, allow activation for the current PowerShell session:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Activate the environment again:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 4. Install Dependencies
+
+Upgrade pip and install project dependencies:
+
+```powershell
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 5. Configure PostgreSQL
+
+Open PostgreSQL using the `postgres` administrator account:
+
+```powershell
+psql -U postgres
+```
+
+Create the application user and database:
+
+```sql
+CREATE USER task_management_app WITH PASSWORD 'YOUR_DATABASE_PASSWORD';
+CREATE DATABASE task_management_db OWNER task_management_app;
+```
+
+Exit PostgreSQL:
+
+```text
+\q
+```
+
+Use the same database credentials in the application environment file.
+
+### 6. Configure Environment Variables
+
+Copy the environment template:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and configure the required values:
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=task_management_db
+DB_USER=task_management_app
+DB_PASSWORD=YOUR_DATABASE_PASSWORD
+
+JWT_SECRET_KEY=YOUR_LONG_RANDOM_SECRET
+
+STORAGE_PROVIDER=local
+FILES_DIRECTORY=files
+STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
+```
+
+Configure any additional variables required by your selected storage provider.
+
+Do not commit `.env` or share its secret values.
+
+### 7. Apply Database Migrations
+
+Make sure the virtual environment is active, then run:
+
+```powershell
+alembic upgrade head
+```
+
+### 8. Start the Application
+
+Run the FastAPI application:
+
+```powershell
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+The `--reload` option enables automatic reloading during local development.
+
+### 9. Verify the Application
+
+Open the following URLs in your browser:
+
+| Resource | URL |
+|---|---|
+| API | http://127.0.0.1:8000 |
+| Web interface | http://127.0.0.1:8000/ |
+| Health check | http://127.0.0.1:8000/health |
+| Swagger UI | http://127.0.0.1:8000/docs |
+| ReDoc | http://127.0.0.1:8000/redoc |
+
+The health endpoint should return:
+
+```json
+{
+  "status": "healthy"
+}
+```
+
+### 10. Run Tests and Code Checks
+
+Run the automated test suite:
+
+```powershell
+pytest -v
+```
+
+Run Ruff:
+
+```powershell
+ruff check .
+```
+
+Stop the development server using `Ctrl + C`.
 
 ---
 
@@ -993,3 +1173,7 @@ Backend/
 ├── requirements.txt
 └── README.md
 ```
+
+---
+
+**Repository:** https://github.com/AMAN-AJWA-FATIMA/Backend
