@@ -89,16 +89,11 @@ def update_student_profile(
 ):
     profile = require_student_profile(db, user.id)
     data = payload.model_dump(exclude_unset=True)
-    if "grade_id" in data and data["grade_id"] is not None:
-        try:
-            grade_uuid = UUID(data["grade_id"])
-        except ValueError:
-            raise HTTPException(
-                status_code=422, detail="grade_id must be a valid UUID."
-            ) from None
-        if db.get(Grade, grade_uuid) is None:
-            raise HTTPException(status_code=404, detail="Grade not found.")
-        data["grade_id"] = grade_uuid
+    if "grade_id" in data:
+        raise HTTPException(
+            status_code=403,
+            detail="Students cannot change their assigned grade.",
+        )
     for key, value in data.items():
         setattr(profile, key, value)
     db.commit()

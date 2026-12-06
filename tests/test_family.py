@@ -155,3 +155,24 @@ def test_invite_code_is_single_use(client, db_session):
         "/family/link", headers=auth(parent_token), json={"code": code}
     )
     assert second.status_code == 400
+
+
+def test_student_cannot_change_assigned_grade(client, db_session):
+    from uuid import uuid4
+
+    first_grade_id = create_grade(db_session)
+    other_grade = Grade(name=f"Other Grade {uuid4()}")
+    db_session.add(other_grade)
+    db_session.commit()
+    db_session.refresh(other_grade)
+
+    _, token = create_student_profile(
+        client, db_session, "grade-change-student@example.com", first_grade_id
+    )
+    response = client.patch(
+        "/profiles/student/me",
+        headers=auth(token),
+        json={"grade_id": str(other_grade.id)},
+    )
+
+    assert response.status_code == 403

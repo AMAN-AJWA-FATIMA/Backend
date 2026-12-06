@@ -1,8 +1,9 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
 from app.dependencies.authentication import get_current_user
+from app.models.family import FamilyLink, StudentProfile
 from app.models.user import User
 
 
@@ -86,10 +87,26 @@ def create_hierarchy(client, published=True):
     }
 
 
-def test_public_can_list_grades(client):
+def test_student_can_list_only_assigned_grade(client, db_session):
+    hierarchy = create_hierarchy(client, published=True)
+    other_grade = create_record(client, "grades", {"name": f"Other Grade {uuid4()}"})
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Test Student",
+            grade_id=UUID(hierarchy["grade"]["id"]),
+        )
+    )
+    db_session.commit()
+    set_role(client, "student")
+
     response = client.get("/curriculum/grades")
 
     assert response.status_code == 200
+    assert [item["id"] for item in response.json()["items"]] == [
+        hierarchy["grade"]["id"]
+    ]
+    assert other_grade["id"] not in [item["id"] for item in response.json()["items"]]
     assert set(response.json()) == {
         "items",
         "total",
@@ -99,13 +116,21 @@ def test_public_can_list_grades(client):
     }
 
 
-def test_public_hierarchy_endpoints_use_same_pagination_format(client):
+def test_student_hierarchy_endpoints_use_same_pagination_format(client, db_session):
     records = create_hierarchy(client, published=True)
     grade = records["grade"]
     subject = records["subject"]
     book = records["book"]
     chapter = records["chapter"]
 
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Test Student",
+            grade_id=UUID(grade["id"]),
+        )
+    )
+    db_session.commit()
     set_role(client, "student")
 
     endpoints = [
@@ -133,7 +158,17 @@ def test_public_hierarchy_endpoints_use_same_pagination_format(client):
         assert response.json()["page_size"] == 20
 
 
-def test_public_pagination_parameters_are_validated(client):
+def test_student_pagination_parameters_are_validated(client, db_session):
+    hierarchy = create_hierarchy(client)
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Test Student",
+            grade_id=UUID(hierarchy["grade"]["id"]),
+        )
+    )
+    db_session.commit()
+    set_role(client, "student")
     invalid_page = client.get("/curriculum/grades?page=0")
     invalid_page_size = client.get("/curriculum/grades?page_size=101")
 
@@ -308,9 +343,67 @@ def test_patch_rejects_null_required_fields(client, resource, field):
     assert response.status_code == 422
 
 
-def test_unpublished_books_are_hidden_from_public_book_listing(client):
-    hierarchy = create_hierarchy(client, published=False)
+def test_student_cannot_access_another_grades_curriculum(client, db_session):
+    own = create_hierarchy(client, published=True)
+    other = create_hierarchy(client, published=True)
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Test Student",
+            grade_id=UUID(own["grade"]["id"]),
+        )
+    )
+    db_session.commit()
+    set_role(client, "student")
 
+    assert (
+        client.get(f"/curriculum/grades/{other['grade']['id']}/subjects").status_code
+        == 404
+    )
+    assert (
+        client.get(f"/curriculum/subjects/{other['subject']['id']}/books").status_code
+        == 404
+    )
+    assert (
+        client.get(f"/curriculum/books/{other['book']['id']}/chapters").status_code
+        == 404
+    )
+    assert (
+        client.get(f"/curriculum/chapters/{other['chapter']['id']}/pages").status_code
+        == 404
+    )
+
+
+def test_admin_can_list_published_and_unpublished_books(client):
+    published = create_hierarchy(client, published=True)
+    unpublished = create_hierarchy(client, published=False)
+    set_role(client, "admin")
+
+    response = client.get("/curriculum/admin/books")
+
+    assert response.status_code == 200, response.text
+    books = {item["id"]: item for item in response.json()["items"]}
+    assert books[published["book"]["id"]]["published"] is True
+    assert books[unpublished["book"]["id"]]["published"] is False
+    assert "grade_name" in books[published["book"]["id"]]
+
+
+def test_student_cannot_access_admin_book_listing(client):
+    set_role(client, "student")
+    response = client.get("/curriculum/admin/books")
+    assert response.status_code == 403
+
+
+def test_unpublished_books_are_hidden_from_public_book_listing(client, db_session):
+    hierarchy = create_hierarchy(client, published=False)
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Test Student",
+            grade_id=UUID(hierarchy["grade"]["id"]),
+        )
+    )
+    db_session.commit()
     set_role(client, "student")
 
     response = client.get(f"/curriculum/subjects/{hierarchy['subject']['id']}/books")
@@ -320,9 +413,16 @@ def test_unpublished_books_are_hidden_from_public_book_listing(client):
     assert response.json()["items"] == []
 
 
-def test_unpublished_books_hide_chapters_and_pages(client):
+def test_unpublished_books_hide_chapters_and_pages(client, db_session):
     hierarchy = create_hierarchy(client, published=False)
-
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Test Student",
+            grade_id=UUID(hierarchy["grade"]["id"]),
+        )
+    )
+    db_session.commit()
     set_role(client, "student")
 
     chapters_response = client.get(
@@ -400,3 +500,51 @@ def test_admin_cannot_update_page_to_mismatched_book_and_chapter(client):
     )
 
     assert response.status_code == 422
+
+
+def test_admin_can_list_unpublished_book_chapters_and_pages(client):
+    hierarchy = create_hierarchy(client, published=False)
+    set_role(client, "admin")
+
+    chapters = client.get(f"/curriculum/admin/books/{hierarchy['book']['id']}/chapters")
+    pages = client.get(f"/curriculum/admin/chapters/{hierarchy['chapter']['id']}/pages")
+
+    assert chapters.status_code == 200, chapters.text
+    assert pages.status_code == 200, pages.text
+    assert chapters.json()["total"] == 1
+    assert pages.json()["total"] == 1
+
+
+def test_parent_can_only_view_linked_students_grade(client, db_session):
+    hierarchy = create_hierarchy(client, published=True)
+    db_session.add(
+        StudentProfile(
+            user_id=2,
+            name="Linked Student",
+            grade_id=UUID(hierarchy["grade"]["id"]),
+        )
+    )
+    db_session.add(FamilyLink(parent_id=1, student_id=2))
+    db_session.commit()
+    set_role(client, "parent")
+
+    allowed = client.get("/curriculum/grades?student_id=2")
+    denied = client.get("/curriculum/grades?student_id=3")
+
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json()["items"][0]["id"] == hierarchy["grade"]["id"]
+    assert denied.status_code == 403
+
+
+def test_admin_hierarchy_endpoints_include_unpublished_books(client):
+    hierarchy = create_hierarchy(client, published=False)
+    set_role(client, "admin")
+
+    books = client.get(f"/curriculum/subjects/{hierarchy['subject']['id']}/books")
+    chapters = client.get(f"/curriculum/books/{hierarchy['book']['id']}/chapters")
+    pages = client.get(f"/curriculum/chapters/{hierarchy['chapter']['id']}/pages")
+
+    assert books.status_code == 200, books.text
+    assert chapters.status_code == 200, chapters.text
+    assert pages.status_code == 200, pages.text
+    assert books.json()["items"][0]["published"] is False

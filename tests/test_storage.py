@@ -6,6 +6,7 @@ from pydantic import SecretStr
 from app.core.config import settings
 from app.dependencies.authentication import get_current_user
 from app.models.curriculum import Book
+from app.models.family import FamilyLink, StudentProfile
 from app.models.user import User
 from app.routers import storage as storage_router
 from app.services import object_storage as object_storage_module
@@ -120,6 +121,17 @@ def create_hierarchy(client, published=True):
         "chapter": chapter,
         "page": page,
     }
+
+
+def assign_student_grade(db_session, hierarchy):
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Storage Test Student",
+            grade_id=UUID(hierarchy["grade"]["id"]),
+        )
+    )
+    db_session.commit()
 
 
 @pytest.fixture
@@ -289,6 +301,8 @@ def test_student_can_get_signed_url_for_published_book(
     book.pdf_storage_key = "books/test/pdf/book.pdf"
     db_session.commit()
 
+    assign_student_grade(db_session, hierarchy)
+
     set_role(client, "student")
 
     response = client.get(f"/storage/books/{book_id}/pdf")
@@ -299,6 +313,20 @@ def test_student_can_get_signed_url_for_published_book(
         storage_router.settings.storage_signed_url_expire_seconds
     )
     assert fake_storage.signed_urls == ["books/test/pdf/book.pdf"]
+
+
+def test_student_cannot_get_signed_url_for_another_grade_book(
+    client, db_session, fake_storage
+):
+    own = create_hierarchy(client, published=True)
+    other = create_hierarchy(client, published=True)
+    assign_student_grade(db_session, own)
+    set_role(client, "student")
+
+    response = client.get(f"/storage/books/{other['book']['id']}/pdf")
+
+    assert response.status_code == 403
+    assert fake_storage.signed_urls == []
 
 
 def test_student_cannot_get_signed_url_for_unpublished_book(
@@ -313,6 +341,8 @@ def test_student_cannot_get_signed_url_for_unpublished_book(
     book.pdf_storage_key = "books/test/private.pdf"
     db_session.commit()
 
+    assign_student_grade(db_session, hierarchy)
+
     set_role(client, "student")
 
     response = client.get(f"/storage/books/{book_id}/pdf")
@@ -321,8 +351,10 @@ def test_student_cannot_get_signed_url_for_unpublished_book(
     assert fake_storage.signed_urls == []
 
 
-def test_pdf_signed_url_returns_404_when_no_pdf_exists(client):
+def test_pdf_signed_url_returns_404_when_no_pdf_exists(client, db_session):
     hierarchy = create_hierarchy(client)
+    assign_student_grade(db_session, hierarchy)
+
     set_role(client, "student")
 
     response = client.get(f"/storage/books/{hierarchy['book']['id']}/pdf")
@@ -341,6 +373,8 @@ def test_pdf_signed_url_returns_503_when_storage_fails(
     book = db_session.query(Book).filter(Book.id == UUID(book_id)).first()
     book.pdf_storage_key = "books/test/pdf/book.pdf"
     db_session.commit()
+
+    assign_student_grade(db_session, hierarchy)
 
     set_role(client, "student")
     fake_storage.fail_signed_url = True
@@ -504,6 +538,8 @@ def test_student_can_get_signed_url_for_published_page(
     page.image_storage_key = "books/test/pages/page.png"
     db_session.commit()
 
+    assign_student_grade(db_session, hierarchy)
+
     set_role(client, "student")
 
     response = client.get(f"/storage/pages/{page_id}/image")
@@ -529,6 +565,8 @@ def test_student_cannot_get_unpublished_page_image(
     page = db_session.query(Page).filter(Page.id == UUID(page_id)).first()
     page.image_storage_key = "books/test/private/page.png"
     db_session.commit()
+
+    assign_student_grade(db_session, hierarchy)
 
     set_role(client, "student")
 
@@ -725,6 +763,7 @@ def test_object_storage_generates_signed_url_with_expiry(
         }
     ]
 
+
 def test_local_storage_upload_and_download(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "storage_provider", "local")
     monkeypatch.setattr(settings, "files_directory", str(tmp_path))
@@ -787,3 +826,28 @@ def test_local_storage_rejects_path_traversal(tmp_path, monkeypatch):
 
     with pytest.raises(ObjectStorageError):
         storage.upload_file(b"test", "../outside.txt", "text/plain")
+
+
+def test_parent_can_get_signed_url_for_linked_students_book(
+    client, db_session, fake_storage
+):
+    hierarchy = create_hierarchy(client, published=True)
+    book = (
+        db_session.query(Book).filter(Book.id == UUID(hierarchy["book"]["id"])).first()
+    )
+    book.pdf_storage_key = "books/linked-child/pdf/book.pdf"
+    db_session.add(
+        StudentProfile(
+            user_id=2,
+            name="Linked Student",
+            grade_id=UUID(hierarchy["grade"]["id"]),
+        )
+    )
+    db_session.add(FamilyLink(parent_id=1, student_id=2))
+    db_session.commit()
+    set_role(client, "parent")
+
+    response = client.get(f"/storage/books/{hierarchy['book']['id']}/pdf?student_id=2")
+
+    assert response.status_code == 200, response.text
+    assert fake_storage.signed_urls == ["books/linked-child/pdf/book.pdf"]

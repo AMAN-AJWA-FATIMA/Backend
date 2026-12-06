@@ -354,7 +354,7 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
 
           <article class="card full">
             <h3>Book and page file storage</h3>
-            <p>Choose a book and page from the curriculum.</p>
+            <p>Administrators can upload files to published or unpublished books before approval.</p>
             <div class="actions" style="margin:12px 0">
               <button class="btn small" id="refreshStorageBooks" type="button">Refresh books</button>
               <span class="note" id="storageSelectionHint">Load the curriculum list to select a book.</span>
@@ -400,7 +400,7 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
 
             <div class="divider" style="margin:22px 0"></div>
             <div class="section-head">
-              <div><h3>Available books & saved PDFs</h3><p>Published curriculum books and whether a PDF is currently accessible from server storage.</p></div>
+              <div><h3>Available books & saved PDFs</h3><p>All curriculum books, including unpublished books awaiting approval, and their server PDF status.</p></div>
               <button class="btn" id="refreshStoredPdfs" type="button">Refresh PDF list</button>
             </div>
             <div id="storedPdfsList" class="list"><div class="empty">Refresh the list to check which books have stored PDFs.</div></div>
@@ -620,7 +620,7 @@ async function loadChildren(){let gradeMap={};try{let gd=await api("/curriculum/
 // Curriculum explorer with page-by-page public hierarchy
 function pathRender(){let steps=[["grades","Grades"],["subjects","Subjects"],["books","Books"],["chapters","Chapters"],["pages","Pages"]];$("curriculumPath").innerHTML=steps.map(([level,label])=>`<button class="crumb ${currState.level===level?"active":""}" data-level="${level}">${label}</button>`).join("");document.querySelectorAll(".crumb").forEach(b=>b.onclick=()=>{let l=b.dataset.level;if(l==="grades"){currState={level:"grades",grade:null,subject:null,book:null,chapter:null}}else if(l==="subjects"&&currState.grade){currState.level=l;currState.subject=null;currState.book=null;currState.chapter=null}else if(l==="books"&&currState.subject){currState.level=l;currState.book=null;currState.chapter=null}else if(l==="chapters"&&currState.book){currState.level=l;currState.chapter=null}else if(l==="pages"&&currState.chapter){currState.level=l}else return;currPage=1;loadCurriculum()})}
 $("curriculumHome").onclick=()=>{currState={level:"grades",grade:null,subject:null,book:null,chapter:null};currPage=1;loadCurriculum()};
-async function loadCurriculum(){pathRender();let level=currState.level;let url=level==="grades"?"/curriculum/grades":level==="subjects"?`/curriculum/grades/${currState.grade.id}/subjects`:level==="books"?`/curriculum/subjects/${currState.subject.id}/books`:level==="chapters"?`/curriculum/books/${currState.book.id}/chapters`:`/curriculum/chapters/${currState.chapter.id}/pages`;try{let d=await api(url+`?page=${currPage}&page_size=20`,{},false);let items=d.items||[];$("curriculumPager").textContent=`Page ${d.page} of ${d.pages||0} • ${d.total} records`;if(!items.length){$("curriculumContent").innerHTML='<div class="empty">No records on this page. Admin may need to seed or publish content.</div>'}else if(level==="pages"){
+async function loadCurriculum(){pathRender();let level=currState.level;let url=level==="grades"?"/curriculum/grades":level==="subjects"?`/curriculum/grades/${currState.grade.id}/subjects`:level==="books"?`/curriculum/subjects/${currState.subject.id}/books`:level==="chapters"?`/curriculum/books/${currState.book.id}/chapters`:`/curriculum/chapters/${currState.chapter.id}/pages`;try{let d=await api(url+`?page=${currPage}&page_size=20`);let items=d.items||[];$("curriculumPager").textContent=`Page ${d.page} of ${d.pages||0} • ${d.total} records`;if(!items.length){$("curriculumContent").innerHTML='<div class="empty">No records on this page. Admin may need to seed or publish content.</div>'}else if(level==="pages"){
 let studentView=roleIs("student"),bookId=currState.book?.id;
 readingProgress=null;readingBookmarks=[];
 if(studentView&&bookId){
@@ -782,18 +782,24 @@ async function loadManageBooks() {
   const container = $("manageBooksList");
   container.innerHTML = '<div class="empty">Loading books…</div>';
   try {
-    const grades = await getAllCurriculumItems("/curriculum/grades");
-    const rows = [];
+    const [grades, books] = await Promise.all([
+      getAllCurriculumItems("/curriculum/grades"),
+      getAllCurriculumItems("/curriculum/admin/books")
+    ]);
+    const gradeNames = new Map(grades.map(grade => [grade.id, grade.name]));
+    const subjectNames = new Map();
     for (const grade of grades) {
       const subjects = await getAllCurriculumItems(`/curriculum/grades/${grade.id}/subjects`);
-      for (const subject of subjects) {
-        const books = await getAllCurriculumItems(`/curriculum/subjects/${subject.id}/books`);
-        for (const book of books) rows.push({...book, gradeName: grade.name, subjectName: subject.name});
-      }
+      for (const subject of subjects) subjectNames.set(subject.id, subject.name);
     }
+    const rows = books.map(book => ({
+      ...book,
+      gradeName: gradeNames.get(book.grade_id) || gradeNames.get(book.subject?.grade_id) || "Grade",
+      subjectName: subjectNames.get(book.subject_id) || book.subject?.name || "Subject"
+    }));
     managedBooks = rows;
     if (!rows.length) {
-      container.innerHTML = '<div class="empty">No published books found. This list uses the public published curriculum endpoints.</div>';
+      container.innerHTML = '<div class="empty">No books found. Newly created books remain unpublished until approved.</div>';
       return;
     }
     container.innerHTML = rows.map(book => `
@@ -879,10 +885,11 @@ $("adminNav").addEventListener("click",()=>loadManageBooks().catch(e=>setStatus(
 
 // Populate storage selectors from the existing published curriculum hierarchy.
 async function getAllCurriculumItems(url) {
-  const first = await api(`${url}?page=1&page_size=20`, {}, false);
+  const first = await api(`${url}?page=1&page_size=100`);
+
   const items = [...(first.items || [])];
   for (let page = 2; page <= (first.pages || 1); page++) {
-    const result = await api(`${url}?page=${page}&page_size=20`, {}, false);
+    const result = await api(`${url}?page=${page}&page_size=100`);
     items.push(...(result.items || []));
   }
   return items;
@@ -897,17 +904,18 @@ async function loadStorageBooks() {
   $("storageSelectionHint").textContent = "Loading published curriculum books…";
 
   try {
-    const grades = await getAllCurriculumItems("/curriculum/grades");
+    const [grades, adminBooks] = await Promise.all([
+      getAllCurriculumItems("/curriculum/grades"),
+      getAllCurriculumItems("/curriculum/admin/books")
+    ]);
     const books = [];
-
     for (const grade of grades) {
       const subjects = await getAllCurriculumItems(`/curriculum/grades/${grade.id}/subjects`);
       for (const subject of subjects) {
-        const subjectBooks = await getAllCurriculumItems(`/curriculum/subjects/${subject.id}/books`);
-        for (const book of subjectBooks) {
+        for (const book of adminBooks.filter(item => item.subject_id === subject.id)) {
           books.push({
             ...book,
-            selectionLabel: `${book.title || "Untitled book"} — ${grade.name} / ${subject.name}`
+            selectionLabel: `${book.title || "Untitled book"} — ${grade.name} / ${subject.name} (${book.published ? "Published" : "Unpublished"})`
           });
         }
       }
@@ -936,14 +944,21 @@ async function loadStoredPdfs() {
   container.innerHTML = '<div class="empty">Checking server storage…</div>';
 
   try {
-    const grades = await getAllCurriculumItems("/curriculum/grades");
+    const [grades, adminBooks] = await Promise.all([
+      getAllCurriculumItems("/curriculum/grades"),
+      getAllCurriculumItems("/curriculum/admin/books")
+    ]);
     const books = [];
     for (const grade of grades) {
       const subjects = await getAllCurriculumItems(`/curriculum/grades/${grade.id}/subjects`);
       for (const subject of subjects) {
-        const subjectBooks = await getAllCurriculumItems(`/curriculum/subjects/${subject.id}/books`);
-        for (const book of subjectBooks) {
-          books.push({id: book.id, title: book.title || "Untitled book", location: `${grade.name} / ${subject.name}`});
+        for (const book of adminBooks.filter(item => item.subject_id === subject.id)) {
+          books.push({
+            id: book.id,
+            title: book.title || "Untitled book",
+            location: `${grade.name} / ${subject.name}`,
+            published: Boolean(book.published)
+          });
         }
       }
     }
@@ -966,7 +981,7 @@ async function loadStoredPdfs() {
       <div class="item">
         <div class="item-main">
           <div class="item-title">${safe(book.title)}</div>
-          <div class="item-meta">${safe(book.location)}</div>
+          <div class="item-meta">${safe(book.location)} · ${book.published ? "Published" : "Unpublished"}</div>
         </div>
         <span class="pill">${book.available ? "PDF available" : (book.status === 503 ? "PDF unavailable / storage error" : "No accessible PDF")}</span>
         ${book.available ? `<button class="btn small primary open-stored-pdf" data-id="${safe(book.id)}" type="button">Open PDF</button>` : ""}

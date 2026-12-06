@@ -1,14 +1,16 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.authentication import get_current_user
+from app.dependencies.family_access import verify_parent_student_access
 from app.dependencies.permissions import require_roles
-from app.models.curriculum import Book, Page
+from app.models.curriculum import Book, Page, Subject
+from app.models.family import StudentProfile
 from app.models.user import User
 from app.services.object_storage import ObjectStorage, ObjectStorageError
 
@@ -52,8 +54,37 @@ def get_page_or_404(db: Session, page_id: uuid.UUID) -> Page:
     return page
 
 
-def ensure_book_access(book: Book, user: User) -> None:
-    if not book.published and user.role != "admin":
+def ensure_book_access(
+    db: Session, book: Book, user: User, student_id: int | None = None
+) -> None:
+    if user.role == "admin":
+        return
+
+    if not book.published:
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have access to this book.",
+        )
+
+    if user.role == "student":
+        if student_id is not None and student_id != user.id:
+            raise HTTPException(
+                status_code=403,
+                detail="You do not have access to this book.",
+            )
+        target_student_id = user.id
+    elif user.role == "parent" and student_id is not None:
+        verify_parent_student_access(db, user.id, student_id)
+        target_student_id = student_id
+    else:
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have access to this book.",
+        )
+
+    profile = db.get(StudentProfile, target_student_id)
+    subject = db.get(Subject, book.subject_id)
+    if profile is None or subject is None or subject.grade_id != profile.grade_id:
         raise HTTPException(
             status_code=403,
             detail="You do not have access to this book.",
@@ -144,9 +175,10 @@ def get_book_pdf_url(
     request: Request,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    student_id: int | None = Query(None, ge=1),
 ):
     book = get_book_or_404(db, book_id)
-    ensure_book_access(book, user)
+    ensure_book_access(db, book, user, student_id)
 
     if not book.pdf_storage_key:
         raise HTTPException(
@@ -298,11 +330,12 @@ def get_page_image_url(
     request: Request,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    student_id: int | None = Query(None, ge=1),
 ):
     page = get_page_or_404(db, page_id)
     book = get_book_or_404(db, page.book_id)
 
-    ensure_book_access(book, user)
+    ensure_book_access(db, book, user, student_id)
 
     if not page.image_storage_key:
         raise HTTPException(
