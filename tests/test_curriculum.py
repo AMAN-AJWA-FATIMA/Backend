@@ -548,3 +548,68 @@ def test_admin_hierarchy_endpoints_include_unpublished_books(client):
     assert chapters.status_code == 200, chapters.text
     assert pages.status_code == 200, pages.text
     assert books.json()["items"][0]["published"] is False
+
+
+def test_admin_can_list_all_curriculum_resources_for_name_based_selectors(client):
+    hierarchy = create_hierarchy(client, published=False)
+    set_role(client, "admin")
+
+    expected = {
+        "grades": hierarchy["grade"]["id"],
+        "subjects": hierarchy["subject"]["id"],
+        "books": hierarchy["book"]["id"],
+        "chapters": hierarchy["chapter"]["id"],
+        "pages": hierarchy["page"]["id"],
+    }
+    for resource, record_id in expected.items():
+        response = client.get(f"/curriculum/admin/{resource}")
+        assert response.status_code == 200, response.text
+        assert record_id in {item["id"] for item in response.json()["items"]}
+
+    topics = create_record(
+        client,
+        "topics",
+        {"chapter_id": hierarchy["chapter"]["id"], "tag": "fractions"},
+    )
+    response = client.get("/curriculum/admin/topics")
+    assert response.status_code == 200, response.text
+    assert topics["id"] in {item["id"] for item in response.json()["items"]}
+
+
+def test_non_admin_cannot_list_admin_curriculum_records(client):
+    set_role(client, "student")
+    for resource in ("grades", "subjects", "books", "chapters", "pages", "topics"):
+        response = client.get(f"/curriculum/admin/{resource}")
+        assert response.status_code == 403
+
+
+def test_parent_can_browse_only_linked_child_curriculum(client, db_session):
+    linked = create_hierarchy(client, published=True)
+    unrelated = create_hierarchy(client, published=True)
+    db_session.add(
+        StudentProfile(
+            user_id=2,
+            name="Linked Student",
+            grade_id=UUID(linked["grade"]["id"]),
+        )
+    )
+    db_session.add(
+        StudentProfile(
+            user_id=3,
+            name="Unlinked Student",
+            grade_id=UUID(unrelated["grade"]["id"]),
+        )
+    )
+    db_session.add(FamilyLink(parent_id=1, student_id=2))
+    db_session.commit()
+    set_role(client, "parent")
+
+    allowed = client.get(
+        f"/curriculum/grades/{linked['grade']['id']}/subjects?student_id=2"
+    )
+    denied = client.get(
+        f"/curriculum/grades/{unrelated['grade']['id']}/subjects?student_id=3"
+    )
+
+    assert allowed.status_code == 200, allowed.text
+    assert denied.status_code == 403

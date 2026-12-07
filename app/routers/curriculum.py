@@ -149,10 +149,16 @@ def list_grades(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    grade_id = require_student_grade(db, user, student_id)
+    # Students without profiles need grade options to create their profiles.
+    if user.role == "student" and db.get(StudentProfile, user.id) is None:
+        grade_id = None
+    else:
+        grade_id = require_student_grade(db, user, student_id)
+
     statement = select(Grade).order_by(Grade.name)
     if grade_id is not None:
         statement = statement.where(Grade.id == grade_id)
+
     return paginate(db, statement, page, page_size)
 
 
@@ -330,6 +336,24 @@ def list_admin_chapter_pages(
     return paginate(
         db,
         select(Page).where(Page.chapter_id == chapter_id).order_by(Page.page_no),
+        page,
+        page_size,
+    )
+
+
+@router.get("/admin/{resource}")
+def list_admin_curriculum_records(
+    resource: str,
+    db: DB,
+    admin: Admin,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    """List every record for admin selectors, including unpublished content."""
+    model, _, _ = get_resource(resource)
+    return paginate(
+        db,
+        select(model).order_by(model.id),
         page,
         page_size,
     )

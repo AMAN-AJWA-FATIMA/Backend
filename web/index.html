@@ -20,7 +20,7 @@
 <style>
 :root {
   color-scheme: light;
-  --bg: #eef3ee; --surface: #fbfdfb; --ink: #1f2a24; --muted: #66756c; --line: #d9e3db;
+  --bg: #eef3ee; --surface: #fbfdfb; --ink: #1f2a24; --muted: #66756c; --line: #d9e3db; --line-hover: #b9c9be;
   --plum: #7a2e6b; --plum-hover: #5f2253; --sage: #2f6f5e; --blush: #f3d9e6; --mint: #cfe8dc;
   --code-bg: #2a1a27; --code-ink: #f4e6ef; --heading: #5f2253; --accent-ink: #7a2e6b;
   --field: #ffffff; --danger: #b33a45; --warn: #9a6720;
@@ -29,7 +29,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141a16; --surface: #1d2520; --ink: #e7efe9; --muted: #9aaba1; --line: #2f3b34;
+  --bg: #141a16; --surface: #1d2520; --ink: #e7efe9; --muted: #9aaba1; --line: #2f3b34; --line-hover: #44564b;
   --plum: #a8478f; --plum-hover: #bd58a5; --sage: #7fc4ad; --blush: #3a2236; --mint: #1f3a31;
   --code-bg: #0e0b0e; --heading: #eab4dc; --accent-ink: #eab4dc;
   --field: #151c18; --danger: #e28b92; --warn: #d8b272;
@@ -52,7 +52,6 @@ h1, h2, h3, h4 { font-family: "Fraunces", Georgia, serif; }
 .shell { max-width: 1240px; margin: 0 auto; padding: 40px 24px 60px; }
 .hidden { display: none !important; }
 
-/* theme toggle */
 .theme-toggle {
   position: fixed; top: 16px; right: 16px; z-index: 5;
   padding: 9px 16px; border-radius: 999px; font-size: .9rem; font-weight: 500;
@@ -61,7 +60,6 @@ h1, h2, h3, h4 { font-family: "Fraunces", Georgia, serif; }
 }
 .theme-toggle:hover { background: var(--mint); }
 
-/* top bar */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 26px; padding-right: 130px; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
@@ -72,7 +70,6 @@ h1, h2, h3, h4 { font-family: "Fraunces", Georgia, serif; }
 .brand-sub { font-size: .8rem; color: var(--muted); margin-top: 2px; }
 .top-actions { display: flex; gap: 8px; align-items: center; }
 
-/* buttons */
 .btn {
   padding: 11px 16px; border-radius: 12px; font-weight: 600;
   background: transparent; color: var(--sage); border: 1.5px solid var(--sage);
@@ -91,7 +88,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: none; border-color: var(--plum); box-shadow: 0 0 0 4px rgba(122, 46, 107, .18);
 }
 
-/* hero + status */
 .hero {
   background: linear-gradient(115deg, var(--blush), var(--surface) 70%);
   border: 1px solid var(--line); border-radius: 22px; padding: 28px 30px; margin-bottom: 22px;
@@ -111,7 +107,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .status.error { color: var(--danger); border-color: var(--danger); }
 .status:empty { display: none; }
 
-/* layout */
 .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; }
 .sidebar {
   position: sticky; top: 20px; align-self: start; background: var(--surface);
@@ -132,7 +127,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .section-head h2 { font-weight: 500; font-size: 1.7rem; margin: 0 0 5px; letter-spacing: -.01em; }
 .section-head p { margin: 0; color: var(--muted); line-height: 1.5; }
 
-/* cards */
+.admin-subnav { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; padding:8px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.admin-tab { border:1px solid transparent; border-radius:11px; padding:10px 15px; background:transparent; color:var(--muted); font-weight:600; }
+.admin-tab:hover { background:var(--mint); color:var(--sage); }
+.admin-tab.active { background:var(--plum); color:#fff; }
+.admin-panel { display:none; }
+.admin-panel.active { display:grid; gap:18px; }
+.admin-panel .card { margin:0; }
+
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px;
@@ -145,7 +147,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .cards .card:nth-child(even) { border-top: 4px solid var(--sage); }
 .cards .card.full { border-top: 1px solid var(--line); }
 
-/* forms */
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .field { min-width: 0; }
 .field label { display: block; font-size: .92rem; font-weight: 500; margin: 0 0 6px; }
@@ -154,16 +155,16 @@ input, select, textarea {
   padding: 12px 14px; border-radius: 12px; outline: none;
   transition: border-color .15s, box-shadow .15s;
 }
-input:hover, select:hover, textarea:hover { border-color: #b9c9be; }
+input:hover, select:hover, textarea:hover { border-color: var(--line-hover); }
+select:disabled { opacity: .7; cursor: not-allowed; }
 textarea { min-height: 110px; resize: vertical; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .stack { display: grid; gap: 14px; }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .mono { font-family: ui-monospace, monospace; letter-spacing: .04em; }
 .note { color: var(--muted); font-size: .88rem; line-height: 1.5; }
-.rule { border-top: 1px solid var(--line); margin: 16px 0; }
+.rule, .divider { border-top: 1px solid var(--line); margin: 16px 0; }
 
-/* lists */
 .list { display: grid; gap: 10px; }
 .item {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -189,7 +190,6 @@ textarea { min-height: 110px; resize: vertical; }
   display: inline-block; color: var(--accent-ink);
 }
 
-/* curriculum */
 .curriculum-path { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 14px; }
 .crumb {
   border: 1px solid var(--line); background: var(--surface); color: var(--muted);
@@ -204,7 +204,6 @@ textarea { min-height: 110px; resize: vertical; }
 .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--muted); }
 .curriculum-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
-/* auth */
 .auth-wrap { max-width: 860px; margin: 28px auto; }
 .auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .auth-card {
@@ -270,10 +269,10 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
       <button class="nav-btn active" id="dashboardNav" data-section="dashboard"><span class="nav-icon">⌂</span><span class="nav-label">Dashboard</span></button>
       <button class="nav-btn" data-section="profile"><span class="nav-icon">◉</span><span class="nav-label">My profile</span></button>
       <button class="nav-btn" id="familyNav" data-section="family"><span class="nav-icon">♧</span><span class="nav-label">Family linking</span></button>
-      <button class="nav-btn" data-section="curriculum"><span class="nav-icon">▤</span><span class="nav-label">Curriculum</span></button>
+      <button class="nav-btn" data-section="curriculum"><span class="nav-icon">▤</span><span class="nav-label">My Books &amp; Curriculum</span></button>
       <button class="nav-btn" id="tasksNav" data-section="tasks"><span class="nav-icon">✓</span><span class="nav-label">Tasks</span></button>
       <button class="nav-btn hidden" id="adminNav" data-section="admin"><span class="nav-icon">⚙</span><span class="nav-label">Admin tools</span></button>
-      <button class="nav-btn" data-section="security"><span class="nav-icon">⌑</span><span class="nav-label">Security & API</span></button>
+      <button class="nav-btn" data-section="security"><span class="nav-icon">⌑</span><span class="nav-label">Security &amp; API</span></button>
     </nav>
     <main class="main-area">
       <section class="section active" id="section-dashboard">
@@ -292,7 +291,7 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
             <form id="studentProfileForm" class="stack">
               <div class="field-grid">
                 <div class="field"><label for="studentName">Name</label><input id="studentName" required maxlength="100"></div>
-                <div class="field"><label for="studentGrade">Grade</label><select id="studentGrade"><option value="">Choose grade</option></select></div>
+                <div class="field"><label for="studentGrade">Grade</label><select id="studentGrade" required><option value="">Choose grade</option></select></div>
                 <div class="field"><label for="studentSchool">School (optional)</label><input id="studentSchool"></div>
                 <div class="field"><label for="studentExam">Exam date (optional)</label><input id="studentExam" type="date"></div>
                 <div class="field"><label for="studentDob">Date of birth (optional)</label><input id="studentDob" type="date"></div>
@@ -326,7 +325,8 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
         </div>
       </section>
       <section class="section" id="section-curriculum">
-        <div class="section-head"><div><h2>Curriculum library</h2><p>Explore published books.</p></div></div>
+        <div class="section-head"><div><h2>Curriculum Explorer</h2><p>Explore the curriculum available to your account. Students see their assigned grade; parents select one of their linked children.</p></div>
+          <div class="field hidden" id="curriculumChildWrap" style="min-width:240px"><label for="curriculumStudentSelect">View linked child curriculum</label><select id="curriculumStudentSelect"><option value="">Select a child</option></select></div></div>
         <div class="card full"><div class="curriculum-path" id="curriculumPath"></div><div class="toolbar"><button class="btn" id="curriculumHome">Grades</button><span id="curriculumPager" class="note"></span></div><div id="curriculumContent" class="list" style="margin-top:12px"><div class="empty">Load grades to begin exploring.</div></div></div>
       </section>
       <section class="section" id="section-tasks">
@@ -334,88 +334,97 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
         <div class="cards"><article class="card full"><h3>Create task</h3><form id="taskForm" class="stack"><div class="field-grid"><div class="field"><label for="taskTitle">Title</label><input id="taskTitle" maxlength="200" required></div><div class="field"><label for="taskDescription">Description</label><input id="taskDescription"></div></div><button class="btn primary" type="submit">Add task</button></form></article><article class="card full"><div class="section-head"><div><h3>Task list</h3><p id="taskHint">Tasks belonging to your account.</p></div><button class="btn" id="refreshTasks">Refresh</button></div><div id="taskList" class="list"><div class="empty">Refresh to load tasks.</div></div></article></div>
       </section>
       <section class="section" id="section-admin">
-        <div class="section-head"><div><h2>Admin tools</h2><p>Role-gated user list, curriculum create/update/delete, and endpoint authorization checks.</p></div></div>
-        <div class="cards">
+        <div class="section-head">
+          <div><h2>Administration workspace</h2><p>Manage the academic structure, learning content, files and accounts from one place.</p></div>
+          <span class="pill purple">Administrator</span>
+        </div>
+        <nav class="admin-subnav" aria-label="Administration areas">
+          <button class="admin-tab active" type="button" data-admin-view="grades">Grades &amp; Subjects</button>
+          <button class="admin-tab" type="button" data-admin-view="learning">Books &amp; Learning Content</button>
+          <button class="admin-tab" type="button" data-admin-view="files">Files &amp; PDFs</button>
+          <button class="admin-tab" type="button" data-admin-view="accounts">Accounts</button>
+        </nav>
+
+        <div class="admin-panel active" id="admin-panel-grades">
+          <article class="card full">
+            <div class="section-head"><div><h3>Grades &amp; Subjects</h3><p>Create, update or delete academic grades and their subjects. Select existing records by name; IDs are passed automatically.</p></div></div>
+            <div class="field-grid">
+              <div class="field"><label for="adminResource">Manage</label><select id="adminResource"><option value="grades">Grades</option><option value="subjects">Subjects</option></select></div>
+              <div class="field"><label for="adminOperation">Action</label><select id="adminOperation"><option value="create">Create new</option><option value="update">Update selected</option><option value="delete">Delete selected</option></select></div>
+              <div class="field"><label for="adminRecordSelect">Existing record</label><select id="adminRecordSelect"><option value="">Select a record</option></select></div>
+            </div>
+            <p class="note" id="adminRecordHint">Choose a resource and action. Existing records and parent relationships are selected by name; UUIDs are handled internally.</p>
+            <div class="field-grid" id="adminParentFields"></div>
+            <div class="field" style="margin-top:12px"><label for="adminBody">Details (JSON)</label><textarea id="adminBody" spellcheck="false" placeholder='Example: {"name":"Grade 8"}'></textarea></div>
+            <div class="actions"><button class="btn primary" id="runAdminCrud" type="button">Save operation</button><button class="btn" id="refreshAdminRecords" type="button">Refresh records</button></div>
+            <pre class="json-output" id="adminResult" style="margin-top:14px">Results will appear here.</pre>
+          </article>
+        </div>
+
+        <div class="admin-panel" id="admin-panel-learning">
           <article class="card full" id="manageBooksCard">
-            <div class="section-head"><div><h3>Manage Books</h3><p>Select a book to edit or delete it. UUIDs are handled automatically.</p></div><button class="btn" id="refreshManageBooks" type="button">Refresh books</button></div>
+            <div class="section-head"><div><h3>Manage Books</h3><p>Review all books, edit details, and explicitly approve or withdraw student visibility.</p></div><button class="btn" id="refreshManageBooks" type="button">Refresh books</button></div>
             <div id="manageBooksList" class="list"><div class="empty">Refresh to load books.</div></div>
             <form id="editBookForm" class="stack hidden" style="margin-top:18px">
               <div class="divider"></div><h3>Edit selected book</h3>
               <input id="editBookId" type="hidden">
               <div class="field-grid">
                 <div class="field"><label for="editBookTitle">Book title</label><input id="editBookTitle" maxlength="200" required></div>
-                <div class="field"><label for="editBookPublished">Publication status</label><select id="editBookPublished"><option value="true">Published</option><option value="false">Unpublished</option></select></div>
+                <div class="field"><label for="editBookPublished">Student visibility</label><select id="editBookPublished"><option value="false">Unpublished — hidden from students and parents</option><option value="true">Published — visible to eligible students and parents</option></select></div>
               </div>
               <div class="field"><label for="editBookDescription">Description</label><textarea id="editBookDescription"></textarea></div>
               <div class="actions"><button class="btn primary" type="submit">Save changes</button><button class="btn" id="cancelEditBook" type="button">Cancel</button></div>
             </form>
           </article>
-          <article class="card full"><h3>Curriculum management (Admin CRUD)</h3><p>Choose a resource and operation. Supply the request body matching the selected resource schema.</p><div class="field-grid"><div class="field"><label for="adminResource">Resource</label><select id="adminResource"><option>grades</option><option>subjects</option><option>books</option><option>chapters</option><option>pages</option><option>topics</option></select></div><div class="field"><label for="adminOperation">Operation</label><select id="adminOperation"><option value="create">Create</option><option value="update">Update</option><option value="delete">Delete</option></select></div><div class="field"><label for="adminRecordId">Record UUID (update/delete)</label><input id="adminRecordId" placeholder="Required for update/delete"></div></div><div class="field" style="margin-top:12px"><label for="adminBody">JSON request body (create/update)</label><textarea id="adminBody" spellcheck="false" placeholder='Example grade: {"name":"Grade 8"}'></textarea></div><div class="actions"><button class="btn primary" id="runAdminCrud">Execute admin operation</button></div><pre class="json-output" id="adminResult" style="margin-top:14px">Admin operation response will appear here.</pre></article>
 
           <article class="card full">
-            <h3>Book and page file storage</h3>
-            <p>Administrators can upload files to published or unpublished books before approval.</p>
-            <div class="actions" style="margin:12px 0">
-              <button class="btn small" id="refreshStorageBooks" type="button">Refresh books</button>
-              <span class="note" id="storageSelectionHint">Load the curriculum list to select a book.</span>
-            </div>
-
+            <div class="section-head"><div><h3>Chapters, Pages &amp; Topics</h3><p>Manage the learning content attached to books. Select records by readable names; the selected IDs are used internally.</p></div></div>
             <div class="field-grid">
-              <div class="field">
-                <label for="storageBookId">Book</label>
-                <select id="storageBookId">
-                  <option value="">Load books first</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="bookPdfFile">Book PDF (maximum 50 MB)</label>
-                <input id="bookPdfFile" type="file" accept="application/pdf">
-              </div>
+              <div class="field"><label for="adminLearningResource">Manage</label><select id="adminLearningResource"><option value="books">Books</option><option value="chapters">Chapters</option><option value="pages">Pages</option><option value="topics">Topics</option></select></div>
+              <div class="field"><label for="adminLearningOperation">Action</label><select id="adminLearningOperation"><option value="create">Create new</option><option value="update">Update selected</option><option value="delete">Delete selected</option></select></div>
+              <div class="field"><label for="adminLearningRecordSelect">Existing record</label><select id="adminLearningRecordSelect"><option value="">Select a record</option></select></div>
             </div>
-            <div class="actions" style="margin-top:12px">
-              <button class="btn primary" id="uploadBookPdf" type="button">Upload / replace PDF</button>
-              <button class="btn danger" id="deleteBookPdf" type="button">Delete PDF</button>
-            </div>
-
-            <div class="divider" style="margin:18px 0"></div>
-
-            <div class="field-grid">
-              <div class="field">
-                <label for="storagePageId">Page</label>
-                <select id="storagePageId" disabled>
-                  <option value="">Select a book first</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="pageImageFile">Page image (JPEG, PNG or WebP; maximum 10 MB)</label>
-                <input id="pageImageFile" type="file" accept="image/jpeg,image/png,image/webp">
-              </div>
-            </div>
-            <div class="actions" style="margin-top:12px">
-              <button class="btn primary" id="uploadPageImage" type="button">Upload / replace image</button>
-              <button class="btn danger" id="deletePageImage" type="button">Delete image</button>
-            </div>
-
-            <pre class="json-output" id="storageResult" style="margin-top:14px">Storage operation responses will appear here.</pre>
-
-            <div class="divider" style="margin:22px 0"></div>
-            <div class="section-head">
-              <div><h3>Available books & saved PDFs</h3><p>All curriculum books, including unpublished books awaiting approval, and their server PDF status.</p></div>
-              <button class="btn" id="refreshStoredPdfs" type="button">Refresh PDF list</button>
-            </div>
-            <div id="storedPdfsList" class="list"><div class="empty">Refresh the list to check which books have stored PDFs.</div></div>
+            <p class="note" id="adminLearningHint">Book, chapter, page and topic records are available to administrators, including unpublished content. Select parent records by name instead of entering IDs.</p>
+            <div class="field-grid" id="adminLearningParentFields"></div>
+            <div class="field" style="margin-top:12px"><label for="adminLearningBody">Details (JSON)</label><textarea id="adminLearningBody" spellcheck="false" placeholder='Example book: {"title":"Mathematics","description":"Core textbook","published":false}'></textarea></div>
+            <div class="actions"><button class="btn primary" id="runAdminLearningCrud" type="button">Save operation</button><button class="btn" id="refreshAdminLearningRecords" type="button">Refresh records</button></div>
+            <pre class="json-output" id="adminLearningResult" style="margin-top:14px">Results will appear here.</pre>
           </article>
+        </div>
 
-          <article class="card full"><div class="section-head"><div><h3>Registered accounts</h3><p>Admin-only user listing.</p></div><button class="btn" id="loadUsers">Load users</button></div><div id="usersList" class="list"><div class="empty">Load users to view registered accounts.</div></div></article>
+        <div class="admin-panel" id="admin-panel-files">
+          <article class="card full" id="storageManagementCard">
+            <h3>Book &amp; Page Files</h3>
+            <p>Upload PDFs and page images to private object storage. Files can be prepared before a book is published.</p>
+            <div class="actions" style="margin:12px 0"><button class="btn small" id="refreshStorageBooks" type="button">Refresh books</button><span class="note" id="storageSelectionHint">Load books to select a file destination.</span></div>
+            <div class="field-grid">
+              <div class="field"><label for="storageBookId">Book</label><select id="storageBookId"><option value="">Load books first</option></select></div>
+              <div class="field"><label for="bookPdfFile">Book PDF (maximum 50 MB)</label><input id="bookPdfFile" type="file" accept="application/pdf"></div>
+            </div>
+            <div class="actions"><button class="btn primary" id="uploadBookPdf" type="button">Upload / replace PDF</button><button class="btn danger" id="deleteBookPdf" type="button">Delete PDF</button></div>
+            <div class="divider" style="margin:18px 0"></div>
+            <div class="field-grid">
+              <div class="field"><label for="storagePageId">Page</label><select id="storagePageId" disabled><option value="">Select a book first</option></select></div>
+              <div class="field"><label for="pageImageFile">Page image (JPEG, PNG or WebP; maximum 10 MB)</label><input id="pageImageFile" type="file" accept="image/jpeg,image/png,image/webp"></div>
+            </div>
+            <div class="actions"><button class="btn primary" id="uploadPageImage" type="button">Upload / replace image</button><button class="btn danger" id="deletePageImage" type="button">Delete image</button></div>
+            <pre class="json-output" id="storageResult" style="margin-top:14px">Storage operation responses will appear here.</pre>
+            <div class="divider" style="margin:22px 0"></div>
+            <div class="section-head"><div><h3>Saved PDFs</h3><p>All books, including unpublished titles, and their server-side PDF availability.</p></div><button class="btn" id="refreshStoredPdfs" type="button">Refresh PDF list</button></div>
+            <div id="storedPdfsList" class="list"><div class="empty">Refresh the list to check stored PDFs.</div></div>
+          </article>
+        </div>
+
+        <div class="admin-panel" id="admin-panel-accounts">
+          <article class="card full"><div class="section-head"><div><h3>User Accounts</h3><p>Account records are loaded only when you open this section.</p></div><button class="btn" id="loadUsers" type="button">Load accounts</button></div><div id="usersList" class="list"><div class="empty">Open this section and select Load accounts.</div></div></article>
         </div>
       </section>
       <section class="section" id="section-security">
-        <div class="section-head"><div><h2>Security & API checks</h2><p>Run live authorization and authentication actions and inspect the result.</p></div></div>
+        <div class="section-head"><div><h2>Security &amp; API checks</h2><p>Run live authorization and authentication actions and inspect the result.</p></div></div>
         <div class="cards">
           <article class="card"><h3>Session controls</h3><p>Refresh rotates the refresh token. Logout revokes the current refresh token in the database.</p><div class="actions"><button class="btn primary" id="refreshTokenBtn">Refresh token</button><button class="btn danger" id="logoutInline">Logout / revoke</button></div></article>
           <article class="card"><h3>Role checks</h3><p>Admin and parent demo endpoints. A disallowed role should receive HTTP 403.</p><div class="actions"><button class="btn" id="checkAdmin">Try admin endpoint</button><button class="btn" id="checkParent">Try parent endpoint</button></div></article>
           <article class="card full"><h3>Live API response</h3><pre class="json-output" id="apiOutput">Responses will be shown here. Tokens are not displayed.</pre></article>
-
         </div>
       </section>
     </main>
@@ -424,62 +433,93 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let accessToken=null,refreshToken=null,currentUser=null,gradesCache=[],currPage=1,currState={level:"grades",grade:null,subject:null,book:null,chapter:null},readingProgress=null,readingBookmarks=[],readingTimerStartedAt=null,readingTimerInterval=null,readingTimerElapsed=0,readingTimerPage=null,readingTimerBookId=null,readingTimerBaseSeconds=0,readingTimerAutosaveInterval=null,readingTimerSavePromise=null;
+let accessToken=null,refreshToken=null,currentUser=null,parentChildren=[],selectedCurriculumStudentId=null,currPage=1,
+    currState={level:"grades",grade:null,subject:null,book:null,chapter:null},
+    readingProgress=null,readingBookmarks=[],readingTimerStartedAt=null,readingTimerInterval=null,readingTimerElapsed=0,
+    readingTimerPage=null,readingTimerBookId=null,readingTimerBaseSeconds=0,readingTimerAutosaveInterval=null,readingTimerSavePromise=null,
+    studentProfileExists=false,managedBooks=[],adminRecordCache={};
+
 function setStatus(msg,error=false){$("status").textContent=msg||"";$("status").classList.toggle("error",!!error)}
-async function saveActiveReadingProgress(bookId,pageNo){
-    if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
-
-    const previousSave=readingTimerSavePromise;
-    let saveRequest;
-
-    saveRequest=(async()=>{
-        if(previousSave)await previousSave.catch(()=>{});
-
-        if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
-
-        const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
-        const total=readingTimerBaseSeconds+elapsed;
-
-        return api(
-            `/reading-progress/${bookId}`,
-            method("PUT",{page_no:pageNo,time_spent_seconds:total})
-        );
-    })();
-
-    readingTimerSavePromise=saveRequest;
-
-    try{
-        const result=await saveRequest;
-        if(result&&currState.book?.id===bookId)readingProgress=result;
-        return result;
-    }finally{
-        if(readingTimerSavePromise===saveRequest)readingTimerSavePromise=null;
-    }
-}
 function showJSON(el,data){if(el)el.textContent=JSON.stringify(data,null,2)}
+function method(method,body){return{method,body:body===undefined?undefined:JSON.stringify(body)}}
+function roleIs(r){return currentUser?.role===r}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function emptyState(text){return `<div class="empty">${safe(text)}</div>`}
+
+// Only allow https links (or http on localhost for local dev storage).
+function isSafeUrl(u){
+  try{
+    const x=new URL(u,location.href);
+    if(x.protocol==="https:")return true;
+    return x.protocol==="http:"&&["localhost","127.0.0.1","[::1]"].includes(x.hostname);
+  }catch{return false}
+}
+function openSignedUrl(tab,url){
+  if(!isSafeUrl(url)){tab.close();setStatus("The server returned an unsafe file link.",true);return false}
+  tab.location=url;return true;
+}
+
+/* ---------- reading timer ---------- */
+async function saveActiveReadingProgress(bookId,pageNo){
+  if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
+  const previousSave=readingTimerSavePromise;
+  const saveRequest=(async()=>{
+    if(previousSave)await previousSave.catch(()=>{});
+    if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
+    const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
+    return api(`/reading-progress/${bookId}`,method("PUT",{page_no:pageNo,time_spent_seconds:readingTimerBaseSeconds+elapsed}));
+  })();
+  readingTimerSavePromise=saveRequest;
+  try{
+    const result=await saveRequest;
+    if(result&&currState.book?.id===bookId)readingProgress=result;
+    return result;
+  }finally{
+    if(readingTimerSavePromise===saveRequest)readingTimerSavePromise=null;
+  }
+}
+function resetTimerState(){
+  if(readingTimerInterval)clearInterval(readingTimerInterval);
+  if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
+  readingTimerStartedAt=null;readingTimerPage=null;readingTimerBookId=null;
+  readingTimerBaseSeconds=0;readingTimerElapsed=0;readingTimerInterval=null;readingTimerAutosaveInterval=null;
+}
+// Saves and stops a running timer. Returns false if the save failed (caller should abort).
+async function stopActiveTimer(failSuffix=""){
+  if(!readingTimerStartedAt)return true;
+  try{await saveActiveReadingProgress(readingTimerBookId,readingTimerPage)}
+  catch(err){setStatus(`Could not save reading progress: ${err.message}${failSuffix}`,true);return false}
+  resetTimerState();
+  setStatus("Reading progress saved.");
+  return true;
+}
+
+/* ---------- API ---------- */
 let refreshing=null;
-function refreshSession(){if(!refreshing){refreshing=(async()=>{const res=await fetch("/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refreshToken})});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.detail||"Session expired.");accessToken=d.access_token;refreshToken=d.refresh_token})().finally(()=>{refreshing=null})}return refreshing}
+function refreshSession(){
+  if(!refreshing){
+    refreshing=(async()=>{
+      const res=await fetch("/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refreshToken})});
+      const d=await res.json().catch(()=>({}));
+      if(!res.ok)throw new Error(d.detail||"Session expired.");
+      accessToken=d.access_token;refreshToken=d.refresh_token;
+    })().finally(()=>{refreshing=null});
+  }
+  return refreshing;
+}
 async function api(path,opt={},auth=true,retry=true){
   const h={...(opt.body instanceof FormData?{}:{"Content-Type":"application/json"}),...(opt.headers||{})};
   if(auth&&accessToken)h.Authorization="Bearer "+accessToken;
   let res;
-  try{
-    res=await fetch(path,{...opt,headers:h});
-  }catch(e){
-    const err=new Error("Network error. Check your connection and try again.");
-    err.status=0;
-    throw err;
-  }
+  try{res=await fetch(path,{...opt,headers:h})}
+  catch(e){const err=new Error("Network error. Check your connection and try again.");err.status=0;throw err}
   if(res.status===204)return null;
   if(res.status===401&&auth&&retry&&refreshToken){
-    try{
-      await refreshSession();
-    }catch{
+    try{await refreshSession()}
+    catch{
       clearSession();
       setStatus("Session expired. Please sign in again.",true);
-      const err=new Error("Session expired. Please sign in again.");
-      err.status=401;
-      throw err;
+      const err=new Error("Session expired. Please sign in again.");err.status=401;throw err;
     }
     return api(path,opt,auth,false);
   }
@@ -488,654 +528,918 @@ async function api(path,opt={},auth=true,retry=true){
   if(!res.ok){
     let detail=d.detail;
     if(Array.isArray(detail))detail=detail.map(x=>x.msg||JSON.stringify(x)).join("; ");
-    const err=new Error(detail||`HTTP ${res.status}`);
-    err.status=res.status;
-    throw err;
+    const err=new Error(detail||`HTTP ${res.status}`);err.status=res.status;throw err;
   }
   return d;
 }
-function method(method,body){return{method,body:body===undefined?undefined:JSON.stringify(body)}}
-function roleIs(r){return currentUser?.role===r}
-function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function displayAccount(u){$("accountDetails").innerHTML=`<div class="list"><div class="item"><div class="item-main"><div class="item-title">${safe(u.full_name)}</div><div class="item-meta">${safe(u.email)}</div></div><span class="pill">Account #${safe(u.id)}</span></div><div class="note">Account ID: ${safe(u.id)} • Created: ${safe(u.created_at||"—")}</div></div>`}
-async function activate(section){
-    if(section!=="curriculum"&&readingTimerStartedAt){
-        try{
-            await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);
-            setStatus("Reading progress saved.");
-        }catch(err){
-            setStatus(`Could not save reading progress: ${err.message}`,true);
-            return;
-        }
-
-        if(readingTimerInterval)clearInterval(readingTimerInterval);
-        if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
-
-        readingTimerStartedAt=null;
-        readingTimerPage=null;
-        readingTimerBookId=null;
-        readingTimerBaseSeconds=0;
-        readingTimerInterval=null;
-        readingTimerAutosaveInterval=null;
-    }
-
-    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section===section));
-    document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+section));
+async function getAllCurriculumItems(url){
+  const first=await api(`${url}?page=1&page_size=100`);
+  const items=[...(first.items||[])];
+  for(let page=2;page<=(first.pages||1);page++){
+    const result=await api(`${url}?page=${page}&page_size=100`);
+    items.push(...(result.items||[]));
+  }
+  return items;
 }
-document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>activate(b.dataset.section)));
+
+/* ---------- navigation ---------- */
+function displayAccount(u){$("accountDetails").innerHTML=`<div class="list"><div class="item"><div class="item-main"><div class="item-title">${safe(u.full_name)}</div><div class="item-meta">${safe(u.email)}</div></div><span class="pill">Account #${safe(u.id)}</span></div><div class="note">Account ID: ${safe(u.id)} • Created: ${safe(u.created_at||"—")}</div></div>`}
+// Returns true if the section was actually switched.
+async function activate(section){
+  if(section!=="curriculum"&&!(await stopActiveTimer()))return false;
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section===section));
+  document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+section));
+  return true;
+}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",async()=>{
+  const section=b.dataset.section;
+  if(!(await activate(section)))return;
+  if(section==="curriculum")loadCurriculum().catch(()=>{});
+  if(section==="admin")loadAdminRecords("grades").catch(e=>setStatus(e.message,true));
+}));
+
+/* ---------- theme ---------- */
 function applyTheme(t){document.documentElement.setAttribute("data-theme",t);$("themeBtn").textContent=t==="dark"?"Light mode":"Dark mode";$("themeBtn").setAttribute("aria-pressed",String(t==="dark"))}
 applyTheme(document.documentElement.getAttribute("data-theme")||"light");
-$("themeBtn").onclick=()=>{let t=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";applyTheme(t);try{localStorage.setItem("theme",t)}catch(e){}};
-function getRecentBooks(){try{return JSON.parse(localStorage.getItem("recentBooks")||"[]")}catch{return []}}
+$("themeBtn").onclick=()=>{const t=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";applyTheme(t);try{localStorage.setItem("theme",t)}catch(e){}};
+
+/* ---------- recent books (per user) ---------- */
+function recentKey(){return currentUser?`recentBooks:${currentUser.id}`:null}
+function getRecentBooks(){
+  const k=recentKey();if(!k)return[];
+  try{return JSON.parse(localStorage.getItem(k)||"[]")}catch{return[]}
+}
 function trackRecentBook(book){
-  let recent=getRecentBooks().filter(x=>x.id!==book.id);
-  recent.unshift({id:book.id,title:book.title||"Untitled book",visited_at:new Date().toISOString()});
-  localStorage.setItem("recentBooks",JSON.stringify(recent.slice(0,6)));
+  const k=recentKey();
+  if(k){
+    const recent=getRecentBooks().filter(x=>x.id!==book.id);
+    recent.unshift({id:book.id,title:book.title||"Untitled book",visited_at:new Date().toISOString()});
+    try{localStorage.setItem(k,JSON.stringify(recent.slice(0,6)))}catch{}
+  }
   renderRecentBooks();
 }
 function renderRecentBooks(){
-  let el=$("recentBooks");
-  if(!el)return;
-  let books=getRecentBooks();
-  el.innerHTML=books.length?books.map(b=>`<div class="item"><div class="item-main"><div class="item-title">${safe(b.title)}</div><div class="item-meta">Recently opened</div></div></div>`).join(""):'<div class="empty">Books you open will appear here.</div>';
+  const el=$("recentBooks");if(!el)return;
+  const books=getRecentBooks();
+  el.innerHTML=books.length?books.map(b=>`<div class="item"><div class="item-main"><div class="item-title">${safe(b.title)}</div><div class="item-meta">Recently opened</div></div></div>`).join(""):emptyState("Books you open will appear here.");
 }
-async function postLogin(data){accessToken=data.access_token;refreshToken=data.refresh_token;currentUser=await api("/auth/me");$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("welcome").textContent=`Welcome, ${currentUser.full_name.split(" ")[0]}`;$("roleDescription").textContent=`Your ${currentUser.role} account workspace. Use the navigation to access features permitted by your role.`;$("accountPill").textContent=`${currentUser.role} • ${currentUser.email}`;$("roleBadge").textContent=currentUser.role;displayAccount(currentUser);roleConfig();activate(currentUser.role==="admin"?"admin":currentUser.role==="parent"?"family":"dashboard");showJSON($("apiOutput"),{message:"Authenticated. Token values intentionally hidden.",access_expires_in:data.expires_in,refresh_expires_in:data.refresh_expires_in});setStatus("Signed in successfully.");await initialLoads();renderRecentBooks()}
-async function initialLoads(){if(roleIs("student")){await loadGrades().catch(()=>{});await loadStudentProfile().catch(()=>{})}if(roleIs("parent"))await loadParentProfile().catch(()=>{});if(roleIs("admin")){await loadUsers().catch(()=>{});await loadStorageBooks().catch(()=>{});await loadStoredPdfs().catch(()=>{})}await loadTasks().catch(()=>{})}
-function roleConfig(){let r=currentUser.role;$("dashboardNav").classList.toggle("hidden",r!=="student");$("studentProfileCard").classList.toggle("hidden",r!=="student");$("familyNav").classList.toggle("hidden",r==="admin");$("tasksNav").classList.toggle("hidden",r==="parent");$("parentProfileCard").classList.toggle("hidden",r!=="parent");$("inviteCard").classList.toggle("hidden",r!=="student");$("linkCard").classList.toggle("hidden",r!=="parent");$("childrenCard").classList.toggle("hidden",r!=="parent");$("adminNav").classList.toggle("hidden",r!=="admin");$("taskHint").textContent=r==="admin"?"Tasks visible to your admin account.":"Tasks belonging to your account."}
-$("registerForm").onsubmit=async e=>{e.preventDefault();try{let d=await api("/auth/register",method("POST",{full_name:$("regName").value,email:$("regEmail").value,password:$("regPassword").value,role:$("regRole").value}),false);setStatus(`Account created (${d.role}). Sign in to continue.`);e.target.reset()}catch(err){setStatus(err.message,true)}};
-$("loginForm").onsubmit=async e=>{e.preventDefault();try{let d=await api("/auth/login",method("POST",{email:$("loginEmail").value,password:$("loginPassword").value}),false);e.target.reset();await postLogin(d)}catch(err){if(!currentUser){accessToken=null;refreshToken=null}setStatus(err.message,true)}};
+
+/* ---------- login / initial loads ---------- */
+async function postLogin(data){
+  accessToken=data.access_token;refreshToken=data.refresh_token;
+  currentUser=await api("/auth/me");
+  $("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
+  $("welcome").textContent=`Welcome, ${currentUser.full_name.split(" ")[0]}`;
+  $("roleDescription").textContent=`Your ${currentUser.role} account workspace. Use the navigation to access features permitted by your role.`;
+  $("accountPill").textContent=`${currentUser.role} • ${currentUser.email}`;
+  $("roleBadge").textContent=currentUser.role;
+  displayAccount(currentUser);roleConfig();
+  activate(currentUser.role==="admin"?"admin":currentUser.role==="parent"?"family":"dashboard");
+  showJSON($("apiOutput"),{message:"Authenticated. Token values intentionally hidden.",access_expires_in:data.expires_in,refresh_expires_in:data.refresh_expires_in});
+  setStatus("Signed in successfully.");
+  renderRecentBooks();
+  await initialLoads();
+}
+async function initialLoads(){
+  if(roleIs("student")){
+    try{
+      await loadGrades();
+      await loadStudentProfile();
+    }catch(err){
+      setStatus("Could not load student profile: "+err.message,true);
+    }
+  }
+  if(roleIs("parent")){
+    await loadParentProfile().catch(()=>{});
+    await loadChildren().catch(()=>{});
+  }
+  if(roleIs("admin")){await loadAdminRecords("grades").catch(()=>{})}
+  if(!roleIs("parent")){await loadTasks().catch(()=>{})}
+}
+function roleConfig(){
+  const r=currentUser.role;
+  $("dashboardNav").classList.toggle("hidden",r!=="student");
+  $("studentProfileCard").classList.toggle("hidden",r!=="student");
+  $("familyNav").classList.toggle("hidden",r==="admin");
+  $("tasksNav").classList.toggle("hidden",r==="parent");
+  $("parentProfileCard").classList.toggle("hidden",r!=="parent");
+  $("inviteCard").classList.toggle("hidden",r!=="student");
+  $("linkCard").classList.toggle("hidden",r!=="parent");
+  $("childrenCard").classList.toggle("hidden",r!=="parent");
+  $("adminNav").classList.toggle("hidden",r!=="admin");
+  $("curriculumChildWrap").classList.toggle("hidden",r!=="parent");
+  $("taskHint").textContent=r==="admin"?"Tasks visible to your admin account.":"Tasks belonging to your account.";
+}
+$("registerForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const d=await api("/auth/register",method("POST",{full_name:$("regName").value,email:$("regEmail").value,password:$("regPassword").value,role:$("regRole").value}),false);
+    setStatus(`Account created (${d.role}). Sign in to continue.`);e.target.reset();
+  }catch(err){setStatus(err.message,true)}
+};
+$("loginForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const d=await api("/auth/login",method("POST",{email:$("loginEmail").value,password:$("loginPassword").value}),false);
+    e.target.reset();await postLogin(d);
+  }catch(err){
+    if(!currentUser){accessToken=null;refreshToken=null}
+    setStatus(err.message,true);
+  }
+};
+
+/* ---------- session clear / logout ---------- */
 function clearSession(){
-if(readingTimerInterval)clearInterval(readingTimerInterval);
-if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
-readingTimerStartedAt=null;
-readingTimerPage=null;
-readingTimerBookId=null;
-readingTimerBaseSeconds=0;
-readingTimerElapsed=0;
-readingTimerInterval=null;
-readingTimerAutosaveInterval=null;
-accessToken=null;refreshToken=null;currentUser=null;currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};["studentName","studentSchool","studentExam","studentDob","parentName","parentPhone","inviteCode","taskTitle","taskDescription","adminRecordId","adminBody"].forEach(id=>$(id).value="");$("studentGrade").value="";$("studentLanguage").value="English";$("studentProfileState").textContent="";$("parentProfileState").textContent="";$("accountDetails").textContent="Loading account details…";$("inviteResult").innerHTML="";$("childrenList").innerHTML='<div class="empty">Use refresh to load linked children.</div>';$("taskList").innerHTML='<div class="empty">Refresh to load tasks.</div>';$("usersList").innerHTML='<div class="empty">Load users to view registered accounts.</div>';$("curriculumContent").innerHTML='<div class="empty">Load grades to begin exploring.</div>';$("curriculumPager").textContent="";$("adminResult").textContent="Admin operation response will appear here.";$("apiOutput").textContent="Responses will be shown here. Tokens are not displayed.";$("appView").classList.add("hidden");$("authView").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}
-async function logout(){
-    let warn="";
-
-    if(readingTimerStartedAt){
-        try{
-            await saveActiveReadingProgress(
-                readingTimerBookId,
-                readingTimerPage
-            );
-        }catch(err){
-            setStatus(
-                `Could not save reading progress. Logout cancelled: ${err.message}`,
-                true
-            );
-            return;
-        }
-    }
-
-    if(refreshToken){
-        try{
-            await api(
-                "/auth/logout",
-                method("POST",{refresh_token:refreshToken}),
-                false
-            );
-        }catch(e){
-            warn=" The server could not revoke the token: "+e.message;
-        }
-    }
-
-    clearSession();
-    setStatus("Logged out."+(warn||" Refresh token revoked."),!!warn);
+  resetTimerState();
+  accessToken=null;refreshToken=null;currentUser=null;parentChildren=[];selectedCurriculumStudentId=null;
+  adminRecordCache={};managedBooks=[];studentProfileExists=false;readingProgress=null;readingBookmarks=[];
+  currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};
+  ["studentName","studentSchool","studentExam","studentDob","parentName","parentPhone","inviteCode","taskTitle","taskDescription",
+   "adminRecordSelect","adminBody","adminLearningRecordSelect","adminLearningBody","editBookId","editBookTitle","editBookDescription"].forEach(id=>$(id).value="");
+  $("studentGrade").disabled=false;
+  $("studentGrade").innerHTML='<option value="">Choose grade</option>';
+  $("studentLanguage").value="English";
+  $("studentProfileState").textContent="";$("parentProfileState").textContent="";
+  $("accountDetails").textContent="Account details will appear here.";
+  $("inviteResult").innerHTML="";
+  $("childrenList").innerHTML=emptyState("Use refresh to load linked children.");
+  $("curriculumStudentSelect").innerHTML='<option value="">Select a child</option>';
+  $("taskList").innerHTML=emptyState("Refresh to load tasks.");
+  $("recentTasks").innerHTML=emptyState("Your tasks will appear here.");
+  $("recentBooks").innerHTML=emptyState("Books you open will appear here.");
+  $("usersList").innerHTML=emptyState("Open this section and select Load accounts.");
+  $("manageBooksList").innerHTML=emptyState("Refresh to load books.");
+  $("storedPdfsList").innerHTML=emptyState("Refresh the list to check stored PDFs.");
+  $("storageBookId").innerHTML='<option value="">Load books first</option>';
+  $("storagePageId").innerHTML='<option value="">Select a book first</option>';$("storagePageId").disabled=true;
+  $("storageSelectionHint").textContent="Load books to select a file destination.";
+  $("adminParentFields").innerHTML="";$("adminLearningParentFields").innerHTML="";
+  $("editBookForm").classList.add("hidden");
+  $("curriculumContent").innerHTML=emptyState("Load grades to begin exploring.");
+  $("curriculumPager").textContent="";
+  $("adminResult").textContent="Results will appear here.";
+  $("adminLearningResult").textContent="Results will appear here.";
+  $("storageResult").textContent="Storage operation responses will appear here.";
+  $("apiOutput").textContent="Responses will be shown here. Tokens are not displayed.";
+  $("appView").classList.add("hidden");$("authView").classList.remove("hidden");$("logoutBtn").classList.add("hidden");
 }
+async function logout(){
+  if(!(await stopActiveTimer(" Logout cancelled.")))return;
+  let warn="";
+  if(refreshToken){
+    try{await api("/auth/logout",method("POST",{refresh_token:refreshToken}),false)}
+    catch(e){warn=" The server could not revoke the token: "+e.message}
+  }
+  clearSession();
+  setStatus("Logged out."+(warn||" Refresh token revoked."),!!warn);
+}
+$("logoutBtn").addEventListener("click",logout);
+$("logoutInline").addEventListener("click",logout);
 
-// Parent profile
-async function loadParentProfile(){let p=await api("/profiles/parent/me");$("parentName").value=p.name||"";$("parentPhone").value=p.phone||"";$("parentProfileState").textContent="Profile loaded.";return p}
+/* ---------- security tab ---------- */
+$("refreshTokenBtn").onclick=async()=>{
+  if(!refreshToken){setStatus("No active refresh token. Please sign in again.",true);return}
+  try{
+    await refreshSession();
+    showJSON($("apiOutput"),{message:"Refresh successful. Both tokens have been rotated. Token values intentionally hidden."});
+    setStatus("Session refreshed successfully.");
+  }catch(err){
+    clearSession();
+    setStatus("Session expired. Please sign in again.",true);
+  }
+};
+async function roleCheck(path){
+  try{showJSON($("apiOutput"),{status:200,...(await api(path))})}
+  catch(err){showJSON($("apiOutput"),{status:err.status||"Error",detail:err.message})}
+}
+$("checkAdmin").onclick=()=>roleCheck("/admin/dashboard");
+$("checkParent").onclick=()=>roleCheck("/parent/dashboard");
+
+/* ---------- student profile ---------- */
+async function loadGrades(){
+  const response=await api("/curriculum/grades?page=1&page_size=100");
+  const select=$("studentGrade");
+  const selected=select.value;
+  select.innerHTML='<option value="">Choose grade</option>';
+  for(const grade of response.items||[]){
+    const option=document.createElement("option");
+    option.value=grade.id;option.textContent=grade.name;
+    select.appendChild(option);
+  }
+  if(selected)select.value=selected;
+}
+async function loadStudentProfile(){
+  try{
+    const profile=await api("/profiles/student/me");
+    studentProfileExists=true;
+    $("studentName").value=profile.name||"";
+    $("studentGrade").value=profile.grade_id??"";
+    $("studentSchool").value=profile.school||"";
+    $("studentExam").value=profile.exam_date||"";
+    $("studentDob").value=profile.date_of_birth||"";
+    $("studentLanguage").value=profile.preferred_language||"English";
+    // Students cannot change their assigned grade after profile creation.
+    $("studentGrade").disabled=true;
+    $("studentProfileState").textContent="Profile loaded. Contact an administrator if your assigned grade is incorrect.";
+    return profile;
+  }catch(err){
+    if(err.status!==404)throw err;
+    studentProfileExists=false;
+    $("studentGrade").disabled=false;
+    $("studentProfileState").textContent="Complete your profile and select your grade.";
+    return null;
+  }
+}
+$("studentProfileForm").onsubmit=async e=>{
+  e.preventDefault();
+  const gradeId=$("studentGrade").value;
+  if(!studentProfileExists&&!gradeId){setStatus("Please select your grade before saving.",true);return}
+  const body={
+    name:$("studentName").value.trim(),
+    school:$("studentSchool").value.trim()||null,
+    exam_date:$("studentExam").value||null,
+    date_of_birth:$("studentDob").value||null,
+    preferred_language:$("studentLanguage").value
+  };
+  if(!studentProfileExists)body.grade_id=gradeId;
+  try{
+    const result=await api(studentProfileExists?"/profiles/student/me":"/profiles/student",method(studentProfileExists?"PATCH":"POST",body));
+    studentProfileExists=true;
+    $("studentGrade").disabled=true;
+    setStatus("Student profile saved successfully.");
+    await loadGrades();
+    await loadStudentProfile();
+    $("studentProfileState").textContent=`Profile saved successfully for ${result.name}.`;
+  }catch(err){setStatus(err.message,true)}
+};
+$("loadStudentProfile").onclick=async()=>{
+  try{await loadGrades();await loadStudentProfile();setStatus("Student profile reloaded.")}
+  catch(err){setStatus(err.message,true)}
+};
+
+/* ---------- parent profile ---------- */
+async function loadParentProfile(){
+  const p=await api("/profiles/parent/me");
+  $("parentName").value=p.name||"";$("parentPhone").value=p.phone||"";
+  $("parentProfileState").textContent="Profile loaded.";
+  return p;
+}
 $("loadParentProfile").onclick=()=>loadParentProfile().then(()=>setStatus("Parent profile reloaded.")).catch(e=>setStatus(e.message,true));
 $("parentProfileForm").onsubmit=async e=>{
   e.preventDefault();
   try{
     let existing=null;
-    try{
-      existing=await api("/profiles/parent/me");
-    }catch(err){
-      if(err.status!==404)throw err;
-    }
-    let body={name:$("parentName").value,phone:$("parentPhone").value||null};
-    let d=await api(existing?"/profiles/parent/me":"/profiles/parent",method(existing?"PATCH":"POST",body));
+    try{existing=await api("/profiles/parent/me")}catch(err){if(err.status!==404)throw err}
+    const body={name:$("parentName").value,phone:$("parentPhone").value||null};
+    const d=await api(existing?"/profiles/parent/me":"/profiles/parent",method(existing?"PATCH":"POST",body));
     $("parentProfileState").textContent=`Saved profile for ${d.name}.`;
     setStatus("Parent profile saved.");
-  }catch(e){
-    setStatus(e.message,true);
-  }
+  }catch(err){setStatus(err.message,true)}
 };
 
-// Student invites and parent linking
-function isMinor(dob){if(!dob)return false;let d=new Date(dob+"T00:00:00"),n=new Date();let age=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))age--;return age<18}
-$("generateInvite").onclick=async()=>{try{let d=await api("/family/invites",method("POST",{}));$("inviteResult").innerHTML=`<div class="code-display">${safe(d.code)}</div><div class="note">Expires: ${safe(d.expires_at)} • Share this code with your parent. It is single-use.</div><button class="btn small" id="copyInvite">Copy code</button>`;$("copyInvite").onclick=()=>navigator.clipboard?.writeText(d.code).then(()=>setStatus("Invite code copied.")).catch(()=>setStatus("Could not copy. Select the code and copy it manually.",true));setStatus("Invitation generated. Code shown only once.")}catch(e){setStatus(e.message,true)}};
-$("linkForm").onsubmit=async e=>{e.preventDefault();try{let d=await api("/family/link",method("POST",{code:$("inviteCode").value.toUpperCase()}));$("inviteCode").value="";setStatus(`Student linked successfully (student ID ${d.student_id}).`);await loadChildren()}catch(e){setStatus(e.message,true)}};
-$("loadChildren").onclick=()=>loadChildren().catch(e=>setStatus(e.message,true));
-async function loadChildren(){let gradeMap={};try{let gd=await api("/curriculum/grades?page=1&page_size=100",{},false);(gd.items||[]).forEach(g=>gradeMap[g.id]=g.name)}catch{}let children=await api("/family/children");if(!children.length){$("childrenList").innerHTML='<div class="empty">No children linked yet. Enter an invite code above to link a student.</div>';return}let rows=[];for(let c of children){let full;try{full=await api(`/family/children/${c.user_id}`)}catch(err){full={...c,read_error:err.message}}let dob=full.date_of_birth;let consent=full.parent_consent_given;let consentBtn=dob&&isMinor(dob)&&!consent?`<button class="btn small primary consent-btn" data-student="${safe(full.user_id)}">Record parent consent</button>`:consent?`<span class="pill">Consent saved ${safe(full.parent_consent_date||"")}</span>`:dob&&!isMinor(dob)?`<span class="pill">Consent not required (18+)</span>`:`<span class="pill warning">DOB required for consent check</span>`;rows.push(`<div class="item"><div class="item-main"><div class="item-title">${safe(full.name)} <span class="pill purple">${safe(full.preferred_language||"")}</span></div><div class="item-meta">Grade: ${safe(gradeMap[full.grade_id]||full.grade_id)} • School: ${safe(full.school||"—")} • DOB: ${safe(dob||"—")} • Exam: ${safe(full.exam_date||"—")}</div>${full.read_error?`<div class="item-meta">${safe(full.read_error)}</div>`:""}<div style="margin-top:8px">${consentBtn}</div></div></div>`)}$("childrenList").innerHTML=rows.join("");document.querySelectorAll(".consent-btn").forEach(b=>b.onclick=async()=>{try{let id=b.dataset.student;let d=await api(`/family/children/${id}/consent`,method("POST",{consent_given:true}));setStatus(`Consent recorded on ${d.consent_date}.`);await loadChildren()}catch(e){setStatus(e.message,true)}})}
-
-// Curriculum explorer with page-by-page public hierarchy
-function pathRender(){let steps=[["grades","Grades"],["subjects","Subjects"],["books","Books"],["chapters","Chapters"],["pages","Pages"]];$("curriculumPath").innerHTML=steps.map(([level,label])=>`<button class="crumb ${currState.level===level?"active":""}" data-level="${level}">${label}</button>`).join("");document.querySelectorAll(".crumb").forEach(b=>b.onclick=()=>{let l=b.dataset.level;if(l==="grades"){currState={level:"grades",grade:null,subject:null,book:null,chapter:null}}else if(l==="subjects"&&currState.grade){currState.level=l;currState.subject=null;currState.book=null;currState.chapter=null}else if(l==="books"&&currState.subject){currState.level=l;currState.book=null;currState.chapter=null}else if(l==="chapters"&&currState.book){currState.level=l;currState.chapter=null}else if(l==="pages"&&currState.chapter){currState.level=l}else return;currPage=1;loadCurriculum()})}
-$("curriculumHome").onclick=()=>{currState={level:"grades",grade:null,subject:null,book:null,chapter:null};currPage=1;loadCurriculum()};
-async function loadCurriculum(){pathRender();let level=currState.level;let url=level==="grades"?"/curriculum/grades":level==="subjects"?`/curriculum/grades/${currState.grade.id}/subjects`:level==="books"?`/curriculum/subjects/${currState.subject.id}/books`:level==="chapters"?`/curriculum/books/${currState.book.id}/chapters`:`/curriculum/chapters/${currState.chapter.id}/pages`;try{let d=await api(url+`?page=${currPage}&page_size=20`);let items=d.items||[];$("curriculumPager").textContent=`Page ${d.page} of ${d.pages||0} • ${d.total} records`;if(!items.length){$("curriculumContent").innerHTML='<div class="empty">No records on this page. Admin may need to seed or publish content.</div>'}else if(level==="pages"){
-let studentView=roleIs("student"),bookId=currState.book?.id;
-readingProgress=null;readingBookmarks=[];
-if(studentView&&bookId){
-try{readingProgress=await api(`/reading-progress/${bookId}`)}catch{}
-try{let allBookmarks=await api("/bookmarks");readingBookmarks=allBookmarks.filter(x=>x.book_id===bookId)}catch{}
+/* ---------- family linking ---------- */
+function isMinor(dob){
+  if(!dob)return false;
+  const d=new Date(dob+"T00:00:00"),n=new Date();
+  let age=n.getFullYear()-d.getFullYear();
+  if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))age--;
+  return age<18;
 }
-let pageCards=await Promise.all(items.map(async p=>{
-let imageUrl="";
-if(p.id){try{let signed=await api(`/storage/pages/${p.id}/image`);imageUrl=signed.url||""}catch{}}
-let bookmarked=readingBookmarks.some(x=>x.page_no===p.page_no);
-let controls=studentView?`<div class="curriculum-actions"><button class="btn small bookmark-btn" data-page="${safe(p.page_no)}">${bookmarked?"Remove bookmark":"Bookmark"}</button><button class="btn small timer-btn" data-page="${safe(p.page_no)}">Start reading timer</button><button class="btn small primary save-reading-btn" data-page="${safe(p.page_no)}">Stop & save progress</button></div>`:"";
-let saved=studentView&&readingProgress?.page_no===p.page_no?`<p class="note">Last saved reading page: ${safe(readingProgress.page_no)} • Total time: ${Math.floor(readingProgress.time_spent_seconds/60)} min ${readingProgress.time_spent_seconds%60} sec</p>`:"";
-return `<article class="curr-item"><h4>Page ${safe(p.page_no)}</h4>${imageUrl?`<img src="${safe(imageUrl)}" alt="Page ${safe(p.page_no)}">`:""}<p>${safe(p.text||"No page text available.")}</p>${saved}${controls}</article>`
-}));
-$("curriculumContent").innerHTML=pageCards.join("");
+$("generateInvite").onclick=async()=>{
+  try{
+    const d=await api("/family/invites",method("POST",{}));
+    $("inviteResult").innerHTML=`<div class="code-display">${safe(d.code)}</div><div class="note">Expires: ${safe(d.expires_at)} • Share this code with your parent. It is single-use.</div><button class="btn small" id="copyInvite">Copy code</button>`;
+    $("copyInvite").onclick=()=>navigator.clipboard?.writeText(d.code).then(()=>setStatus("Invite code copied.")).catch(()=>setStatus("Could not copy. Select the code and copy it manually.",true));
+    setStatus("Invitation generated. Code shown only once.");
+  }catch(e){setStatus(e.message,true)}
+};
+$("linkForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const d=await api("/family/link",method("POST",{code:$("inviteCode").value.toUpperCase()}));
+    $("inviteCode").value="";
+    setStatus(`Student linked successfully (student ID ${d.student_id}).`);
+    await loadChildren();
+  }catch(err){setStatus(err.message,true)}
+};
+$("loadChildren").onclick=()=>loadChildren().catch(e=>setStatus(e.message,true));
+$("curriculumStudentSelect").onchange=async()=>{
+  if(!(await stopActiveTimer()))return;
+  selectedCurriculumStudentId=$("curriculumStudentSelect").value||null;
+  currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};
+  if(selectedCurriculumStudentId)loadCurriculum();
+  else $("curriculumContent").innerHTML=emptyState("Select one of your linked children to view their curriculum.");
+};
+async function loadChildren(){
+  const children=await api("/family/children");
+  parentChildren=children;
+  // One grade lookup per child, reused for both the dropdown and the list.
+  const gradeNames=await Promise.all(children.map(async c=>{
+    try{
+      const gd=await api(`/curriculum/grades?student_id=${encodeURIComponent(c.user_id)}&page=1&page_size=100`);
+      return gd.items?.[0]?.name||"Assigned grade";
+    }catch{return "Assigned grade"}
+  }));
+  const select=$("curriculumStudentSelect");
+  select.innerHTML='<option value="">Select a child</option>'+
+    children.map((c,i)=>`<option value="${safe(c.user_id)}">${safe(c.name)} — ${safe(gradeNames[i])}</option>`).join("");
+  if(!selectedCurriculumStudentId||!children.some(c=>String(c.user_id)===String(selectedCurriculumStudentId))){
+    selectedCurriculumStudentId=children.length?children[0].user_id:null;
+  }
+  select.value=selectedCurriculumStudentId?String(selectedCurriculumStudentId):"";
+  if(selectedCurriculumStudentId&&$("section-curriculum").classList.contains("active")&&!readingTimerStartedAt){
+    currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};
+    await loadCurriculum();
+  }
+  if(!children.length){
+    $("childrenList").innerHTML=emptyState("No children linked yet. Link a student to view their curriculum.");
+    return;
+  }
+  $("childrenList").innerHTML=children.map((full,i)=>{
+    const dob=full.date_of_birth,consent=full.parent_consent_given;
+    const consentBtn=dob&&isMinor(dob)&&!consent
+      ?`<button class="btn small primary consent-btn" data-student="${safe(full.user_id)}">Record parent consent</button>`
+      :consent?`<span class="pill">Consent saved ${safe(full.parent_consent_date||"")}</span>`
+      :dob&&!isMinor(dob)?`<span class="pill">Consent not required (18+)</span>`
+      :`<span class="pill warning">DOB required for consent check</span>`;
+    return `<div class="item"><div class="item-main"><div class="item-title">${safe(full.name)} <span class="pill purple">${safe(full.preferred_language||"")}</span></div><div class="item-meta">Grade: ${safe(gradeNames[i])} • School: ${safe(full.school||"—")} • DOB: ${safe(dob||"—")} • Exam: ${safe(full.exam_date||"—")}</div><div style="margin-top:8px">${consentBtn}</div></div></div>`;
+  }).join("");
+  document.querySelectorAll(".consent-btn").forEach(b=>b.onclick=async()=>{
+    try{
+      const d=await api(`/family/children/${encodeURIComponent(b.dataset.student)}/consent`,method("POST",{consent_given:true}));
+      setStatus(`Consent recorded on ${d.consent_date}.`);
+      await loadChildren();
+    }catch(e){setStatus(e.message,true)}
+  });
+}
 
-if(studentView){
-document.querySelectorAll(".bookmark-btn").forEach(b=>b.onclick=async()=>{
-let pageNo=Number(b.dataset.page);
-let existing=readingBookmarks.find(x=>x.page_no===pageNo);
-try{
-if(existing){await api(`/bookmarks/${existing.id}`,{method:"DELETE"});readingBookmarks=readingBookmarks.filter(x=>x.id!==existing.id);b.textContent="Bookmark"}
-else{let added=await api("/bookmarks",method("POST",{book_id:bookId,page_no:pageNo}));readingBookmarks.push(added);b.textContent="Remove bookmark"}
-setStatus("Bookmark updated.")
-}catch(err){setStatus(err.message,true)}
-});
-
-document.querySelectorAll(".timer-btn").forEach(b=>b.onclick=async()=>{
-    if(readingTimerStartedAt){
-        try{
-            await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);
-        }catch(err){
-            setStatus(`Previous timer could not be saved: ${err.message}`,true);
-            return;
-        }
+/* ---------- curriculum explorer ---------- */
+const GRADES_STATE=()=>({level:"grades",grade:null,subject:null,book:null,chapter:null});
+function pathRender(){
+  const steps=[["grades","Grades"],["subjects","Subjects"],["books","Books"],["chapters","Chapters"],["pages","Pages"]];
+  $("curriculumPath").innerHTML=steps.map(([level,label])=>`<button class="crumb ${currState.level===level?"active":""}" data-level="${level}">${label}</button>`).join("");
+  document.querySelectorAll(".crumb").forEach(b=>b.onclick=async()=>{
+    const l=b.dataset.level;
+    const ok=l==="grades"||(l==="subjects"&&currState.grade)||(l==="books"&&currState.subject)||(l==="chapters"&&currState.book)||(l==="pages"&&currState.chapter);
+    if(!ok)return;
+    if(!(await stopActiveTimer()))return;
+    if(l==="grades")currState=GRADES_STATE();
+    else if(l==="subjects"){currState.level=l;currState.subject=null;currState.book=null;currState.chapter=null}
+    else if(l==="books"){currState.level=l;currState.book=null;currState.chapter=null}
+    else if(l==="chapters"){currState.level=l;currState.chapter=null}
+    else currState.level=l;
+    currPage=1;loadCurriculum();
+  });
+}
+$("curriculumHome").onclick=async()=>{
+  if(!(await stopActiveTimer()))return;
+  currState=GRADES_STATE();currPage=1;loadCurriculum();
+};
+async function loadCurriculum(){
+  if(!currentUser)return;
+  if(roleIs("parent")&&!selectedCurriculumStudentId){$("curriculumContent").innerHTML=emptyState("Link a child and select them to view their grade curriculum.");return}
+  pathRender();
+  const level=currState.level;
+  const url=level==="grades"?"/curriculum/grades"
+    :level==="subjects"?`/curriculum/grades/${currState.grade.id}/subjects`
+    :level==="books"?`/curriculum/subjects/${currState.subject.id}/books`
+    :level==="chapters"?`/curriculum/books/${currState.book.id}/chapters`
+    :`/curriculum/chapters/${currState.chapter.id}/pages`;
+  try{
+    const accessQuery=roleIs("parent")?`student_id=${encodeURIComponent(selectedCurriculumStudentId)}&`:"";
+    const d=await api(url+`?${accessQuery}page=${currPage}&page_size=20`);
+    const items=d.items||[];
+    $("curriculumPager").textContent=`Page ${d.page} of ${d.pages||0} • ${d.total} records`;
+    if(!items.length){
+      $("curriculumContent").innerHTML=emptyState("No records on this page. Admin may need to seed or publish content.");
+    }else if(level==="pages"){
+      await renderPages(items);
+    }else{
+      renderBrowseList(items,level);
     }
+    const prev=document.createElement("button");prev.className="btn small";prev.textContent="Previous";prev.disabled=currPage<=1;
+    prev.onclick=async()=>{if(!(await stopActiveTimer()))return;currPage--;loadCurriculum()};
+    const next=document.createElement("button");next.className="btn small";next.textContent="Next";next.disabled=currPage>=d.pages;
+    next.onclick=async()=>{if(!(await stopActiveTimer()))return;currPage++;loadCurriculum()};
+    const pbar=document.createElement("div");pbar.className="pagination";pbar.append(prev,next);
+    $("curriculumContent").append(pbar);
+  }catch(e){
+    $("curriculumContent").innerHTML=emptyState(e.message);
+    setStatus(e.message,true);
+  }
+}
+function renderBrowseList(items,level){
+  $("curriculumContent").innerHTML=items.map(x=>{
+    const label=level==="grades"||level==="subjects"?x.name:level==="books"?x.title:`Chapter ${x.chapter_no}: ${x.title}`;
+    const info=level==="books"
+      ?`<p>${safe(x.description||"")}</p><span class="pill">${x.published?"Published":"Not published"}</span>${x.published?`<div class="curriculum-actions"><button class="btn small pdf-btn" data-id="${safe(x.id)}">Open PDF</button></div>`:""}`
+      :"";
+    return `<article class="book-row"><div class="item"><div class="item-main"><div class="item-title">${safe(label)}</div>${info}</div><button class="btn small primary browse-btn" data-id="${safe(x.id)}">${level==="chapters"?"Open pages":"Explore"}</button></div></article>`;
+  }).join("");
+  document.querySelectorAll(".browse-btn").forEach(b=>b.onclick=async()=>{
+    const item=items.find(x=>String(x.id)===b.dataset.id);
+    if(!item)return;
+    if(!(await stopActiveTimer()))return;
+    if(level==="grades"){currState.grade=item;currState.level="subjects"}
+    else if(level==="subjects"){currState.subject=item;currState.level="books"}
+    else if(level==="books"){currState.book=item;currState.level="chapters";trackRecentBook(item)}
+    else if(level==="chapters"){currState.chapter=item;currState.level="pages"}
+    currPage=1;loadCurriculum();
+  });
+  document.querySelectorAll(".pdf-btn").forEach(b=>b.onclick=async()=>{
+    const tab=window.open("about:blank","_blank");
+    if(!tab){setStatus("Pop-up blocked. Allow pop-ups to open the PDF.",true);return}
+    tab.opener=null;
+    try{
+      const pdfQuery=roleIs("parent")?`?student_id=${encodeURIComponent(selectedCurriculumStudentId)}`:"";
+      const d=await api(`/storage/books/${encodeURIComponent(b.dataset.id)}/pdf${pdfQuery}`);
+      if(openSignedUrl(tab,d.url))setStatus("Opening book PDF.");
+    }catch(err){tab.close();setStatus(err.message,true)}
+  });
+}
+async function renderPages(items){
+  const studentView=roleIs("student"),bookId=currState.book?.id;
+  readingProgress=null;readingBookmarks=[];
+  if(studentView&&bookId){
+    try{readingProgress=await api(`/reading-progress/${bookId}`)}catch{}
+    try{const all=await api("/bookmarks");readingBookmarks=all.filter(x=>x.book_id===bookId)}catch{}
+  }
+  const pageCards=await Promise.all(items.map(async p=>{
+    let imageUrl="";
+    if(p.id){
+      try{
+        const q=roleIs("parent")?`?student_id=${encodeURIComponent(selectedCurriculumStudentId)}`:"";
+        const signed=await api(`/storage/pages/${p.id}/image${q}`);
+        if(signed.url&&isSafeUrl(signed.url))imageUrl=signed.url;
+      }catch{}
+    }
+    const bookmarked=readingBookmarks.some(x=>x.page_no===p.page_no);
+    const controls=studentView?`<div class="curriculum-actions"><button class="btn small bookmark-btn" data-page="${safe(p.page_no)}">${bookmarked?"Remove bookmark":"Bookmark"}</button><button class="btn small timer-btn" data-page="${safe(p.page_no)}">Start reading timer</button><button class="btn small primary save-reading-btn" data-page="${safe(p.page_no)}">Stop &amp; save progress</button></div>`:"";
+    const saved=studentView&&readingProgress?.page_no===p.page_no?`<p class="note">Last saved reading page: ${safe(readingProgress.page_no)} • Total time: ${Math.floor(readingProgress.time_spent_seconds/60)} min ${readingProgress.time_spent_seconds%60} sec</p>`:"";
+    return `<article class="curr-item"><h4>Page ${safe(p.page_no)}</h4>${imageUrl?`<img src="${safe(imageUrl)}" alt="Page ${safe(p.page_no)}">`:""}<p>${safe(p.text||"No page text available.")}</p>${saved}${controls}</article>`;
+  }));
+  $("curriculumContent").innerHTML=pageCards.join("");
+  if(!studentView)return;
 
+  document.querySelectorAll(".bookmark-btn").forEach(b=>b.onclick=async()=>{
+    const pageNo=Number(b.dataset.page);
+    const existing=readingBookmarks.find(x=>x.page_no===pageNo);
+    try{
+      if(existing){
+        await api(`/bookmarks/${existing.id}`,{method:"DELETE"});
+        readingBookmarks=readingBookmarks.filter(x=>x.id!==existing.id);b.textContent="Bookmark";
+      }else{
+        const added=await api("/bookmarks",method("POST",{book_id:bookId,page_no:pageNo}));
+        readingBookmarks.push(added);b.textContent="Remove bookmark";
+      }
+      setStatus("Bookmark updated.");
+    }catch(err){setStatus(err.message,true)}
+  });
+
+  document.querySelectorAll(".timer-btn").forEach(b=>b.onclick=async()=>{
+    if(readingTimerStartedAt){
+      try{await saveActiveReadingProgress(readingTimerBookId,readingTimerPage)}
+      catch(err){setStatus(`Previous timer could not be saved: ${err.message}`,true);return}
+      // Carry the saved total forward so the new timer does not lose time.
+      if(readingTimerBookId===bookId)readingProgress=readingProgress||null;
+    }
     if(readingTimerInterval)clearInterval(readingTimerInterval);
     if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
-
     readingTimerStartedAt=Date.now();
     readingTimerPage=Number(b.dataset.page);
     readingTimerBookId=bookId;
     readingTimerBaseSeconds=Number(readingProgress?.time_spent_seconds||0);
-
     b.textContent="Timer running…";
-
     readingTimerInterval=setInterval(()=>{
-        const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
-        b.textContent=`Timer running: ${Math.floor(elapsed/60)}m ${elapsed%60}s`;
+      const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
+      b.textContent=`Timer running: ${Math.floor(elapsed/60)}m ${elapsed%60}s`;
     },1000);
-
     readingTimerAutosaveInterval=setInterval(async()=>{
-        try{
-            await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);
-            setStatus("Reading progress autosaved.");
-        }catch(err){
-            setStatus(`Autosave failed: ${err.message}`,true);
-        }
+      try{await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);setStatus("Reading progress autosaved.")}
+      catch(err){setStatus(`Autosave failed: ${err.message}`,true)}
     },30000);
-
     setStatus(`Reading timer started for page ${readingTimerPage}.`);
-});
+  });
 
-document.querySelectorAll(".save-reading-btn").forEach(b=>b.onclick=async()=>{
+  document.querySelectorAll(".save-reading-btn").forEach(b=>b.onclick=async()=>{
     const pageNo=Number(b.dataset.page);
-
     try{
-        let result;
-
-        if(readingTimerStartedAt&&readingTimerBookId===bookId&&readingTimerPage===pageNo){
-            result=await saveActiveReadingProgress(bookId,pageNo);
-
-            if(readingTimerInterval)clearInterval(readingTimerInterval);
-            if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
-
-            readingTimerStartedAt=null;
-            readingTimerPage=null;
-            readingTimerBookId=null;
-            readingTimerBaseSeconds=0;
-            readingTimerInterval=null;
-            readingTimerAutosaveInterval=null;
-        }else{
-            const previous=Number(readingProgress?.time_spent_seconds||0);
-
-            result=await api(
-                `/reading-progress/${bookId}`,
-                method("PUT",{page_no:pageNo,time_spent_seconds:previous})
-            );
-
-            readingProgress=result;
-        }
-
-        setStatus(`Reading progress saved. Total recorded: ${Math.floor(result.time_spent_seconds/60)}m ${result.time_spent_seconds%60}s`);
-        loadCurriculum();
-    }catch(err){
-        setStatus(err.message,true);
-    }
-});
+      let result;
+      if(readingTimerStartedAt&&readingTimerBookId===bookId&&readingTimerPage===pageNo){
+        result=await saveActiveReadingProgress(bookId,pageNo);
+        resetTimerState();
+      }else{
+        const previous=Number(readingProgress?.time_spent_seconds||0);
+        result=await api(`/reading-progress/${bookId}`,method("PUT",{page_no:pageNo,time_spent_seconds:previous}));
+        readingProgress=result;
+      }
+      setStatus(`Reading progress saved. Total recorded: ${Math.floor(result.time_spent_seconds/60)}m ${result.time_spent_seconds%60}s`);
+      loadCurriculum();
+    }catch(err){setStatus(err.message,true)}
+  });
 }
-}else{$("curriculumContent").innerHTML=items.map(x=>{let label=level==="grades"?x.name:level==="subjects"?x.name:level==="books"?x.title:`Chapter ${x.chapter_no}: ${x.title}`;let info=level==="books"?`<p>${safe(x.description||"")}</p><span class="pill">${x.published?"Published":"Not published"}</span>${x.published?`<div class="curriculum-actions"><button class="btn small pdf-btn" data-id="${safe(x.id)}">Open PDF</button></div>`:""}`:"";return `<article class="book-row"><div class="item"><div class="item-main"><div class="item-title">${safe(label)}</div>${info}</div><button class="btn small primary browse-btn" data-id="${safe(x.id)}">${level==="chapters"?"Open pages":"Explore"}</button></div></article>`}).join("");
-document.querySelectorAll(".browse-btn").forEach(b=>b.onclick=async()=>{
-    let item=items.find(x=>x.id===b.dataset.id);
 
-    if(
-        level==="books" &&
-        readingTimerStartedAt &&
-        readingTimerBookId!==item.id
-    ){
-        try{
-            await saveActiveReadingProgress(
-                readingTimerBookId,
-                readingTimerPage
-            );
-        }catch(err){
-            setStatus(`Could not save previous book progress: ${err.message}`,true);
-            return;
-        }
-
-        if(readingTimerInterval)clearInterval(readingTimerInterval);
-        if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
-
-        readingTimerStartedAt=null;
-        readingTimerPage=null;
-        readingTimerBookId=null;
-        readingTimerBaseSeconds=0;
-        readingTimerInterval=null;
-        readingTimerAutosaveInterval=null;
-    }
-
-    if(level==="grades"){
-        currState.grade=item;
-        currState.level="subjects";
-    }else if(level==="subjects"){
-        currState.subject=item;
-        currState.level="books";
-    }else if(level==="books"){
-        currState.book=item;
-        currState.level="chapters";
-        trackRecentBook(item);
-    }else if(level==="chapters"){
-        currState.chapter=item;
-        currState.level="pages";
-    }
-
-    currPage=1;
-    loadCurriculum();
-});document.querySelectorAll(".pdf-btn").forEach(b=>b.onclick=async()=>{let tab=window.open("about:blank","_blank");if(!tab){setStatus("Pop-up blocked. Allow pop-ups to open the PDF.",true);return}tab.opener=null;try{let d=await api(`/storage/books/${b.dataset.id}/pdf`);tab.location=d.url;setStatus("Opening book PDF.")}catch(err){tab.close();setStatus(err.message,true)}})}let prev=document.createElement("button");prev.className="btn small";prev.textContent="Previous";prev.disabled=currPage<=1;prev.onclick=()=>{currPage--;loadCurriculum()};let next=document.createElement("button");next.className="btn small";next.textContent="Next";next.disabled=currPage>=d.pages;next.onclick=()=>{currPage++;loadCurriculum()};let pbar=document.createElement("div");pbar.className="pagination";pbar.append(prev,next);$("curriculumContent").append(pbar)}catch(e){$("curriculumContent").innerHTML=`<div class="empty">${safe(e.message)}</div>`;setStatus(e.message,true)}}
-document.querySelector('[data-section="curriculum"]').addEventListener("click",()=>loadCurriculum());
-
-// Tasks
-async function loadTasks(){let tasks=await api("/tasks/");if($("recentTasks"))$("recentTasks").innerHTML=tasks.length?tasks.slice(0,5).map(t=>`<div class="item"><div class="item-main"><div class="item-title">${safe(t.title)}</div><div class="item-meta">${t.is_completed?"Completed":"Open"}</div></div></div>`).join(""):'<div class="empty">No tasks yet.</div>';if(!tasks.length){$("taskList").innerHTML='<div class="empty">No tasks found.</div>';return} $("taskList").innerHTML=tasks.map(t=>`<div class="item"><div class="item-main"><div class="item-title">${safe(t.title)} ${t.is_completed?'<span class="pill">Complete</span>':'<span class="pill warning">Open</span>'}</div><div class="item-meta">${safe(t.description||"No description")} • Task #${safe(t.id)}</div></div><div class="actions"><button class="btn small toggle-task" data-id="${safe(t.id)}" data-done="${t.is_completed}">${t.is_completed?"Reopen":"Complete"}</button><button class="btn small danger delete-task" data-id="${safe(t.id)}">Delete</button></div></div>`).join("");document.querySelectorAll(".toggle-task").forEach(b=>b.onclick=async()=>{try{await api(`/tasks/${b.dataset.id}`,method("PATCH",{is_completed:b.dataset.done!=="true"}));await loadTasks()}catch(e){setStatus(e.message,true)}});document.querySelectorAll(".delete-task").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this task?"))return;try{await api(`/tasks/${b.dataset.id}`,method("DELETE"));await loadTasks()}catch(e){setStatus(e.message,true)}})}
+/* ---------- tasks ---------- */
+async function loadTasks(){
+  const tasks=await api("/tasks/");
+  $("recentTasks").innerHTML=tasks.length
+    ?tasks.slice(0,5).map(t=>`<div class="item"><div class="item-main"><div class="item-title">${safe(t.title)}</div><div class="item-meta">${t.is_completed?"Completed":"Open"}</div></div></div>`).join("")
+    :emptyState("No tasks yet.");
+  if(!tasks.length){$("taskList").innerHTML=emptyState("No tasks found.");return}
+  $("taskList").innerHTML=tasks.map(t=>`<div class="item"><div class="item-main"><div class="item-title">${safe(t.title)} ${t.is_completed?'<span class="pill">Complete</span>':'<span class="pill warning">Open</span>'}</div><div class="item-meta">${safe(t.description||"No description")} • Task #${safe(t.id)}</div></div><div class="actions"><button class="btn small toggle-task" data-id="${safe(t.id)}" data-done="${t.is_completed}">${t.is_completed?"Reopen":"Complete"}</button><button class="btn small danger delete-task" data-id="${safe(t.id)}">Delete</button></div></div>`).join("");
+  document.querySelectorAll(".toggle-task").forEach(b=>b.onclick=async()=>{
+    try{await api(`/tasks/${encodeURIComponent(b.dataset.id)}`,method("PATCH",{is_completed:b.dataset.done!=="true"}));await loadTasks()}
+    catch(e){setStatus(e.message,true)}
+  });
+  document.querySelectorAll(".delete-task").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this task?"))return;
+    try{await api(`/tasks/${encodeURIComponent(b.dataset.id)}`,method("DELETE"));await loadTasks()}
+    catch(e){setStatus(e.message,true)}
+  });
+}
 $("refreshTasks").onclick=()=>loadTasks().catch(e=>setStatus(e.message,true));
-$("taskForm").onsubmit=async e=>{e.preventDefault();try{await api("/tasks/",method("POST",{title:$("taskTitle").value,description:$("taskDescription").value||null,user_id:currentUser.id,is_completed:false}));e.target.reset();await loadTasks();setStatus("Task created.")}catch(e){setStatus(e.message,true)}};
+$("taskForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    await api("/tasks/",method("POST",{title:$("taskTitle").value,description:$("taskDescription").value||null,user_id:currentUser.id,is_completed:false}));
+    e.target.reset();await loadTasks();setStatus("Task created.");
+  }catch(err){setStatus(err.message,true)}
+};
 
-// Admin book management: IDs remain in JavaScript and are not shown by default.
-let managedBooks = [];
-async function loadManageBooks() {
-  const container = $("manageBooksList");
-  container.innerHTML = '<div class="empty">Loading books…</div>';
-  try {
-    const [grades, books] = await Promise.all([
-      getAllCurriculumItems("/curriculum/grades"),
-      getAllCurriculumItems("/curriculum/admin/books")
-    ]);
-    const gradeNames = new Map(grades.map(grade => [grade.id, grade.name]));
-    const subjectNames = new Map();
-    for (const grade of grades) {
-      const subjects = await getAllCurriculumItems(`/curriculum/grades/${grade.id}/subjects`);
-      for (const subject of subjects) subjectNames.set(subject.id, subject.name);
-    }
-    const rows = books.map(book => ({
-      ...book,
-      gradeName: gradeNames.get(book.grade_id) || gradeNames.get(book.subject?.grade_id) || "Grade",
-      subjectName: subjectNames.get(book.subject_id) || book.subject?.name || "Subject"
-    }));
-    managedBooks = rows;
-    if (!rows.length) {
-      container.innerHTML = '<div class="empty">No books found. Newly created books remain unpublished until approved.</div>';
-      return;
-    }
-    container.innerHTML = rows.map(book => `
+/* ---------- admin: books ---------- */
+async function refreshBookViews(){
+  await loadManageBooks();
+  await loadStorageBooks().catch(()=>{});
+  await loadStoredPdfs().catch(()=>{});
+}
+async function loadManageBooks(){
+  const container=$("manageBooksList");
+  container.innerHTML=emptyState("Loading all books…");
+  try{
+    const books=await getAllCurriculumItems("/curriculum/admin/books");
+    managedBooks=books;
+    if(!books.length){container.innerHTML=emptyState("No books found. New books remain unpublished until approved.");return}
+    container.innerHTML=books.map(book=>`
       <div class="item">
         <div class="item-main">
-          <div class="item-title">${safe(book.title || "Untitled book")}</div>
-          <div class="item-meta">${safe(book.gradeName)} · ${safe(book.subjectName)} · ${book.published ? "Published" : "Unpublished"}</div>
-          <div class="item-meta hidden book-id-value" id="bookId-${safe(book.id)}">UUID: ${safe(book.id)}</div>
+          <div class="item-title">${safe(book.title||"Untitled book")}</div>
+          <div class="item-meta">${safe(book.grade_name||"Grade")} · ${safe(book.subject_name||"Subject")} · ${book.published?"Published":"Unpublished"} · PDF ${book.pdf_available?"available":"not uploaded"}</div>
+          <div class="item-meta">${book.published?"Visible to eligible students and linked parents":"Hidden from students and parents until approved"}</div>
         </div>
         <div class="actions">
-          <button class="btn small edit-managed-book" data-id="${safe(book.id)}" type="button">Edit</button>
+          <button class="btn small edit-managed-book" data-id="${safe(book.id)}" type="button">Edit details</button>
+          <button class="btn small ${book.published?"":"primary"} toggle-managed-book" data-id="${safe(book.id)}" type="button">${book.published?"Unpublish":"Publish"}</button>
           <button class="btn small danger delete-managed-book" data-id="${safe(book.id)}" type="button">Delete</button>
-          <button class="btn small toggle-book-id" data-id="${safe(book.id)}" type="button">Show ID</button>
-          <button class="btn small copy-book-id" data-id="${safe(book.id)}" type="button">Copy ID</button>
         </div>
       </div>`).join("");
-
-    document.querySelectorAll(".edit-managed-book").forEach(button => button.onclick = () => {
-      const book = managedBooks.find(item => item.id === button.dataset.id);
-      if (!book) return;
-      $("editBookId").value = book.id;
-      $("editBookTitle").value = book.title || "";
-      $("editBookDescription").value = book.description || "";
-      $("editBookPublished").value = String(Boolean(book.published));
+    const find=b=>managedBooks.find(item=>String(item.id)===b.dataset.id);
+    document.querySelectorAll(".edit-managed-book").forEach(button=>button.onclick=()=>{
+      const book=find(button);if(!book)return;
+      $("editBookId").value=book.id;
+      $("editBookTitle").value=book.title||"";
+      $("editBookDescription").value=book.description||"";
+      $("editBookPublished").value=String(Boolean(book.published));
       $("editBookForm").classList.remove("hidden");
-      $("editBookForm").scrollIntoView({behavior:"smooth", block:"nearest"});
+      $("editBookForm").scrollIntoView({behavior:"smooth",block:"nearest"});
     });
-    document.querySelectorAll(".delete-managed-book").forEach(button => button.onclick = async () => {
-      const book = managedBooks.find(item => item.id === button.dataset.id);
-      if (!book || !confirm(`Delete “${book.title || "this book"}”? This cannot be undone.`)) return;
-      try {
-        await api(`/curriculum/admin/books/${encodeURIComponent(book.id)}`, method("DELETE"));
+    document.querySelectorAll(".toggle-managed-book").forEach(button=>button.onclick=async()=>{
+      const book=find(button);if(!book)return;
+      const next=!book.published;
+      if(!confirm(`${next?"Publish":"Unpublish"} “${book.title}”? ${next?"Eligible students and linked parents will be able to view it.":"It will be hidden from students and parents."}`))return;
+      try{
+        await api(`/curriculum/admin/books/${encodeURIComponent(book.id)}`,method("PATCH",{published:next}));
+        setStatus(`Book ${next?"published":"unpublished"} successfully.`);
+        await refreshBookViews();
+      }catch(error){setStatus(error.message,true)}
+    });
+    document.querySelectorAll(".delete-managed-book").forEach(button=>button.onclick=async()=>{
+      const book=find(button);
+      if(!book||!confirm(`Delete “${book.title||"this book"}”? This cannot be undone.`))return;
+      try{
+        await api(`/curriculum/admin/books/${encodeURIComponent(book.id)}`,method("DELETE"));
         setStatus(`Book “${book.title}” deleted.`);
         $("editBookForm").classList.add("hidden");
-        await loadManageBooks();
-        await loadStorageBooks().catch(() => {});
-        await loadStoredPdfs().catch(() => {});
-      } catch (error) { setStatus(error.message, true); }
+        await refreshBookViews();
+      }catch(error){setStatus(error.message,true)}
     });
-    document.querySelectorAll(".toggle-book-id").forEach(button => button.onclick = () => {
-      const value = $(`bookId-${button.dataset.id}`);
-      const show = value.classList.toggle("hidden");
-      button.textContent = show ? "Show ID" : "Hide ID";
-    });
-    document.querySelectorAll(".copy-book-id").forEach(button => button.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(button.dataset.id);
-        setStatus("Book UUID copied.");
-      } catch { setStatus("Clipboard access unavailable. Use Show ID to copy it manually.", true); }
-    });
-  } catch (error) {
-    container.innerHTML = `<div class="empty">Could not load books: ${safe(error.message)}</div>`;
+  }catch(error){
+    container.innerHTML=emptyState(`Could not load books: ${error.message}`);
     throw error;
   }
 }
-$("refreshManageBooks").onclick = () => loadManageBooks().catch(error => setStatus(error.message, true));
-$("cancelEditBook").onclick = () => $("editBookForm").classList.add("hidden");
-$("editBookForm").onsubmit = async event => {
+$("refreshManageBooks").onclick=()=>loadManageBooks().catch(error=>setStatus(error.message,true));
+$("cancelEditBook").onclick=()=>$("editBookForm").classList.add("hidden");
+$("editBookForm").onsubmit=async event=>{
   event.preventDefault();
-  const id = $("editBookId").value;
-  const payload = {
-    title: $("editBookTitle").value.trim(),
-    description: $("editBookDescription").value.trim() || null,
-    published: $("editBookPublished").value === "true"
+  const id=$("editBookId").value;
+  const payload={
+    title:$("editBookTitle").value.trim(),
+    description:$("editBookDescription").value.trim()||null,
+    published:$("editBookPublished").value==="true"
   };
-  try {
-    await api(`/curriculum/admin/books/${encodeURIComponent(id)}`, method("PATCH", payload));
+  try{
+    await api(`/curriculum/admin/books/${encodeURIComponent(id)}`,method("PATCH",payload));
     $("editBookForm").classList.add("hidden");
     setStatus("Book updated successfully.");
-    await loadManageBooks();
-    await loadStorageBooks().catch(() => {});
-    await loadStoredPdfs().catch(() => {});
-  } catch (error) { setStatus(error.message, true); }
+    await refreshBookViews();
+  }catch(error){setStatus(error.message,true)}
 };
 
-// Admin CRUD and users
-$("adminOperation").onchange=()=>{$("adminBody").disabled=$("adminOperation").value==="delete";$("adminRecordId").disabled=$("adminOperation").value==="create"};
-$("adminOperation").onchange();
-$("runAdminCrud").onclick=async()=>{let r=$("adminResource").value,op=$("adminOperation").value,id=$("adminRecordId").value.trim(),body;try{if(op!=="delete"){body=JSON.parse($("adminBody").value||"{}")}if((op==="update"||op==="delete")&&!id)throw Error("Record UUID is required for update/delete");let url=`/curriculum/admin/${r}`+(op==="create"?"":`/${encodeURIComponent(id)}`);let d=await api(url,op==="delete"?method("DELETE"):method(op==="create"?"POST":"PATCH",body));showJSON($("adminResult"),d??{status:"deleted",resource:r,id});setStatus(`Admin ${op} completed.`)}catch(e){showJSON($("adminResult"),{error:e.message});setStatus(e.message,true)}};
-async function loadUsers(){let users=await api("/users/");$("usersList").innerHTML=users.length?users.map(u=>`<div class="item"><div class="item-main"><div class="item-title">${safe(u.full_name)}</div><div class="item-meta">${safe(u.email)} • ID ${safe(u.id)}</div></div><span class="pill">Account #${safe(u.id)}</span></div>`).join(""):'<div class="empty">No registered users.</div>'}
-$("loadUsers").onclick=()=>loadUsers().catch(e=>setStatus(e.message,true));
-$("adminNav").addEventListener("click",()=>loadManageBooks().catch(e=>setStatus(e.message,true)));
-
-// Populate storage selectors from the existing published curriculum hierarchy.
-async function getAllCurriculumItems(url) {
-  const first = await api(`${url}?page=1&page_size=100`);
-
-  const items = [...(first.items || [])];
-  for (let page = 2; page <= (first.pages || 1); page++) {
-    const result = await api(`${url}?page=${page}&page_size=100`);
-    items.push(...(result.items || []));
-  }
-  return items;
+/* ---------- admin: CRUD ---------- */
+function adminLabel(resource,item){
+  if(resource==="grades"||resource==="subjects")return item.name||"Unnamed record";
+  if(resource==="books")return `${item.title||"Untitled book"} (${item.published?"Published":"Unpublished"})`;
+  if(resource==="chapters")return `Chapter ${item.chapter_no}: ${item.title||"Untitled chapter"}`;
+  if(resource==="pages")return `Page ${item.page_no}`;
+  if(resource==="topics")return item.tag||"Untitled topic";
+  return item.title||item.name||item.tag||"Record";
 }
-
-async function loadStorageBooks() {
-  const bookSelect = $("storageBookId");
-  const pageSelect = $("storagePageId");
-  bookSelect.innerHTML = '<option value="">Loading books…</option>';
-  pageSelect.innerHTML = '<option value="">Select a book first</option>';
-  pageSelect.disabled = true;
-  $("storageSelectionHint").textContent = "Loading published curriculum books…";
-
-  try {
-    const [grades, adminBooks] = await Promise.all([
-      getAllCurriculumItems("/curriculum/grades"),
-      getAllCurriculumItems("/curriculum/admin/books")
-    ]);
-    const books = [];
-    for (const grade of grades) {
-      const subjects = await getAllCurriculumItems(`/curriculum/grades/${grade.id}/subjects`);
-      for (const subject of subjects) {
-        for (const book of adminBooks.filter(item => item.subject_id === subject.id)) {
-          books.push({
-            ...book,
-            selectionLabel: `${book.title || "Untitled book"} — ${grade.name} / ${subject.name} (${book.published ? "Published" : "Unpublished"})`
-          });
-        }
-      }
-    }
-
-    bookSelect.innerHTML = '<option value="">Select a book</option>' +
-      books.map(book => `<option value="${safe(book.id)}">${safe(book.selectionLabel)}</option>`).join("");
-
-    $("storageSelectionHint").textContent = books.length
-      ? `${books.length} published book(s) available. Select one to load its pages.`
-      : "No published books found in the curriculum.";
-
-    if (!books.length) {
-      pageSelect.innerHTML = '<option value="">No pages available</option>';
-      pageSelect.disabled = true;
-    }
-  } catch (error) {
-    bookSelect.innerHTML = '<option value="">Could not load books</option>';
-    $("storageSelectionHint").textContent = error.message;
+async function loadAdminRecordsCache(resource){
+  if(!adminRecordCache[resource])adminRecordCache[resource]=await getAllCurriculumItems(`/curriculum/admin/${resource}`);
+  return adminRecordCache[resource];
+}
+async function loadAdminRecords(group){
+  const resource=group==="learning"?$("adminLearningResource").value:$("adminResource").value;
+  const select=group==="learning"?$("adminLearningRecordSelect"):$("adminRecordSelect");
+  select.innerHTML='<option value="">Loading records…</option>';
+  try{
+    const items=await getAllCurriculumItems(`/curriculum/admin/${resource}`);
+    adminRecordCache[resource]=items;
+    select.innerHTML='<option value="">Select a record</option>'+items.map(item=>`<option value="${safe(item.id)}">${safe(adminLabel(resource,item))}</option>`).join("");
+    (group==="learning"?$("adminLearningHint"):$("adminRecordHint")).textContent=`${items.length} ${resource} record(s) loaded. Select by name; record IDs are supplied automatically.`;
+  }catch(error){
+    select.innerHTML='<option value="">Could not load records</option>';
     throw error;
   }
 }
-
-async function loadStoredPdfs() {
-  const container = $("storedPdfsList");
-  container.innerHTML = '<div class="empty">Checking server storage…</div>';
-
-  try {
-    const [grades, adminBooks] = await Promise.all([
-      getAllCurriculumItems("/curriculum/grades"),
-      getAllCurriculumItems("/curriculum/admin/books")
-    ]);
-    const books = [];
-    for (const grade of grades) {
-      const subjects = await getAllCurriculumItems(`/curriculum/grades/${grade.id}/subjects`);
-      for (const subject of subjects) {
-        for (const book of adminBooks.filter(item => item.subject_id === subject.id)) {
-          books.push({
-            id: book.id,
-            title: book.title || "Untitled book",
-            location: `${grade.name} / ${subject.name}`,
-            published: Boolean(book.published)
-          });
-        }
-      }
+async function loadAdminParentFields(group,selectedRecord=null){
+  const prefix=group==="learning"?"adminLearning":"admin";
+  const container=$(group==="learning"?"adminLearningParentFields":"adminParentFields");
+  if(!currentUser||currentUser.role!=="admin")return;
+  const resource=$(prefix+"Resource").value;
+  const operation=$(prefix+"Operation").value;
+  container.innerHTML="";
+  if(operation!=="create"&&operation!=="update")return;
+  const relationMap={
+    subjects:[{field:"grade_id",label:"Parent grade",resource:"grades"}],
+    books:[{field:"subject_id",label:"Parent subject",resource:"subjects"}],
+    chapters:[{field:"book_id",label:"Parent book",resource:"books"}],
+    pages:[{field:"book_id",label:"Parent book",resource:"books"},{field:"chapter_id",label:"Parent chapter",resource:"chapters"}],
+    topics:[{field:"chapter_id",label:"Parent chapter",resource:"chapters"}]
+  };
+  const relations=relationMap[resource]||[];
+  if(!relations.length)return;
+  const optionsByResource={};
+  for(const relation of relations){
+    if(!optionsByResource[relation.resource])optionsByResource[relation.resource]=await getAllCurriculumItems(`/curriculum/admin/${relation.resource}`);
+  }
+  if((resource==="pages"||resource==="topics")&&!optionsByResource.books)optionsByResource.books=await getAllCurriculumItems("/curriculum/admin/books");
+  for(const relation of relations){
+    const records=optionsByResource[relation.resource]||[];
+    const selectId=`${prefix}Parent_${relation.field}`;
+    let labelFor=item=>adminLabel(relation.resource,item);
+    if(relation.resource==="chapters"){
+      const bookNames=new Map((optionsByResource.books||[]).map(book=>[book.id,book.title]));
+      labelFor=item=>`Chapter ${item.chapter_no}: ${item.title} — ${bookNames.get(item.book_id)||"Book"}`;
+    }else if(relation.resource==="books"){
+      labelFor=item=>`${item.title||"Untitled book"} — ${item.grade_name||"Grade"} / ${item.subject_name||"Subject"}`;
+    }else if(relation.resource==="subjects"){
+      const grades=await getAllCurriculumItems("/curriculum/admin/grades");
+      const gradeNames=new Map(grades.map(grade=>[grade.id,grade.name]));
+      labelFor=item=>`${item.name} — ${gradeNames.get(item.grade_id)||"Grade"}`;
     }
-
-    if (!books.length) {
-      container.innerHTML = '<div class="empty">No published curriculum books found.</div>';
+    const wrapper=document.createElement("div");wrapper.className="field";
+    const label=document.createElement("label");label.htmlFor=selectId;label.textContent=relation.label;
+    const select=document.createElement("select");
+    select.id=selectId;select.dataset.parentField=relation.field;select.required=true;
+    select.innerHTML='<option value="">Select by name</option>'+records.map(item=>`<option value="${safe(item.id)}">${safe(labelFor(item))}</option>`).join("");
+    if(operation==="update"&&selectedRecord?.[relation.field])select.value=selectedRecord[relation.field];
+    wrapper.append(label,select);container.append(wrapper);
+  }
+}
+function setupAdminCrud(group){
+  const prefix=group==="learning"?"adminLearning":"admin";
+  const resourceSelect=$(prefix+"Resource"),operationSelect=$(prefix+"Operation"),recordSelect=$(prefix+"RecordSelect");
+  const body=$(prefix+"Body"),result=$(prefix+"Result");
+  const runButton=$(group==="learning"?"runAdminLearningCrud":"runAdminCrud");
+  const refreshButton=$(group==="learning"?"refreshAdminLearningRecords":"refreshAdminRecords");
+  const refresh=()=>loadAdminRecords(group).catch(error=>setStatus(error.message,true));
+  resourceSelect.onchange=()=>{refresh();loadAdminParentFields(group).catch(error=>setStatus(error.message,true))};
+  operationSelect.onchange=()=>{
+    const create=operationSelect.value==="create";
+    recordSelect.disabled=create;
+    body.disabled=operationSelect.value==="delete";
+    if(create)recordSelect.value="";
+    if(operationSelect.value==="update"&&recordSelect.value)recordSelect.onchange();
+    else loadAdminParentFields(group).catch(error=>setStatus(error.message,true));
+  };
+  recordSelect.onchange=()=>{
+    if(operationSelect.value!=="update"||!recordSelect.value){
+      loadAdminParentFields(group).catch(error=>setStatus(error.message,true));
       return;
     }
-
-    const results = await Promise.all(books.map(async book => {
-      try {
-        await api(`/storage/books/${encodeURIComponent(book.id)}/pdf`);
-        return {...book, available: true};
-      } catch (error) {
-        return {...book, available: false, status: error.status || 0};
+    loadAdminRecordsCache(resourceSelect.value).then(async items=>{
+      const record=items.find(item=>String(item.id)===recordSelect.value);
+      if(!record)return;
+      const editable={...record};
+      ["id","created_at","updated_at","grade_id","subject_id","book_id","chapter_id","grade_name","subject_name","pdf_available"].forEach(k=>delete editable[k]);
+      body.value=JSON.stringify(editable,null,2);
+      await loadAdminParentFields(group,record);
+    }).catch(error=>setStatus(error.message,true));
+  };
+  operationSelect.onchange();
+  refreshButton.onclick=refresh;
+  runButton.onclick=async()=>{
+    const resource=resourceSelect.value,operation=operationSelect.value,id=recordSelect.value;
+    try{
+      if(operation!=="create"&&!id)throw new Error("Select an existing record by name first.");
+      let payload;
+      if(operation!=="delete"){
+        try{payload=JSON.parse(body.value||"{}")}catch{throw new Error("The details field must contain valid JSON.")}
+        if(payload===null||typeof payload!=="object"||Array.isArray(payload))throw new Error("The details field must be a JSON object.");
       }
-    }));
-
-    container.innerHTML = results.map(book => `
-      <div class="item">
-        <div class="item-main">
-          <div class="item-title">${safe(book.title)}</div>
-          <div class="item-meta">${safe(book.location)} · ${book.published ? "Published" : "Unpublished"}</div>
-        </div>
-        <span class="pill">${book.available ? "PDF available" : (book.status === 503 ? "PDF unavailable / storage error" : "No accessible PDF")}</span>
-        ${book.available ? `<button class="btn small primary open-stored-pdf" data-id="${safe(book.id)}" type="button">Open PDF</button>` : ""}
-      </div>`).join("");
-
-    document.querySelectorAll(".open-stored-pdf").forEach(button => {
-      button.onclick = async () => {
-        const tab = window.open("about:blank", "_blank");
-        if (!tab) { setStatus("Pop-up blocked. Allow pop-ups to open the PDF.", true); return; }
-        tab.opener = null;
-        try {
-          const result = await api(`/storage/books/${encodeURIComponent(button.dataset.id)}/pdf`);
-          tab.location = result.url;
-          setStatus("Opening PDF. The signed link expires automatically.");
-        } catch (error) {
-          tab.close();
-          setStatus(error.message, true);
-          loadStoredPdfs().catch(() => {});
+      if(operation==="create"||operation==="update"){
+        const parentContainer=$(group==="learning"?"adminLearningParentFields":"adminParentFields");
+        for(const parentSelect of parentContainer.querySelectorAll("[data-parent-field]")){
+          if(!parentSelect.value)throw new Error(`Select ${parentSelect.dataset.parentField} by name.`);
+          payload[parentSelect.dataset.parentField]=parentSelect.value;
         }
-      };
-    });
-  } catch (error) {
-    container.innerHTML = `<div class="empty">Could not load PDF list: ${safe(error.message)}</div>`;
+      }
+      const url=`/curriculum/admin/${resource}`+(operation==="create"?"":`/${encodeURIComponent(id)}`);
+      const response=await api(url,operation==="delete"?method("DELETE"):method(operation==="create"?"POST":"PATCH",payload));
+      showJSON(result,response??{status:"deleted",resource});
+      adminRecordCache={};
+      setStatus(`${resource} ${operation} completed.`);
+      await refresh();
+      await loadManageBooks().catch(()=>{});
+      await loadStorageBooks().catch(()=>{});
+    }catch(error){
+      showJSON(result,{error:error.message});
+      setStatus(error.message,true);
+    }
+  };
+}
+setupAdminCrud("grades");
+setupAdminCrud("learning");
+document.querySelectorAll(".admin-tab").forEach(button=>button.addEventListener("click",async()=>{
+  const view=button.dataset.adminView;
+  document.querySelectorAll(".admin-tab").forEach(tab=>tab.classList.toggle("active",tab===button));
+  document.querySelectorAll(".admin-panel").forEach(panel=>panel.classList.toggle("active",panel.id===`admin-panel-${view}`));
+  const report=error=>setStatus(error.message,true);
+  if(view==="grades")await loadAdminRecords("grades").catch(report);
+  if(view==="learning"){
+    await loadManageBooks().catch(report);
+    await loadAdminRecords("learning").catch(report);
+    await loadAdminParentFields("learning").catch(report);
+  }
+  if(view==="files"){
+    await loadStorageBooks().catch(report);
+    await loadStoredPdfs().catch(report);
+  }
+  if(view==="accounts")$("usersList").innerHTML=emptyState("Select Load accounts to retrieve user records.");
+}));
+async function loadUsers(){
+  const users=await api("/users/");
+  $("usersList").innerHTML=users.length
+    ?users.map(u=>`<div class="item"><div class="item-main"><div class="item-title">${safe(u.full_name)}</div><div class="item-meta">${safe(u.email)} • ID ${safe(u.id)}</div></div><span class="pill">Account #${safe(u.id)}</span></div>`).join("")
+    :emptyState("No registered users.");
+}
+$("loadUsers").onclick=()=>loadUsers().catch(e=>setStatus(e.message,true));
+
+/* ---------- admin: files ---------- */
+// Admin book records already carry grade_name, subject_name and pdf_available,
+// so no per-grade / per-subject / per-book requests are needed.
+function bookLocation(book){return `${book.grade_name||"Grade"} / ${book.subject_name||"Subject"}`}
+async function loadStorageBooks(){
+  const bookSelect=$("storageBookId"),pageSelect=$("storagePageId");
+  bookSelect.innerHTML='<option value="">Loading books…</option>';
+  pageSelect.innerHTML='<option value="">Select a book first</option>';pageSelect.disabled=true;
+  $("storageSelectionHint").textContent="Loading all administrator-managed books…";
+  try{
+    const books=await getAllCurriculumItems("/curriculum/admin/books");
+    bookSelect.innerHTML='<option value="">Select a book</option>'+books.map(book=>
+      `<option value="${safe(book.id)}">${safe(`${book.title||"Untitled book"} — ${bookLocation(book)} (${book.published?"Published":"Unpublished"})`)}</option>`).join("");
+    $("storageSelectionHint").textContent=books.length?`${books.length} book(s), including unpublished books, available. Select one to load its pages.`:"No books found in the curriculum.";
+    if(!books.length){pageSelect.innerHTML='<option value="">No pages available</option>';pageSelect.disabled=true}
+  }catch(error){
+    bookSelect.innerHTML='<option value="">Could not load books</option>';
+    $("storageSelectionHint").textContent=error.message;
     throw error;
   }
 }
-
-async function loadStoragePages(bookId) {
-  const pageSelect = $("storagePageId");
-  pageSelect.disabled = true;
-  pageSelect.innerHTML = '<option value="">Loading pages…</option>';
-  if (!bookId) {
-    pageSelect.innerHTML = '<option value="">Select a book first</option>';
-    return;
+async function loadStoredPdfs(){
+  const container=$("storedPdfsList");
+  container.innerHTML=emptyState("Checking server storage…");
+  try{
+    const books=await getAllCurriculumItems("/curriculum/admin/books");
+    if(!books.length){container.innerHTML=emptyState("No curriculum books found.");return}
+    container.innerHTML=books.map(book=>`
+      <div class="item">
+        <div class="item-main">
+          <div class="item-title">${safe(book.title||"Untitled book")}</div>
+          <div class="item-meta">${safe(bookLocation(book))} · ${book.published?"Published":"Unpublished"}</div>
+        </div>
+        <span class="pill ${book.pdf_available?"":"warning"}">${book.pdf_available?"PDF available":"No PDF uploaded"}</span>
+        ${book.pdf_available?`<button class="btn small primary open-stored-pdf" data-id="${safe(book.id)}" type="button">Open PDF</button>`:""}
+      </div>`).join("");
+    document.querySelectorAll(".open-stored-pdf").forEach(button=>button.onclick=async()=>{
+      const tab=window.open("about:blank","_blank");
+      if(!tab){setStatus("Pop-up blocked. Allow pop-ups to open the PDF.",true);return}
+      tab.opener=null;
+      try{
+        const result=await api(`/storage/books/${encodeURIComponent(button.dataset.id)}/pdf`);
+        if(openSignedUrl(tab,result.url))setStatus("Opening PDF. The signed link expires automatically.");
+      }catch(error){
+        tab.close();setStatus(error.message,true);
+        loadStoredPdfs().catch(()=>{});
+      }
+    });
+  }catch(error){
+    container.innerHTML=emptyState(`Could not load PDF list: ${error.message}`);
+    throw error;
   }
-
-  const chapters = await getAllCurriculumItems(`/curriculum/books/${bookId}/chapters`);
-  const pages = [];
-
-  for (const chapter of chapters) {
-    const chapterPages = await getAllCurriculumItems(`/curriculum/chapters/${chapter.id}/pages`);
-    for (const page of chapterPages) {
-      pages.push({
-        ...page,
-        selectionLabel: `Page ${page.page_no} — Chapter ${chapter.chapter_no}: ${chapter.title || "Untitled chapter"}`
-      });
-    }
-  }
-
-  pageSelect.innerHTML = '<option value="">Select a page</option>' +
-    pages.map(page => `<option value="${safe(page.id)}">${safe(page.selectionLabel)}</option>`).join("");
-  pageSelect.disabled = pages.length === 0;
-  $("storageSelectionHint").textContent = pages.length
-    ? `${pages.length} page(s) loaded. Select a page to upload or delete its image.`
-    : "No pages found for this book.";
 }
-
-$("storageBookId").onchange = async () => {
-  try {
-    await loadStoragePages($("storageBookId").value);
-  } catch (error) {
-    $("storagePageId").innerHTML = '<option value="">Could not load pages</option>';
-    $("storagePageId").disabled = true;
-    $("storageSelectionHint").textContent = error.message;
-    setStatus(error.message, true);
+async function loadStoragePages(bookId){
+  const pageSelect=$("storagePageId");
+  pageSelect.disabled=true;
+  pageSelect.innerHTML='<option value="">Loading pages…</option>';
+  if(!bookId){pageSelect.innerHTML='<option value="">Select a book first</option>';return}
+  const chapters=await getAllCurriculumItems(`/curriculum/books/${bookId}/chapters`);
+  const pages=[];
+  for(const chapter of chapters){
+    const chapterPages=await getAllCurriculumItems(`/curriculum/chapters/${chapter.id}/pages`);
+    for(const page of chapterPages)pages.push({...page,selectionLabel:`Page ${page.page_no} — Chapter ${chapter.chapter_no}: ${chapter.title||"Untitled chapter"}`});
+  }
+  pageSelect.innerHTML='<option value="">Select a page</option>'+pages.map(page=>`<option value="${safe(page.id)}">${safe(page.selectionLabel)}</option>`).join("");
+  pageSelect.disabled=pages.length===0;
+  $("storageSelectionHint").textContent=pages.length?`${pages.length} page(s) loaded. Select a page to upload or delete its image.`:"No pages found for this book.";
+}
+$("storageBookId").onchange=async()=>{
+  try{await loadStoragePages($("storageBookId").value)}
+  catch(error){
+    $("storagePageId").innerHTML='<option value="">Could not load pages</option>';
+    $("storagePageId").disabled=true;
+    $("storageSelectionHint").textContent=error.message;
+    setStatus(error.message,true);
   }
 };
-$("refreshStorageBooks").onclick = () => loadStorageBooks()
-  .then(() => setStatus("Book list refreshed."))
-  .catch(error => setStatus(error.message, true));
-$("refreshStoredPdfs").onclick = () => loadStoredPdfs()
-  .then(() => setStatus("Available PDF list refreshed."))
-  .catch(error => setStatus(error.message, true));
+$("refreshStorageBooks").onclick=()=>loadStorageBooks().then(()=>setStatus("Book list refreshed.")).catch(error=>setStatus(error.message,true));
+$("refreshStoredPdfs").onclick=()=>loadStoredPdfs().then(()=>setStatus("Available PDF list refreshed.")).catch(error=>setStatus(error.message,true));
 
-// Admin file storage operations.
-async function runStorageUpload(path, fileInputId, label) {
-  const file = $(fileInputId).files[0];
-  if (!file) throw new Error(`Select a ${label} file first.`);
-
-  const form = new FormData();
-  form.append("file", file);
-
-  const result = await api(path, {method: "POST", body: form});
-  showJSON($("storageResult"), result);
-  $(fileInputId).value = "";
+async function runStorageUpload(path,fileInputId,label){
+  const file=$(fileInputId).files[0];
+  if(!file)throw new Error(`Select a ${label} file first.`);
+  const form=new FormData();form.append("file",file);
+  const result=await api(path,{method:"POST",body:form});
+  showJSON($("storageResult"),result);
+  $(fileInputId).value="";
   setStatus(`${label} uploaded successfully.`);
 }
-
-async function runStorageDelete(path, label) {
-  if (!confirm(`Permanently delete this ${label}?`)) return;
-
-  const result = await api(path, {method: "DELETE"});
-  showJSON($("storageResult"), result);
+async function runStorageDelete(path,label){
+  if(!confirm(`Permanently delete this ${label}?`))return;
+  const result=await api(path,{method:"DELETE"});
+  showJSON($("storageResult"),result??{status:"deleted"});
   setStatus(`${label} deleted successfully.`);
 }
-
-$("uploadBookPdf").onclick = async () => {
-  try {
-    const id = $("storageBookId").value;
-    if (!id) throw new Error("Select a book first.");
-    const file = $("bookPdfFile").files[0];
-    if (!file) throw new Error("Select a PDF file.");
-    if (file.size > 50 * 1024 * 1024) throw new Error("PDF exceeds the 50 MB limit.");
-    if (file.type !== "application/pdf") throw new Error("Select a PDF file.");
-
-    await runStorageUpload(`/storage/books/${encodeURIComponent(id)}/pdf`, "bookPdfFile", "Book PDF");
-    await loadStoredPdfs().catch(() => {});
-  } catch (error) {
-    showJSON($("storageResult"), {error: error.message});
-    setStatus(error.message, true);
-  }
+const storageFail=error=>{showJSON($("storageResult"),{error:error.message});setStatus(error.message,true)};
+$("uploadBookPdf").onclick=async()=>{
+  try{
+    const id=$("storageBookId").value;
+    if(!id)throw new Error("Select a book first.");
+    const file=$("bookPdfFile").files[0];
+    if(!file)throw new Error("Select a PDF file.");
+    if(file.size>50*1024*1024)throw new Error("PDF exceeds the 50 MB limit.");
+    if(file.type!=="application/pdf")throw new Error("Select a PDF file.");
+    await runStorageUpload(`/storage/books/${encodeURIComponent(id)}/pdf`,"bookPdfFile","Book PDF");
+    await loadStoredPdfs().catch(()=>{});
+  }catch(error){storageFail(error)}
 };
-
-$("deleteBookPdf").onclick = async () => {
-  try {
-    const id = $("storageBookId").value;
-    if (!id) throw new Error("Select a book first.");
-    await runStorageDelete(`/storage/books/${encodeURIComponent(id)}/pdf`, "book PDF");
-    await loadStoredPdfs().catch(() => {});
-  } catch (error) {
-    showJSON($("storageResult"), {error: error.message});
-    setStatus(error.message, true);
-  }
+$("deleteBookPdf").onclick=async()=>{
+  try{
+    const id=$("storageBookId").value;
+    if(!id)throw new Error("Select a book first.");
+    await runStorageDelete(`/storage/books/${encodeURIComponent(id)}/pdf`,"book PDF");
+    await loadStoredPdfs().catch(()=>{});
+  }catch(error){storageFail(error)}
 };
-
-$("uploadPageImage").onclick = async () => {
-  try {
-    const id = $("storagePageId").value;
-    if (!id) throw new Error("Select a page first.");
-    const file = $("pageImageFile").files[0];
-    if (!file) throw new Error("Select an image file.");
-    if (file.size > 10 * 1024 * 1024) throw new Error("Image exceeds the 10 MB limit.");
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      throw new Error("Select a JPEG, PNG or WebP image.");
-    }
-
-    await runStorageUpload(`/storage/pages/${encodeURIComponent(id)}/image`, "pageImageFile", "Page image");
-  } catch (error) {
-    showJSON($("storageResult"), {error: error.message});
-    setStatus(error.message, true);
-  }
+$("uploadPageImage").onclick=async()=>{
+  try{
+    const id=$("storagePageId").value;
+    if(!id)throw new Error("Select a page first.");
+    const file=$("pageImageFile").files[0];
+    if(!file)throw new Error("Select an image file.");
+    if(file.size>10*1024*1024)throw new Error("Image exceeds the 10 MB limit.");
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Select a JPEG, PNG or WebP image.");
+    await runStorageUpload(`/storage/pages/${encodeURIComponent(id)}/image`,"pageImageFile","Page image");
+  }catch(error){storageFail(error)}
 };
-
-$("deletePageImage").onclick = async () => {
-  try {
-    const id = $("storagePageId").value;
-    if (!id) throw new Error("Select a page first.");
-    await runStorageDelete(`/storage/pages/${encodeURIComponent(id)}/image`, "page image");
-  } catch (error) {
-    showJSON($("storageResult"), {error: error.message});
-    setStatus(error.message, true);
-  }
+$("deletePageImage").onclick=async()=>{
+  try{
+    const id=$("storagePageId").value;
+    if(!id)throw new Error("Select a page first.");
+    await runStorageDelete(`/storage/pages/${encodeURIComponent(id)}/image`,"page image");
+  }catch(error){storageFail(error)}
 };
-
 </script>
 </body>
 </html>
