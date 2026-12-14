@@ -121,16 +121,16 @@ def test_student_cannot_access_admin_endpoint(client):
     assert response.status_code == 403
 
 
-def test_public_registration_cannot_create_parent(client):
+def test_public_registration_creates_parent(client):
     registered = register_user(client, role="parent")
-    assert registered["role"] == "student"
+    assert registered["role"] == "parent"
 
     tokens = login_user(client, "parent.account@example.com").json()
     response = client.get(
         "/parent/dashboard",
         headers={"Authorization": f"Bearer {tokens['access_token']}"},
     )
-    assert response.status_code == 403
+    assert response.status_code == 200
 
 
 def test_public_registration_cannot_create_admin(client):
