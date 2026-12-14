@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.routers import (
+    ai_tutor,
     auth,
     authorization_demo,
     bookmarks,
@@ -28,6 +29,7 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+app.include_router(ai_tutor.router)
 app.include_router(authorization_demo.router)
 app.include_router(users.router)
 app.include_router(tasks.router)

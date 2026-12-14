@@ -18,3 +18,7 @@ __all__ = [
     "Topic",
     "User",
 ]
+
+from app.models.ai_tutor import AIModelConfig, Avatar, AvatarSession
+
+__all__ += ["AIModelConfig", "Avatar", "AvatarSession"]
