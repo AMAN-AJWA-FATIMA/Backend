@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import ValidationError
@@ -9,6 +10,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.permissions import require_roles
 from app.models.ai_tutor import AIModelConfig, Avatar, AvatarSession
+from app.models.family import StudentProfile
 from app.models.user import User
 from app.schemas.ai_tutor import (
     AIModelConfigCreate,
@@ -16,12 +18,16 @@ from app.schemas.ai_tutor import (
     AIModelConfigUpdate,
     AvatarCreate,
     AvatarRead,
+    AvatarSessionCreate,
+    AvatarSessionRead,
     AvatarUpdate,
+    StudentAvatarRead,
 )
 from app.services.object_storage import ObjectStorage, ObjectStorageError
 
 router = APIRouter(prefix="/ai-tutor/admin", tags=["AI Tutor Administration"])
-
+student_router = APIRouter(prefix="/ai-tutor", tags=["AI Tutor"])
+Student = Depends(require_roles("student"))
 DB = Depends(get_db)
 Admin = Depends(require_roles("admin"))
 
@@ -340,3 +346,126 @@ def delete_model_config(
     db.delete(model_config)
     db.commit()
     return {"message": "AI model configuration deleted successfully."}
+
+
+# -------------------------------------------------------------------
+# Student learning sessions
+# -------------------------------------------------------------------
+
+
+@student_router.get("/avatars", response_model=list[StudentAvatarRead])
+def list_student_avatars(
+    request: Request,
+    db: Session = DB,
+    student: User = Student,
+):
+    avatars = db.scalars(
+        select(Avatar)
+        .where(Avatar.is_active.is_(True))
+        .order_by(Avatar.created_at.desc())
+    ).all()
+
+    results = []
+
+    for avatar in avatars:
+        image_url = None
+
+        if avatar.asset_storage_key:
+            try:
+                signed_url = get_storage().generate_signed_url(avatar.asset_storage_key)
+            except ObjectStorageError as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Could not load tutor avatar images.",
+                ) from exc
+
+            image_url = (
+                signed_url
+                if signed_url.startswith(("http://", "https://"))
+                else str(request.base_url).rstrip("/") + signed_url
+            )
+
+        results.append(
+            StudentAvatarRead(
+                id=avatar.id,
+                name=avatar.name,
+                persona=avatar.persona,
+                gestures=avatar.gestures,
+                image_url=image_url,
+            )
+        )
+
+    return results
+
+
+@student_router.post(
+    "/sessions",
+    response_model=AvatarSessionRead,
+    status_code=201,
+)
+def start_student_session(
+    payload: AvatarSessionCreate,
+    db: Session = DB,
+    student: User = Student,
+):
+    avatar = db.scalar(
+        select(Avatar).where(
+            Avatar.id == payload.avatar_id,
+            Avatar.is_active.is_(True),
+        )
+    )
+
+    if avatar is None:
+        raise HTTPException(status_code=404, detail="Active tutor avatar not found.")
+
+    profile = db.get(StudentProfile, student.id)
+    language = payload.language or (
+        profile.preferred_language if profile else "English"
+    )
+
+    active_model = db.scalar(
+        select(AIModelConfig)
+        .where(AIModelConfig.is_active.is_(True))
+        .order_by(AIModelConfig.created_at.desc())
+        .limit(1)
+    )
+
+    session = AvatarSession(
+        user_id=student.id,
+        avatar_id=avatar.id,
+        model_config_id=active_model.id if active_model else None,
+        language=language,
+    )
+
+    db.add(session)
+    db.commit()
+    db.refresh(session)
+
+    return session
+
+
+@student_router.post(
+    "/sessions/{session_id}/end",
+    response_model=AvatarSessionRead,
+)
+def end_student_session(
+    session_id: uuid.UUID,
+    db: Session = DB,
+    student: User = Student,
+):
+    session = db.scalar(
+        select(AvatarSession).where(
+            AvatarSession.id == session_id,
+            AvatarSession.user_id == student.id,
+        )
+    )
+
+    if session is None:
+        raise HTTPException(status_code=404, detail="Learning session not found.")
+
+    if session.ended_at is None:
+        session.ended_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(session)
+
+    return session

@@ -148,3 +148,27 @@ class AIModelConfigRead(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class StudentAvatarRead(BaseModel):
+    id: UUID
+    name: str
+    persona: str
+    gestures: dict[str, str]
+    image_url: str | None = None
+
+
+class AvatarSessionCreate(BaseModel):
+    avatar_id: UUID
+    language: Literal["English", "Urdu"] | None = None
+
+
+class AvatarSessionRead(BaseModel):
+    id: UUID
+    avatar_id: UUID
+    model_config_id: UUID | None
+    language: Literal["English", "Urdu"]
+    started_at: datetime
+    ended_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)

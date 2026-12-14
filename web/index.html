@@ -237,6 +237,8 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<link rel="stylesheet" href="/web/ai_tutor.css">
+<link rel="stylesheet" href="/web/student_ai_tutor.css">
 </head>
 <body>
 <button id="themeBtn" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
@@ -324,11 +326,78 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
           <article class="card full" id="childrenCard"><h3>Linked children</h3><div class="actions"><button class="btn" id="loadChildren">Refresh children list</button></div><div id="childrenList" class="list" style="margin-top:12px"><div class="empty">Use refresh to load linked children.</div></div></article>
         </div>
       </section>
-      <section class="section" id="section-curriculum">
-        <div class="section-head"><div><h2>Curriculum Explorer</h2><p>Explore the curriculum available to your account. Students see their assigned grade; parents select one of their linked children.</p></div>
-          <div class="field hidden" id="curriculumChildWrap" style="min-width:240px"><label for="curriculumStudentSelect">View linked child curriculum</label><select id="curriculumStudentSelect"><option value="">Select a child</option></select></div></div>
-        <div class="card full"><div class="curriculum-path" id="curriculumPath"></div><div class="toolbar"><button class="btn" id="curriculumHome">Grades</button><span id="curriculumPager" class="note"></span></div><div id="curriculumContent" class="list" style="margin-top:12px"><div class="empty">Load grades to begin exploring.</div></div></div>
-      </section>
+     <section class="section" id="section-curriculum">
+  <div class="section-head">
+    <div>
+      <h2>Student Learning View</h2>
+      <p>Explore your curriculum and start a learning session with your AI tutor.</p>
+    </div>
+    <div class="field hidden" id="curriculumChildWrap" style="min-width:240px">
+      <label for="curriculumStudentSelect">View linked child curriculum</label>
+      <select id="curriculumStudentSelect">
+        <option value="">Select a child</option>
+      </select>
+    </div>
+  </div>
+
+  <article class="card full student-tutor-panel hidden" id="studentTutorPanel">
+    <div class="student-tutor-heading">
+      <div>
+        <h3>AI Learning Companion</h3>
+        <p>Choose an available tutor and start a learning session.</p>
+      </div>
+      <span class="pill">English / Urdu</span>
+    </div>
+
+    <div class="student-tutor-controls">
+      <div class="field">
+        <label for="studentTutorAvatar">Choose your tutor</label>
+        <select id="studentTutorAvatar">
+          <option value="">Loading tutors…</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="studentTutorLanguage">Session language</label>
+        <select id="studentTutorLanguage">
+          <option value="English">English</option>
+          <option value="Urdu">Urdu</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="studentTutorPreview" class="student-tutor-preview">
+      Select a tutor to view their profile.
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" type="button" id="startTutorSession">
+        Start learning session
+      </button>
+      <button class="btn" type="button" id="endTutorSession" disabled>
+        End session
+      </button>
+      <button class="btn" type="button" id="refreshStudentTutors">
+        Refresh tutors
+      </button>
+    </div>
+
+    <p class="note" id="studentTutorStatus">
+      No active learning session.
+    </p>
+  </article>
+
+  <div class="card full">
+    <div class="curriculum-path" id="curriculumPath"></div>
+    <div class="toolbar">
+      <button class="btn" id="curriculumHome">Grades</button>
+      <span id="curriculumPager" class="note"></span>
+    </div>
+    <div id="curriculumContent" class="list" style="margin-top:12px">
+      <div class="empty">Load grades to begin exploring.</div>
+    </div>
+  </div>
+</section>
       <section class="section" id="section-tasks">
         <div class="section-head"><div><h2>Tasks</h2><p>Create, list, update and delete your tasks. Administrators can view tasks for accounts.</p></div></div>
         <div class="cards"><article class="card full"><h3>Create task</h3><form id="taskForm" class="stack"><div class="field-grid"><div class="field"><label for="taskTitle">Title</label><input id="taskTitle" maxlength="200" required></div><div class="field"><label for="taskDescription">Description</label><input id="taskDescription"></div></div><button class="btn primary" type="submit">Add task</button></form></article><article class="card full"><div class="section-head"><div><h3>Task list</h3><p id="taskHint">Tasks belonging to your account.</p></div><button class="btn" id="refreshTasks">Refresh</button></div><div id="taskList" class="list"><div class="empty">Refresh to load tasks.</div></div></article></div>
@@ -343,6 +412,7 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
           <button class="admin-tab" type="button" data-admin-view="learning">Books &amp; Learning Content</button>
           <button class="admin-tab" type="button" data-admin-view="files">Files &amp; PDFs</button>
           <button class="admin-tab" type="button" data-admin-view="accounts">Accounts</button>
+          <button class="admin-tab" type="button" data-admin-view="ai-tutor">AI Tutor</button>
         </nav>
 
         <div class="admin-panel active" id="admin-panel-grades">
@@ -413,6 +483,120 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
             <div class="section-head"><div><h3>Saved PDFs</h3><p>All books, including unpublished titles, and their server-side PDF availability.</p></div><button class="btn" id="refreshStoredPdfs" type="button">Refresh PDF list</button></div>
             <div id="storedPdfsList" class="list"><div class="empty">Refresh the list to check stored PDFs.</div></div>
           </article>
+        </div>
+
+        <div class="admin-panel" id="admin-panel-ai-tutor">
+          <div class="ai-tutor-grid">
+            <article class="ai-tutor-card">
+              <div class="section-head">
+                <div><h3 id="aiAvatarFormTitle">Create avatar</h3><p>Configure an avatar profile and its gesture identifiers.</p></div>
+                <button class="btn" id="aiAvatarRefresh" type="button">Refresh</button>
+              </div>
+              <form id="aiAvatarForm" class="stack">
+                <div class="field"><label for="aiAvatarName">Avatar name</label><input id="aiAvatarName" maxlength="100" required></div>
+                <div class="field"><label for="aiAvatarPersona">Persona</label><textarea id="aiAvatarPersona" required placeholder="Describe the avatar's teaching persona"></textarea></div>
+                <div class="divider"></div>
+                <strong>Gesture identifiers</strong>
+                <p class="note">Enter the identifier or asset reference used by your future animation integration.</p>
+                <div class="field-grid">
+                  <div class="field"><label for="aiGesture_smile">Smile</label><input id="aiGesture_smile" required></div>
+                  <div class="field"><label for="aiGesture_worry">Worry</label><input id="aiGesture_worry" required></div>
+                  <div class="field"><label for="aiGesture_angry">Angry</label><input id="aiGesture_angry" required></div>
+                  <div class="field"><label for="aiGesture_thinking">Thinking</label><input id="aiGesture_thinking" required></div>
+                  <div class="field"><label for="aiGesture_listening">Listening</label><input id="aiGesture_listening" required></div>
+                </div>
+                <div class="ai-tutor-preview">
+                  <strong>Gesture configuration preview</strong>
+                  <div class="field"><label for="aiGesturePreviewSelect">Preview gesture</label>
+                    <select id="aiGesturePreviewSelect">
+                      <option value="smile">Smile</option><option value="worry">Worry</option>
+                      <option value="angry">Angry</option><option value="thinking">Thinking</option>
+                      <option value="listening">Listening</option>
+                    </select>
+                  </div>
+                  <p class="note">Selected: <strong id="aiGesturePreviewName">smile</strong></p>
+                  <p class="note" id="aiGesturePreviewValue">No identifier configured.</p>
+                  <p class="note">This is a configuration preview only; it does not play an animation.</p>
+                </div>
+                <div class="actions">
+                  <button class="btn primary" id="aiAvatarSave" type="submit">Create avatar</button>
+                  <button class="btn hidden" id="aiAvatarCancel" type="button">Cancel edit</button>
+                </div>
+              </form>
+              <pre class="json-output" id="aiAvatarResult" style="margin-top:14px">Avatar responses appear here.</pre>
+            </article>
+
+            <article class="ai-tutor-card">
+              <h3>Avatar image</h3>
+              <p>Upload a JPEG, PNG or WebP image (maximum 10 MB). Images use private storage and expiring signed URLs.</p>
+              <div class="field">
+                <label for="aiAssetAvatar">Avatar</label>
+                <select id="aiAssetAvatar"><option value="">Create or refresh avatars first</option></select>
+              </div>
+              <div class="field" style="margin-top:12px">
+                <label for="aiAvatarImageFile">Image file</label>
+                <input id="aiAvatarImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+              </div>
+              <p class="note">Use the Upload image action in the avatar list to select an avatar and open the file picker.</p>
+              <div class="ai-tutor-note">Signed image URLs expire according to the server's storage configuration.</div>
+            </article>
+
+            <article class="ai-tutor-card full">
+              <div class="section-head">
+                <div><h3>Configured avatars</h3><p>Manage existing avatar profiles.</p></div>
+              </div>
+              <div class="ai-tutor-list" id="aiAvatarList"><div class="empty">Open AI Tutor to load avatars.</div></div>
+            </article>
+
+            <article class="ai-tutor-card">
+              <div class="section-head">
+                <div><h3 id="aiModelFormTitle">Add model configuration</h3><p>Register an external API or a local model runtime.</p></div>
+                <button class="btn" id="aiModelRefresh" type="button">Refresh</button>
+              </div>
+              <form id="aiModelForm" class="stack">
+                <div class="field"><label for="aiModelType">Model type</label>
+                  <select id="aiModelType"><option value="external">External API</option><option value="local">Local model</option></select>
+                </div>
+                <div class="field-grid">
+                  <div class="field"><label for="aiModelProvider">Provider</label><input id="aiModelProvider" maxlength="50" required placeholder="Provider name"></div>
+                  <div class="field"><label for="aiModelName">Model name</label><input id="aiModelName" maxlength="150" required></div>
+                </div>
+                <div id="aiModelExternalFields" class="stack">
+                  <div class="field"><label for="aiModelEndpoint">Endpoint URL</label><input id="aiModelEndpoint" type="url" maxlength="2048" placeholder="https://api.example.com/v1"></div>
+                  <div class="field"><label for="aiModelKeyEnv">API key environment variable</label><input id="aiModelKeyEnv" maxlength="100" placeholder="MODEL_API_KEY"></div>
+                </div>
+                <div id="aiModelLocalFields" class="stack hidden">
+                  <div class="field"><label for="aiModelPath">Local model path</label><input id="aiModelPath" maxlength="1024" placeholder="/models/model-name"></div>
+                </div>
+                <div class="field-grid">
+                  <div class="field"><label for="aiModelStatus">Download status metadata</label>
+                    <select id="aiModelStatus">
+                      <option value="not_required">Not required</option><option value="pending">Pending</option>
+                      <option value="downloading">Downloading</option><option value="ready">Ready</option>
+                      <option value="failed">Failed</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="aiModelActive">Activation</label>
+                    <label style="display:flex;gap:9px;align-items:center;margin-top:10px">
+                      <input id="aiModelActive" type="checkbox" style="width:auto"> Active configuration
+                    </label>
+                  </div>
+                </div>
+                <div class="ai-tutor-note">This form stores configuration and status metadata only. It does not download models, call inference APIs, or store API secrets. Configure the referenced environment variable on the server.</div>
+                <div class="actions">
+                  <button class="btn primary" id="aiModelSave" type="submit">Add model</button>
+                  <button class="btn hidden" id="aiModelCancel" type="button">Cancel edit</button>
+                </div>
+              </form>
+              <pre class="json-output" id="aiModelResult" style="margin-top:14px">Model responses appear here.</pre>
+            </article>
+
+            <article class="ai-tutor-card full">
+              <h3>Configured AI models</h3>
+              <p>Review model type, activation and manually maintained status.</p>
+              <div class="ai-tutor-list" id="aiModelList"><div class="empty">Open AI Tutor to load model configurations.</div></div>
+            </article>
+          </div>
         </div>
 
         <div class="admin-panel" id="admin-panel-accounts">
@@ -554,7 +738,14 @@ async function activate(section){
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",async()=>{
   const section=b.dataset.section;
   if(!(await activate(section)))return;
-  if(section==="curriculum")loadCurriculum().catch(()=>{});
+  if(section==="curriculum"){
+  loadCurriculum().catch(()=>{});
+  if (roleIs("student")) {
+  loadStudentTutors().catch(error =>
+    setStatus("Could not load AI tutors: " + error.message, true)
+  );
+}
+}
   if(section==="admin")loadAdminRecords("grades").catch(e=>setStatus(e.message,true));
 }));
 
@@ -629,6 +820,7 @@ function roleConfig(){
   $("adminNav").classList.toggle("hidden",r!=="admin");
   $("curriculumChildWrap").classList.toggle("hidden",r!=="parent");
   $("taskHint").textContent=r==="admin"?"Tasks visible to your admin account.":"Tasks belonging to your account.";
+  $("studentTutorPanel").classList.toggle("hidden", r !== "student");
 }
 $("registerForm").onsubmit=async e=>{
   e.preventDefault();
@@ -1297,6 +1489,7 @@ document.querySelectorAll(".admin-tab").forEach(button=>button.addEventListener(
     await loadStoredPdfs().catch(report);
   }
   if(view==="accounts")$("usersList").innerHTML=emptyState("Select Load accounts to retrieve user records.");
+  if(view==="ai-tutor")await loadAiTutor().catch(report);
 }));
 async function loadUsers(){
   const users=await api("/users/");
@@ -1441,5 +1634,7 @@ $("deletePageImage").onclick=async()=>{
   }catch(error){storageFail(error)}
 };
 </script>
+<script src="/web/ai_tutor.js"></script>
+<script src="/web/student_ai_tutor.js"></script>
 </body>
 </html>

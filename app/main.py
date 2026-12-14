@@ -38,6 +38,7 @@ app.include_router(reading_progress.router)
 app.include_router(bookmarks.router)
 app.include_router(family.router)
 app.include_router(storage.router)
+app.include_router(ai_tutor.student_router)
 
 
 WEB_DIRECTORY = Path(__file__).resolve().parent.parent / "web"

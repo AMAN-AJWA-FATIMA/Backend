@@ -3,6 +3,8 @@ from uuid import uuid4
 import pytest
 
 from app.dependencies.authentication import get_current_user
+from app.models.curriculum import Grade
+from app.models.family import StudentProfile
 from app.models.user import User
 from app.routers import ai_tutor as ai_tutor_router
 
@@ -30,12 +32,12 @@ class FakeStorage:
         self.deletions.append(object_key)
 
 
-def set_role(client, role):
+def set_role(client, role, user_id=1):
     def override_current_user():
         return User(
-            id=1,
+            id=user_id,
             full_name="AI Tutor Test User",
-            email=f"{role}@ai-tutor-test.example",
+            email=f"{role}-{user_id}@ai-tutor-test.example",
             role=role,
         )
 
@@ -405,3 +407,164 @@ def test_local_model_rejects_invalid_update(client):
     response = client.get(f"/ai-tutor/admin/models/{model_id}")
     assert response.status_code == 200
     assert response.json()["local_model_path"] == "/models/tutor"
+
+
+def create_student_profile(db_session, user_id=1, language="Urdu"):
+    user = User(
+        id=user_id,
+        full_name="Test Student",
+        email=f"student-{user_id}@example.com",
+        password_hash=None,
+        role="student",
+    )
+    grade = Grade(name=f"Test Grade {user_id}")
+
+    db_session.add_all([user, grade])
+    db_session.flush()
+
+    profile = StudentProfile(
+        user_id=user_id,
+        name="Test Student",
+        grade_id=grade.id,
+        preferred_language=language,
+    )
+
+    db_session.add(profile)
+    db_session.commit()
+
+
+def test_student_can_only_see_active_avatars(client):
+    active_avatar = create_avatar(client)
+    inactive_avatar = create_avatar(client)
+
+    set_role(client, "admin")
+    response = client.patch(
+        f"/ai-tutor/admin/avatars/{inactive_avatar['id']}",
+        json={"is_active": False},
+    )
+    assert response.status_code == 200
+
+    set_role(client, "student")
+    response = client.get("/ai-tutor/avatars")
+
+    assert response.status_code == 200
+    avatars = response.json()
+
+    assert len(avatars) == 1
+    assert avatars[0]["id"] == active_avatar["id"]
+    assert "asset_storage_key" not in avatars[0]
+
+
+@pytest.mark.parametrize("role", ["parent", "admin"])
+def test_non_students_cannot_access_student_tutor_endpoints(client, role):
+    avatar = create_avatar(client)
+
+    set_role(client, role)
+
+    response = client.get("/ai-tutor/avatars")
+    assert response.status_code == 403
+
+    response = client.post(
+        "/ai-tutor/sessions",
+        json={"avatar_id": avatar["id"]},
+    )
+    assert response.status_code == 403
+
+
+def test_student_session_uses_profile_language(client, db_session):
+    avatar = create_avatar(client)
+    create_student_profile(db_session, user_id=1, language="Urdu")
+
+    set_role(client, "student")
+
+    response = client.post(
+        "/ai-tutor/sessions",
+        json={"avatar_id": avatar["id"]},
+    )
+
+    assert response.status_code == 201
+
+    session = response.json()
+    assert session["avatar_id"] == avatar["id"]
+    assert session["language"] == "Urdu"
+    assert session["ended_at"] is None
+
+    assert set(session) == {
+        "id",
+        "avatar_id",
+        "model_config_id",
+        "language",
+        "started_at",
+        "ended_at",
+    }
+
+
+def test_explicit_session_language_overrides_profile(client, db_session):
+    avatar = create_avatar(client)
+    create_student_profile(db_session, user_id=1, language="Urdu")
+
+    set_role(client, "student")
+
+    response = client.post(
+        "/ai-tutor/sessions",
+        json={
+            "avatar_id": avatar["id"],
+            "language": "English",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["language"] == "English"
+
+
+def test_student_cannot_end_another_students_session(client, db_session):
+    avatar = create_avatar(client)
+    create_student_profile(db_session, user_id=1)
+
+    set_role(client, "student", user_id=1)
+
+    response = client.post(
+        "/ai-tutor/sessions",
+        json={"avatar_id": avatar["id"]},
+    )
+    assert response.status_code == 201
+
+    session_id = response.json()["id"]
+
+    set_role(client, "student", user_id=2)
+
+    response = client.post(f"/ai-tutor/sessions/{session_id}/end")
+    assert response.status_code == 404
+
+    set_role(client, "student", user_id=1)
+
+    response = client.post(f"/ai-tutor/sessions/{session_id}/end")
+    assert response.status_code == 200
+
+    ended_at = response.json()["ended_at"]
+    assert ended_at is not None
+
+    # Ending an already-ended session must remain safe.
+    response = client.post(f"/ai-tutor/sessions/{session_id}/end")
+    assert response.status_code == 200
+    assert response.json()["ended_at"] == ended_at
+
+
+def test_student_cannot_start_session_with_inactive_avatar(client):
+    avatar = create_avatar(client)
+
+    set_role(client, "admin")
+    response = client.patch(
+        f"/ai-tutor/admin/avatars/{avatar['id']}",
+        json={"is_active": False},
+    )
+    assert response.status_code == 200
+
+    set_role(client, "student")
+
+    response = client.post(
+        "/ai-tutor/sessions",
+        json={"avatar_id": avatar["id"]},
+    )
+
+    assert response.status_code == 404
