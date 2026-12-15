@@ -1,4 +1,3 @@
-
 (() => {
   "use strict";
 
@@ -6,10 +5,18 @@
 
   let avatars = [];
   let activeSession = null;
+  let sending = false;
 
   function showStatus(message, error = false) {
     $("studentTutorStatus").textContent = message;
     $("studentTutorStatus").style.color = error
+      ? "var(--accent-ink)"
+      : "var(--muted)";
+  }
+
+  function showChatStatus(message, error = false) {
+    $("studentChatStatus").textContent = message;
+    $("studentChatStatus").style.color = error
       ? "var(--accent-ink)"
       : "var(--muted)";
   }
@@ -20,8 +27,7 @@
     );
 
     if (!avatar) {
-      $("studentTutorPreview").textContent =
-        "No tutor selected.";
+      $("studentTutorPreview").textContent = "No tutor selected.";
       return;
     }
 
@@ -45,6 +51,32 @@
         </div>
       </div>
     `;
+  }
+
+  function appendMessage(role, message) {
+    const container = $("studentChatMessages");
+
+    const empty = container.querySelector(".empty");
+    if (empty) empty.remove();
+
+    const article = document.createElement("article");
+    article.className = `student-chat-message ${role}`;
+
+    const label = document.createElement("strong");
+    label.textContent = role === "user" ? "You" : "AI Tutor";
+
+    const content = document.createElement("p");
+    content.textContent = message;
+
+    article.append(label, content);
+    container.appendChild(article);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function clearChat() {
+    $("studentChatMessages").innerHTML =
+      '<p class="empty">Your conversation will appear here.</p>';
+    $("studentChatInput").value = "";
   }
 
   async function loadStudentTutors() {
@@ -112,6 +144,13 @@
       $("studentTutorAvatar").disabled = true;
       $("studentTutorLanguage").disabled = true;
 
+      $("studentChat").classList.remove("hidden");
+      $("studentChatLanguage").textContent = session.language;
+      $("studentChatInput").disabled = false;
+      $("studentChatSend").disabled = false;
+      clearChat();
+
+      showChatStatus("Ask your tutor a question.");
       showStatus(
         `Learning session started. Language: ${session.language}.`
       );
@@ -120,9 +159,49 @@
     }
   });
 
+  $("studentChatForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!activeSession || sending) return;
+
+    const message = $("studentChatInput").value.trim();
+    if (!message) return;
+
+    sending = true;
+    $("studentChatInput").disabled = true;
+    $("studentChatSend").disabled = true;
+
+    appendMessage("user", message);
+    $("studentChatInput").value = "";
+    showChatStatus("Your tutor is preparing a response...");
+
+    try {
+      const response = await api(
+        `/ai-tutor/sessions/${encodeURIComponent(activeSession.id)}/chat`,
+        method("POST", { message })
+      );
+
+      appendMessage("assistant", response.answer);
+      showChatStatus("Response received.");
+    } catch (error) {
+      showChatStatus(error.message, true);
+    } finally {
+      sending = false;
+      if (activeSession) {
+        $("studentChatInput").disabled = false;
+        $("studentChatSend").disabled = false;
+        $("studentChatInput").focus();
+      }
+    }
+  });
+
   $("endTutorSession").addEventListener("click", async () => {
     try {
       if (!activeSession) return;
+      if (sending) {
+        showStatus("Wait for the current tutor response before ending.", true);
+        return;
+      }
 
       const session = await api(
         `/ai-tutor/sessions/${encodeURIComponent(activeSession.id)}/end`,
@@ -135,6 +214,9 @@
       $("endTutorSession").disabled = true;
       $("studentTutorAvatar").disabled = false;
       $("studentTutorLanguage").disabled = false;
+      $("studentChatInput").disabled = true;
+      $("studentChatSend").disabled = true;
+      $("studentChat").classList.add("hidden");
 
       showStatus(
         `Learning session ended at ${new Date(session.ended_at).toLocaleTimeString()}.`

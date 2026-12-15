@@ -568,3 +568,124 @@ def test_student_cannot_start_session_with_inactive_avatar(client):
     )
 
     assert response.status_code == 404
+
+
+def create_student_chat_session(client, db_session, user_id=1):
+    avatar = create_avatar(client)
+    create_student_profile(db_session, user_id=user_id, language="Urdu")
+
+    set_role(client, "admin")
+    model_response = client.post(
+        "/ai-tutor/admin/models",
+        json={
+            "provider": "OpenAI",
+            "model_name": "gpt-4.1-mini",
+            "model_type": "external",
+            "endpoint_url": "https://api.openai.com/v1",
+            "api_key_env": "TEST_OPENAI_API_KEY",
+            "is_active": True,
+        },
+    )
+    assert model_response.status_code == 201, model_response.text
+
+    set_role(client, "student", user_id=user_id)
+    session_response = client.post(
+        "/ai-tutor/sessions",
+        json={"avatar_id": avatar["id"]},
+    )
+    assert session_response.status_code == 201, session_response.text
+
+    return session_response.json()
+
+
+def test_student_chat_returns_ai_response(client, db_session, monkeypatch):
+    session = create_student_chat_session(client, db_session)
+    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+
+    def fake_generate(**kwargs):
+        assert kwargs["api_key"] == "test-secret"
+        assert kwargs["model_name"] == "gpt-4.1-mini"
+        assert kwargs["language"] == "Urdu"
+        assert kwargs["message"] == "Explain photosynthesis."
+        return "پودے اپنی غذا خود بناتے ہیں۔"
+
+    monkeypatch.setattr(
+        ai_tutor_router,
+        "generate_ai_response",
+        fake_generate,
+    )
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Explain photosynthesis."},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["answer"] == "پودے اپنی غذا خود بناتے ہیں۔"
+    assert response.json()["language"] == "Urdu"
+    assert response.json()["session_id"] == session["id"]
+
+
+def test_student_chat_rejects_another_students_session(client, db_session, monkeypatch):
+    session = create_student_chat_session(client, db_session, user_id=1)
+    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+
+    set_role(client, "student", user_id=2)
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Hello"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_student_chat_rejects_ended_session(client, db_session, monkeypatch):
+    session = create_student_chat_session(client, db_session)
+    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+
+    client.post(f"/ai-tutor/sessions/{session['id']}/end")
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Hello"},
+    )
+
+    assert response.status_code == 409
+
+
+def test_student_chat_requires_configured_api_key(client, db_session, monkeypatch):
+    session = create_student_chat_session(client, db_session)
+    monkeypatch.delenv("TEST_OPENAI_API_KEY", raising=False)
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Hello"},
+    )
+
+    assert response.status_code == 503
+
+
+def test_student_chat_rejects_empty_message(client, db_session):
+    session = create_student_chat_session(client, db_session)
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "   "},
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("role", ["parent", "admin"])
+def test_non_students_cannot_use_chat_endpoint(client, db_session, role):
+    session = create_student_chat_session(client, db_session)
+
+    set_role(client, role)
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Hello"},
+    )
+
+    assert response.status_code == 403

@@ -1,6 +1,9 @@
+import os
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
+from dotenv import dotenv_values
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -22,6 +25,12 @@ from app.schemas.ai_tutor import (
     AvatarSessionRead,
     AvatarUpdate,
     StudentAvatarRead,
+    StudentChatRequest,
+    StudentChatResponse,
+)
+from app.services.ai_tutor_provider import (
+    AIProviderError,
+    generate_ai_response,
 )
 from app.services.object_storage import ObjectStorage, ObjectStorageError
 
@@ -425,7 +434,10 @@ def start_student_session(
 
     active_model = db.scalar(
         select(AIModelConfig)
-        .where(AIModelConfig.is_active.is_(True))
+        .where(
+            AIModelConfig.is_active.is_(True),
+            AIModelConfig.model_type == "external",
+        )
         .order_by(AIModelConfig.created_at.desc())
         .limit(1)
     )
@@ -469,3 +481,88 @@ def end_student_session(
         db.refresh(session)
 
     return session
+
+
+@student_router.post(
+    "/sessions/{session_id}/chat",
+    response_model=StudentChatResponse,
+)
+def student_chat(
+    session_id: uuid.UUID,
+    payload: StudentChatRequest,
+    db: Session = DB,
+    student: User = Student,
+):
+    session = db.scalar(
+        select(AvatarSession).where(
+            AvatarSession.id == session_id,
+            AvatarSession.user_id == student.id,
+        )
+    )
+
+    if session is None:
+        raise HTTPException(status_code=404, detail="Learning session not found.")
+
+    if session.ended_at is not None:
+        raise HTTPException(status_code=409, detail="Learning session has ended.")
+
+    if session.model_config_id is None:
+        raise HTTPException(
+            status_code=503,
+            detail="No AI model is configured for this session.",
+        )
+
+    model_config = db.get(AIModelConfig, session.model_config_id)
+
+    if (
+        model_config is None
+        or not model_config.is_active
+        or model_config.model_type != "external"
+    ):
+        raise HTTPException(
+            status_code=503,
+            detail="The session's external AI model is unavailable.",
+        )
+
+    env_name = model_config.api_key_env or ""
+    api_key = os.environ.get(env_name)
+
+    if not api_key and env_name:
+        env_file = Path(__file__).resolve().parents[2] / ".env"
+        api_key = dotenv_values(env_file).get(env_name)
+
+    if (
+        not api_key
+        and model_config.api_key_env == "OPENAI_API_KEY"
+        and settings.openai_api_key is not None
+    ):
+        api_key = settings.openai_api_key.get_secret_value()
+
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="The configured AI API key is unavailable.",
+        )
+
+    avatar = db.get(Avatar, session.avatar_id)
+
+    if avatar is None:
+        raise HTTPException(status_code=404, detail="Tutor avatar not found.")
+
+    try:
+        answer = generate_ai_response(
+            endpoint_url=model_config.endpoint_url,
+            api_key=api_key,
+            model_name=model_config.model_name,
+            persona=avatar.persona,
+            language=session.language,
+            message=payload.message,
+        )
+    except AIProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return StudentChatResponse(
+        session_id=session.id,
+        language=session.language,
+        answer=answer,
+    )

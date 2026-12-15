@@ -172,3 +172,20 @@ class AvatarSessionRead(BaseModel):
     ended_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class StudentChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value):
+        if not value.strip():
+            raise ValueError("Message cannot be empty.")
+        return value.strip()
+
+
+class StudentChatResponse(BaseModel):
+    session_id: UUID
+    language: Literal["English", "Urdu"]
+    answer: str
