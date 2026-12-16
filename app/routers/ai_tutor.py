@@ -1,6 +1,6 @@
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -599,20 +599,25 @@ def student_chat(
     except AIProviderError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
+    message_time = datetime.now(UTC)
+
     db.add_all(
         [
             AvatarMessage(
                 session_id=session.id,
                 role="user",
                 content=payload.message,
+                created_at=message_time,
             ),
             AvatarMessage(
                 session_id=session.id,
                 role="assistant",
                 content=answer,
+                created_at=message_time + timedelta(microseconds=1),
             ),
         ]
     )
+
     db.commit()
 
     return StudentChatResponse(
