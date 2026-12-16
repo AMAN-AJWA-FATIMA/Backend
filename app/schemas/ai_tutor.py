@@ -189,3 +189,21 @@ class StudentChatResponse(BaseModel):
     session_id: UUID
     language: Literal["English", "Urdu"]
     answer: str
+
+
+class StudentChatMessageRead(BaseModel):
+    id: UUID
+    role: Literal["user", "assistant"]
+    content: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class StudentSessionHistoryRead(BaseModel):
+    id: UUID
+    avatar_id: UUID
+    avatar_name: str
+    language: Literal["English", "Urdu"]
+    started_at: datetime
+    ended_at: datetime | None

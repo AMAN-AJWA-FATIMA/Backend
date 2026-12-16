@@ -385,11 +385,24 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
     <p class="note" id="studentTutorStatus">
       No active learning session.
     </p>
-
+    <div class="student-history">
+  <div class="student-chat-heading">
+    <h4>Conversation History</h4>
+    <button class="btn small" type="button" id="refreshTutorHistory">
+      Refresh history
+    </button>
+  </div>
+  <div id="studentTutorHistory">
+    <p class="empty">Loading previous conversations...</p>
+  </div>
+</div>
     <div class="student-chat hidden" id="studentChat">
       <div class="student-chat-heading">
         <h4>Chat with your AI tutor</h4>
         <span class="pill" id="studentChatLanguage">English</span>
+        <button class="btn small hidden" type="button" id="returnActiveTutorSession">
+  Return to active session
+</button>
       </div>
 
       <div
@@ -910,6 +923,7 @@ $("loginForm").onsubmit=async e=>{
 
 /* ---------- session clear / logout ---------- */
 function clearSession(){
+  window.clearStudentTutorSession?.();
   resetTimerState();
   accessToken=null;refreshToken=null;currentUser=null;parentChildren=[];selectedCurriculumStudentId=null;
   adminRecordCache={};managedBooks=[];studentProfileExists=false;readingProgress=null;readingBookmarks=[];
@@ -1234,12 +1248,30 @@ async function renderPages(items){
       }catch{}
     }
     const bookmarked=readingBookmarks.some(x=>x.page_no===p.page_no);
-    const controls=studentView?`<div class="curriculum-actions"><button class="btn small bookmark-btn" data-page="${safe(p.page_no)}">${bookmarked?"Remove bookmark":"Bookmark"}</button><button class="btn small timer-btn" data-page="${safe(p.page_no)}">Start reading timer</button><button class="btn small primary save-reading-btn" data-page="${safe(p.page_no)}">Stop &amp; save progress</button></div>`:"";
+    const controls=studentView?`<div class="curriculum-actions"><button class="btn small primary ask-tutor-page-btn" data-page-id="${safe(p.id)}" data-page="${safe(p.page_no)}">Ask AI Tutor about this page</button><button class="btn small bookmark-btn" data-page="${safe(p.page_no)}">${bookmarked?"Remove bookmark":"Bookmark"}</button><button class="btn small timer-btn" data-page="${safe(p.page_no)}">Start reading timer</button><button class="btn small primary save-reading-btn" data-page="${safe(p.page_no)}">Stop &amp; save progress</button></div>`:"";
     const saved=studentView&&readingProgress?.page_no===p.page_no?`<p class="note">Last saved reading page: ${safe(readingProgress.page_no)} • Total time: ${Math.floor(readingProgress.time_spent_seconds/60)} min ${readingProgress.time_spent_seconds%60} sec</p>`:"";
     return `<article class="curr-item"><h4>Page ${safe(p.page_no)}</h4>${imageUrl?`<img src="${safe(imageUrl)}" alt="Page ${safe(p.page_no)}">`:""}<p>${safe(p.text||"No page text available.")}</p>${saved}${controls}</article>`;
   }));
   $("curriculumContent").innerHTML=pageCards.join("");
   if(!studentView)return;
+
+  document.querySelectorAll(".ask-tutor-page-btn").forEach(button=>{
+    button.onclick=()=>{
+      const page=items.find(item=>String(item.id)===button.dataset.pageId);
+      if(!page)return;
+
+      window.dispatchEvent(new CustomEvent("curriculum-page-selected",{
+        detail:{
+          pageNo:page.page_no,
+          text:page.text||"",
+          bookTitle:currState.book?.title||"Current book",
+          chapterTitle:currState.chapter?.title||""
+        }
+      }));
+
+      $("studentTutorPanel").scrollIntoView({behavior:"smooth",block:"center"});
+    };
+  });
 
   document.querySelectorAll(".bookmark-btn").forEach(b=>b.onclick=async()=>{
     const pageNo=Number(b.dataset.page);

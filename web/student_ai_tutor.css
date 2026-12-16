@@ -287,3 +287,37 @@
 .tutor-svg .skin {
   transition: fill 180ms ease;
 }
+.student-history {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.student-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.student-history-details {
+  min-width: 0;
+}
+
+.student-history-details strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.student-history-details p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.student-history-item .actions {
+  margin: 0;
+}

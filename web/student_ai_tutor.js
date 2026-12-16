@@ -8,6 +8,76 @@
   let activeSession = null;
   let sending = false;
   let tutorSvgMarkup = "";
+  let selectedCurriculumContext = null;
+  let viewingHistorySessionId = null;
+  let historyReadOnly = false;
+  const SESSION_STORAGE_KEY = "studentTutorActiveSession";
+
+  function saveActiveTutorSession() {
+    if (activeSession) {
+      sessionStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify(activeSession)
+      );
+    }
+  }
+
+  function clearSavedTutorSession() {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    activeSession = null;
+    selectedCurriculumContext = null;
+    viewingHistorySessionId = null;
+    historyReadOnly = false;
+  }
+
+  async function restoreStudentTutorSession() {
+    const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!stored) return;
+
+    try {
+      const session = JSON.parse(stored);
+
+      if (!session?.id || session.ended_at) {
+        clearSavedTutorSession();
+        return;
+      }
+
+      if (!avatars.some(item => item.id === session.avatar_id)) {
+        clearSavedTutorSession();
+        return;
+      }
+
+      activeSession = session;
+      viewingHistorySessionId = session.id;
+      historyReadOnly = false;
+      $("studentTutorAvatar").value = session.avatar_id;
+      $("studentTutorLanguage").value = session.language;
+
+      const messages = await api(
+        `/ai-tutor/sessions/${encodeURIComponent(session.id)}/messages`
+      );
+
+      $("startTutorSession").disabled = true;
+      $("endTutorSession").disabled = false;
+      $("studentTutorAvatar").disabled = true;
+      $("studentTutorLanguage").disabled = true;
+      $("studentChat").classList.remove("hidden");
+      $("studentChatLanguage").textContent = session.language;
+      $("studentChatInput").disabled = false;
+      $("studentChatSend").disabled = false;
+
+      clearChat();
+      messages.forEach(item => appendMessage(item.role, item.content));
+
+      renderAvatar();
+      setAvatarExpression("listening");
+      showChatStatus("Previous conversation restored. Ask another question.");
+      showStatus("Your previous learning session has been restored.");
+    } catch (error) {
+      clearSavedTutorSession();
+      showStatus("Previous tutor session could not be restored. Start a new session.", true);
+    }
+  }
 
 
   const EXPRESSIONS = [
@@ -128,11 +198,6 @@ face?.classList.toggle("face-angry", selected === "angry");
     mouth.setAttribute("d", shape.mouth);
   }
 
-
-  if (mouth) {
-    mouth.setAttribute("d", mouthExpressions[selected]);
-  }
-
   const label = document.querySelector(
     ".tutor-expression-label"
   );
@@ -223,7 +288,7 @@ function cleanSpeechText(message) {
     .trim();
 }
 
-  function speakTutorResponse(message) {
+  async function speakTutorResponse(message) {
     if (!("speechSynthesis" in window) ||
         !("SpeechSynthesisUtterance" in window)) {
       setAvatarExpression("smile");
@@ -233,11 +298,55 @@ function cleanSpeechText(message) {
 
     window.speechSynthesis.cancel();
 
-    const cleanMessage = cleanSpeechText(message);
-    const utterance = new SpeechSynthesisUtterance(cleanMessage);
     const language = $("studentTutorLanguage").value;
+    const cleanMessage = cleanSpeechText(message);
 
-    utterance.lang = language === "Urdu" ? "ur-PK" : "en-US";
+    const voices = await new Promise(resolve => {
+      const synth = window.speechSynthesis;
+      const current = synth.getVoices();
+
+      if (current.length) {
+        resolve(current);
+        return;
+      }
+
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        synth.removeEventListener("voiceschanged", finish);
+        resolve(synth.getVoices());
+      };
+
+      synth.addEventListener("voiceschanged", finish);
+      window.setTimeout(finish, 1500);
+    });
+
+    let voice = null;
+
+    if (language === "Urdu") {
+      voice =
+        voices.find(item => item.lang.toLowerCase() === "ur-pk") ||
+        voices.find(item => item.lang.toLowerCase() === "ur") ||
+        voices.find(item => item.lang.toLowerCase().startsWith("ur-"));
+
+      if (!voice) {
+        setAvatarExpression("listening");
+        showChatStatus(
+          "Urdu response received. No Urdu text-to-speech voice is installed in this browser or operating system."
+        );
+        return;
+      }
+    } else {
+      voice = voices.find(item => item.lang.toLowerCase().startsWith("en"));
+    }
+
+    const utterance = new SpeechSynthesisUtterance(cleanMessage);
+    utterance.lang = voice
+      ? voice.lang
+      : (language === "Urdu" ? "ur-PK" : "en-US");
+    if (voice) utterance.voice = voice;
+
     utterance.rate = 0.95;
     utterance.pitch = 1;
 
@@ -307,12 +416,172 @@ function cleanSpeechText(message) {
 
     $("studentChatInput").value = "";
   }
+  async function loadTutorHistory() {
+  const container = $("studentTutorHistory");
+
+  try {
+    const sessions = await api("/ai-tutor/sessions");
+
+    if (!sessions.length) {
+      container.innerHTML =
+        '<p class="empty">No previous conversations yet. Start a learning session to see it here.</p>';
+      return;
+    }
+
+    container.innerHTML = sessions.map(session => {
+      const date = new Date(session.started_at).toLocaleString();
+      const status = session.ended_at ? "Ended" : "Active";
+
+      return `
+        <div class="student-history-item">
+          <div class="student-history-details">
+            <strong>${safe(session.avatar_name)}</strong>
+            <p>
+              ${safe(session.language)} · ${safe(date)} · ${status}
+            </p>
+          </div>
+          <div class="actions">
+            <button
+              class="btn small view-tutor-history"
+              type="button"
+              data-session-id="${safe(session.id)}"
+            >
+              View conversation
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    container.querySelectorAll(".view-tutor-history").forEach(button => {
+      button.addEventListener("click", async () => {
+        const session = sessions.find(
+          item => item.id === button.dataset.sessionId
+        );
+
+        if (session) {
+          await openTutorHistory(session);
+        }
+      });
+    });
+  } catch (error) {
+    container.innerHTML =
+      '<p class="empty">Could not load conversation history.</p>';
+    showStatus(error.message, true);
+  }
+}
+
+async function openTutorHistory(session) {
+  try {
+    const messages = await api(
+      `/ai-tutor/sessions/${encodeURIComponent(session.id)}/messages`
+    );
+
+    stopTutorSpeech();
+
+    const isCurrentActive = activeSession?.id === session.id;
+    const hasAnotherActive = Boolean(
+      activeSession && !isCurrentActive
+    );
+
+    viewingHistorySessionId = session.id;
+    historyReadOnly = Boolean(session.ended_at) || hasAnotherActive;
+
+    if (!historyReadOnly) {
+      activeSession = session;
+      saveActiveTutorSession();
+    }
+
+    if (avatars.some(item => item.id === session.avatar_id)) {
+      $("studentTutorAvatar").value = session.avatar_id;
+    }
+
+    $("studentTutorLanguage").value = session.language;
+    $("studentChatLanguage").textContent = session.language;
+
+    const canStartNewSession = !activeSession && avatars.length > 0;
+
+    $("studentTutorAvatar").disabled = Boolean(activeSession);
+    $("studentTutorLanguage").disabled = Boolean(activeSession);
+    $("startTutorSession").disabled = !canStartNewSession;
+    $("endTutorSession").disabled = historyReadOnly || !activeSession;
+    $("studentChatInput").disabled = historyReadOnly;
+    $("studentChatSend").disabled = historyReadOnly;
+
+    $("returnActiveTutorSession").classList.toggle(
+      "hidden",
+      !historyReadOnly || !activeSession
+    );
+
+    $("studentChat").classList.remove("hidden");
+
+    clearChat();
+    messages.forEach(message => {
+      appendMessage(message.role, message.content);
+    });
+
+    renderAvatar();
+    setAvatarExpression("listening");
+
+    showChatStatus(
+      historyReadOnly
+        ? "Previous conversation · Read-only"
+        : "Active conversation · You can continue chatting."
+    );
+
+    $("studentChat").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  } catch (error) {
+    showStatus(error.message, true);
+  }
+}
+
+async function returnToActiveTutorSession() {
+  if (!activeSession) return;
+
+  try {
+    const messages = await api(
+      `/ai-tutor/sessions/${encodeURIComponent(activeSession.id)}/messages`
+    );
+
+    viewingHistorySessionId = activeSession.id;
+    historyReadOnly = false;
+
+    $("studentTutorAvatar").value = activeSession.avatar_id;
+    $("studentTutorLanguage").value = activeSession.language;
+    $("studentTutorAvatar").disabled = true;
+    $("studentTutorLanguage").disabled = true;
+
+    $("startTutorSession").disabled = true;
+    $("endTutorSession").disabled = false;
+    $("studentChatInput").disabled = false;
+    $("studentChatSend").disabled = false;
+    $("returnActiveTutorSession").classList.add("hidden");
+
+    $("studentChatLanguage").textContent = activeSession.language;
+
+    clearChat();
+    messages.forEach(message => {
+      appendMessage(message.role, message.content);
+    });
+
+    renderAvatar();
+    setAvatarExpression("listening");
+    showChatStatus("Active conversation restored.");
+  } catch (error) {
+    showStatus(error.message, true);
+  }
+}
 
   async function loadStudentTutors() {
     if (!currentUser || currentUser.role !== "student") return;
+
     if (!tutorSvgMarkup) {
-  await loadTutorSvgAsset();
-}
+      await loadTutorSvgAsset();
+    }
+
     const previous = $("studentTutorAvatar").value;
     const result = await api("/ai-tutor/avatars");
 
@@ -336,12 +605,25 @@ function cleanSpeechText(message) {
 
     renderAvatar();
 
+    if (avatars.length && !activeSession) {
+      await restoreStudentTutorSession();
+    }
+
+    await loadTutorHistory();
+
     if (!avatars.length) {
       showStatus("No active tutors are currently available.");
     } else {
       showStatus("Available tutors loaded.");
     }
   }
+
+  $("refreshTutorHistory").addEventListener("click", loadTutorHistory);
+
+  $("returnActiveTutorSession").addEventListener(
+    "click",
+    returnToActiveTutorSession
+  );
 
   $("studentTutorAvatar").addEventListener("change", renderAvatar);
 
@@ -371,6 +653,11 @@ function cleanSpeechText(message) {
       );
 
       activeSession = session;
+      saveActiveTutorSession();
+
+      viewingHistorySessionId = session.id;
+      historyReadOnly = false;
+      await loadTutorHistory();
 
       $("startTutorSession").disabled = true;
       $("endTutorSession").disabled = false;
@@ -397,7 +684,12 @@ function cleanSpeechText(message) {
   $("studentChatForm").addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!activeSession || sending) return;
+    if (
+  !activeSession ||
+  sending ||
+  historyReadOnly ||
+  viewingHistorySessionId !== activeSession.id
+) return;
 
     const message = $("studentChatInput").value.trim();
     if (!message) return;
@@ -414,11 +706,16 @@ function cleanSpeechText(message) {
     showChatStatus("Your tutor is preparing a response...");
 
     try {
+      const contextualMessage = selectedCurriculumContext
+        ? `${selectedCurriculumContext}\\n\\nStudent question: ${message}`
+        : message;
+
       const response = await api(
         `/ai-tutor/sessions/${encodeURIComponent(activeSession.id)}/chat`,
-        method("POST", { message })
+        method("POST", { message: contextualMessage })
       );
 
+      selectedCurriculumContext = null;
       appendMessage("assistant", response.answer);
       speakTutorResponse(response.answer);
     } catch (error) {
@@ -450,7 +747,10 @@ function cleanSpeechText(message) {
       );
 
       stopTutorSpeech();
-      activeSession = null;
+      clearSavedTutorSession();
+      viewingHistorySessionId = null;
+      historyReadOnly = false;
+      await loadTutorHistory();
 
       $("startTutorSession").disabled = avatars.length === 0;
       $("endTutorSession").disabled = true;
@@ -470,5 +770,27 @@ function cleanSpeechText(message) {
     }
   });
 
+  window.addEventListener("curriculum-page-selected", event => {
+    const page = event.detail || {};
+
+    selectedCurriculumContext =
+      `I am studying ${page.bookTitle || "my curriculum"}`
+      + `${page.chapterTitle ? `, chapter ${page.chapterTitle}` : ""}`
+      + `, page ${page.pageNo}.\\n`
+      + `Page content:\\n${String(page.text || "").slice(0, 2500)}`;
+
+    if (activeSession) {
+      $("studentChat").classList.remove("hidden");
+      $("studentChatInput").value = "";
+      $("studentChatInput").placeholder =
+        "Ask a question about the selected curriculum page...";
+      $("studentChatInput").focus();
+      showChatStatus(`Page ${page.pageNo} selected. Ask your question.`);
+    } else {
+      showStatus("Page selected. Start a learning session to ask your tutor about it.");
+    }
+  });
+
   window.loadStudentTutors = loadStudentTutors;
+  window.clearStudentTutorSession = clearSavedTutorSession;
 })();

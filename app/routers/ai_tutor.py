@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.permissions import require_roles
-from app.models.ai_tutor import AIModelConfig, Avatar, AvatarSession
+from app.models.ai_tutor import AIModelConfig, Avatar, AvatarMessage, AvatarSession
 from app.models.family import StudentProfile
 from app.models.user import User
 from app.schemas.ai_tutor import (
@@ -25,8 +25,10 @@ from app.schemas.ai_tutor import (
     AvatarSessionRead,
     AvatarUpdate,
     StudentAvatarRead,
+    StudentChatMessageRead,
     StudentChatRequest,
     StudentChatResponse,
+    StudentSessionHistoryRead,
 )
 from app.services.ai_tutor_provider import (
     AIProviderError,
@@ -483,6 +485,31 @@ def end_student_session(
     return session
 
 
+@student_router.get(
+    "/sessions/{session_id}/messages",
+    response_model=list[StudentChatMessageRead],
+)
+def get_student_chat_history(
+    session_id: uuid.UUID,
+    db: Session = DB,
+    student: User = Student,
+):
+    session = db.scalar(
+        select(AvatarSession).where(
+            AvatarSession.id == session_id,
+            AvatarSession.user_id == student.id,
+        )
+    )
+    if session is None:
+        raise HTTPException(status_code=404, detail="Learning session not found.")
+
+    return db.scalars(
+        select(AvatarMessage)
+        .where(AvatarMessage.session_id == session_id)
+        .order_by(AvatarMessage.created_at.asc(), AvatarMessage.id.asc())
+    ).all()
+
+
 @student_router.post(
     "/sessions/{session_id}/chat",
     response_model=StudentChatResponse,
@@ -549,6 +576,16 @@ def student_chat(
     if avatar is None:
         raise HTTPException(status_code=404, detail="Tutor avatar not found.")
 
+    history = db.scalars(
+        select(AvatarMessage)
+        .where(AvatarMessage.session_id == session.id)
+        .order_by(AvatarMessage.created_at.desc(), AvatarMessage.id.desc())
+        .limit(12)
+    ).all()
+    conversation_history = [
+        {"role": item.role, "content": item.content} for item in reversed(history)
+    ]
+
     try:
         answer = generate_ai_response(
             endpoint_url=model_config.endpoint_url,
@@ -557,12 +594,57 @@ def student_chat(
             persona=avatar.persona,
             language=session.language,
             message=payload.message,
+            conversation_history=conversation_history,
         )
     except AIProviderError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    db.add_all(
+        [
+            AvatarMessage(
+                session_id=session.id,
+                role="user",
+                content=payload.message,
+            ),
+            AvatarMessage(
+                session_id=session.id,
+                role="assistant",
+                content=answer,
+            ),
+        ]
+    )
+    db.commit()
 
     return StudentChatResponse(
         session_id=session.id,
         language=session.language,
         answer=answer,
     )
+
+
+@student_router.get(
+    "/sessions",
+    response_model=list[StudentSessionHistoryRead],
+)
+def list_student_sessions(
+    db: Session = DB,
+    student: User = Student,
+):
+    rows = db.execute(
+        select(AvatarSession, Avatar.name)
+        .join(Avatar, Avatar.id == AvatarSession.avatar_id)
+        .where(AvatarSession.user_id == student.id)
+        .order_by(AvatarSession.started_at.desc())
+    ).all()
+
+    return [
+        {
+            "id": session.id,
+            "avatar_id": session.avatar_id,
+            "avatar_name": avatar_name,
+            "language": session.language,
+            "started_at": session.started_at,
+            "ended_at": session.ended_at,
+        }
+        for session, avatar_name in rows
+    ]
