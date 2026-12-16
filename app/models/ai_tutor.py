@@ -103,3 +103,23 @@ class AvatarSession(Base):
         Index("ix_avatar_sessions_avatar_id", "avatar_id"),
         Index("ix_avatar_sessions_model_config_id", "model_config_id"),
     )
+
+
+class AvatarMessage(Base):
+    __tablename__ = "avatar_messages"
+
+    id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid4
+    )
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("avatar_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        Index("ix_avatar_messages_session_created", "session_id", "created_at"),
+    )

@@ -17,11 +17,24 @@ def generate_ai_response(
     persona: str,
     language: str,
     message: str,
+    conversation_history: list[dict[str, str]] | None = None,
 ) -> str:
     url = endpoint_url.rstrip("/")
 
     if not url.endswith("/chat/completions"):
         url += "/chat/completions"
+
+    if language == "Urdu":
+        language_instruction = (
+            "You MUST reply entirely in natural Urdu using Urdu script "
+            "(اردو رسم الخط). Do not reply in English or Roman Urdu. "
+            "Keep technical terms in English only when necessary, and "
+            "explain them in Urdu. Continue using Urdu script throughout."
+        )
+    else:
+        language_instruction = (
+            "Reply in clear, natural English. Use language appropriate for a student."
+        )
 
     payload = {
         "model": model_name,
@@ -29,13 +42,14 @@ def generate_ai_response(
             {
                 "role": "system",
                 "content": (
-                    f"You are a student learning tutor. "
+                    "You are a student learning tutor. "
                     f"Your persona: {persona}\n"
-                    f"Respond in {language}. "
+                    f"{language_instruction}\n"
                     "Explain concepts clearly and appropriately for a student. "
                     "Do not claim to have performed actions you have not performed."
                 ),
             },
+            *(conversation_history or []),
             {"role": "user", "content": message},
         ],
         "temperature": 0.7,

@@ -19,6 +19,6 @@ __all__ = [
     "User",
 ]
 
-from app.models.ai_tutor import AIModelConfig, Avatar, AvatarSession
+from app.models.ai_tutor import AIModelConfig, Avatar, AvatarMessage, AvatarSession
 
-__all__ += ["AIModelConfig", "Avatar", "AvatarSession"]
+__all__ += ["AIModelConfig", "Avatar", "AvatarMessage", "AvatarSession"]
