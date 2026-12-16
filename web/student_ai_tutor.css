@@ -1,3 +1,4 @@
+
 .student-tutor-panel {
   margin-bottom: 18px;
 }
@@ -32,41 +33,142 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--field);
+  overflow: hidden;
 }
 
 .student-tutor-profile {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: center;
+  gap: 20px;
 }
 
-.student-tutor-profile h4 {
+.tutor-avatar-stage {
+  width: 220px;
+  min-width: 220px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.tutor-avatar-stage svg.tutor-svg {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  overflow: visible;
+  animation: tutor-idle 3s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.tutor-expression-label {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: var(--mint);
+  color: var(--sage);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.tutor-avatar-details {
+  min-width: 0;
+}
+
+.tutor-avatar-details h4 {
   margin: 0 0 7px;
 }
 
-.student-tutor-profile p {
+.tutor-avatar-details p {
   margin: 5px 0;
   line-height: 1.5;
 }
 
-.student-tutor-image {
-  width: 92px;
-  height: 92px;
-  object-fit: cover;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  flex-shrink: 0;
+.tutor-svg .brow,
+.tutor-svg .eye,
+.tutor-svg .mouth-shape {
+  transition: transform 180ms ease;
 }
 
-@media(max-width:650px) {
-  .student-tutor-controls {
-    grid-template-columns: 1fr;
-  }
+.tutor-svg .brow {
+  transform-box: fill-box;
+}
 
-  .student-tutor-profile {
-    flex-direction: column;
+.tutor-svg[data-expression="worry"] .brow.left {
+  transform: rotate(18deg) translateY(5px);
+}
+
+.tutor-svg[data-expression="worry"] .brow.right {
+  transform: rotate(-18deg) translateY(5px);
+}
+
+.tutor-svg[data-expression="angry"] .brow.left {
+  transform: rotate(-22deg);
+}
+
+.tutor-svg[data-expression="angry"] .brow.right {
+  transform: rotate(22deg);
+}
+
+.tutor-svg[data-expression="thinking"] .brow.left {
+  transform: translateY(-5px);
+}
+
+.tutor-svg[data-expression="thinking"] .eye.right {
+  transform: translateY(-5px);
+}
+
+.tutor-svg[data-expression="listening"] .eye {
+  transform: scaleY(1.12);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tutor-svg.is-speaking {
+  animation: tutor-speaking 900ms ease-in-out infinite;
+}
+
+.tutor-svg.is-speaking .mouth-shape {
+  animation: tutor-mouth-move 180ms ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes tutor-mouth-move {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1.8);
   }
 }
+
+@keyframes tutor-idle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes tutor-speaking {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.015);
+  }
+}
+
 .student-chat {
   margin-top: 20px;
   padding-top: 18px;
@@ -138,7 +240,27 @@
   min-height: 46px;
 }
 
-@media(max-width: 550px) {
+@media (max-width: 650px) {
+  .student-tutor-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .student-tutor-profile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tutor-avatar-stage {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tutor-avatar-stage svg.tutor-svg {
+    max-width: 220px;
+  }
+}
+
+@media (max-width: 550px) {
   .student-chat-form {
     flex-direction: column;
     align-items: stretch;
@@ -147,4 +269,21 @@
   .student-chat-message {
     max-width: 95%;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutor-svg,
+  .tutor-svg.is-speaking,
+  .tutor-svg.is-speaking .mouth-shape {
+    animation: none;
+  }
+}
+.tutor-svg .face-angry {
+  fill: #f2a09a;
+  transition: fill 180ms ease;
+}
+
+/* Smooth face colour transition for expressions */
+.tutor-svg .skin {
+  transition: fill 180ms ease;
 }

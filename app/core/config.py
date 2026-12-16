@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     # JWT authentication
     jwt_secret_key: SecretStr
+    openai_api_key: SecretStr | None = None
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 14
 

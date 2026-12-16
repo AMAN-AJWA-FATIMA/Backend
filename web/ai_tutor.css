@@ -19,3 +19,204 @@
 .ai-tutor-card .field-grid{margin-top:12px}
 .ai-tutor-card .actions{margin-top:12px}
 @media(max-width:760px){.ai-tutor-grid{grid-template-columns:1fr}.ai-tutor-card.full{grid-column:auto}.ai-tutor-item{flex-wrap:wrap}.ai-tutor-item-main{flex-basis:calc(100% - 95px)}}
+cat >> web/ai_tutor.css <<'CSS'
+
+/* Compact admin avatar configuration */
+.ai-tutor-grid {
+  gap: 14px;
+}
+
+.ai-tutor-card {
+  padding: 15px;
+  border-radius: 14px;
+}
+
+.ai-tutor-preview {
+  max-width: 420px;
+  padding: 11px;
+  margin-top: 10px;
+}
+
+.ai-gesture-preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 145px;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.ai-gesture-preview-stage #aiGestureAvatarPreview {
+  width: 125px;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.ai-gesture-preview-stage svg.tutor-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 125px;
+  animation: none;
+}
+
+.ai-gesture-preview-stage > span {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ai-tutor-item {
+  padding: 10px;
+  gap: 10px;
+}
+
+.ai-tutor-avatar-image {
+  width: 60px;
+  height: 60px;
+}
+
+@media (max-width: 760px) {
+  .ai-tutor-card {
+    padding: 12px;
+  }
+
+  .ai-gesture-preview-stage #aiGestureAvatarPreview {
+    width: 115px;
+  }
+}
+
+.tutor-svg .face-angry {
+  fill: #f2a09a;
+  transition: fill 180ms ease;
+}
+
+/* AI Tutor category navigation */
+.ai-tutor-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.ai-tutor-subtab {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 9px 15px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.ai-tutor-subtab:hover {
+  background: var(--mint);
+  color: var(--sage);
+}
+
+.ai-tutor-subtab.active {
+  color: #fff;
+  background: var(--plum);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .09);
+}
+
+.ai-tutor-section {
+  display: none;
+}
+
+.ai-tutor-section.active {
+  display: block;
+  animation: ai-tutor-section-enter 220ms ease both;
+}
+
+@keyframes ai-tutor-section-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Consistent facial expression transitions in admin preview */
+.tutor-svg .brow,
+.tutor-svg .eye,
+.tutor-svg .mouth-shape,
+.tutor-svg .skin {
+  transition: transform 180ms ease, fill 180ms ease;
+}
+
+.tutor-svg .brow {
+  transform-box: fill-box;
+}
+
+.tutor-svg[data-expression="worry"] .brow.left {
+  transform: rotate(18deg) translateY(5px);
+}
+
+.tutor-svg[data-expression="worry"] .brow.right {
+  transform: rotate(-18deg) translateY(5px);
+}
+
+.tutor-svg[data-expression="angry"] .brow.left {
+  transform: rotate(-22deg);
+}
+
+.tutor-svg[data-expression="angry"] .brow.right {
+  transform: rotate(22deg);
+}
+
+.tutor-svg[data-expression="thinking"] .brow.left {
+  transform: translateY(-5px);
+}
+
+.tutor-svg[data-expression="thinking"] .eye.right {
+  transform: translateY(-5px);
+}
+
+.tutor-svg[data-expression="listening"] .eye {
+  transform: scaleY(1.12);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tutor-svg .face-angry {
+  fill: #f2a09a;
+}
+
+@media (max-width: 600px) {
+  .ai-tutor-subnav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ai-tutor-subtab {
+    padding: 9px 8px;
+    font-size: .9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-tutor-section.active {
+    animation: none;
+  }
+
+  .ai-tutor-subtab,
+  .tutor-svg .brow,
+  .tutor-svg .eye,
+  .tutor-svg .mouth-shape,
+  .tutor-svg .skin {
+    transition: none;
+  }
+}

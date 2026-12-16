@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="710" viewBox="0 0 736 710" role="img" aria-labelledby="title desc">
+  <title id="title">Student tutor avatar</title>
+  <desc id="desc">A friendly cartoon student with long dark hair, a beige blazer, white shirt, and a smiling expression.</desc>
+  <defs>
+    <style>
+      .ink{stroke:#252525;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+      .hair{fill:#292a2c}
+      .skin{fill:#ffc99e}
+      .jacket{fill:#d1bda9}
+      .shirt{fill:#f7f5ef}
+    </style>
+  </defs>
+
+  <rect width="736" height="710" fill="#f8f8f8"/>
+
+  <!-- Hair behind the shoulders -->
+  <path class="hair ink" d="M184 246 C178 135 214 55 304 31 C351 18 391 26 414 47 C456 34 500 65 524 111 C549 158 551 219 554 281 L572 503 C574 529 553 541 526 526 L210 527 C179 540 143 526 143 496 L169 319 Z"/>
+
+  <!-- Neck -->
+  <path class="skin ink" d="M302 379 L304 464 C321 498 351 519 367 523 C389 512 414 487 431 458 L430 378 Z"/>
+  <path d="M305 405 C338 429 399 432 430 405 L430 445 C397 465 340 463 305 444 Z" fill="#d88953"/>
+
+  <!-- Body and blazer -->
+  <path class="jacket ink" d="M305 438 C282 448 245 463 213 481 C175 502 155 530 146 581 L133 710 H604 L591 581 C580 526 557 501 519 481 C485 462 451 447 430 438 L369 542 Z"/>
+  <path class="shirt ink" d="M305 432 C293 451 293 483 304 516 L367 567 L432 516 C443 483 441 451 430 432 L405 425 C395 464 382 494 367 514 C350 492 337 464 329 425 Z"/>
+  <path class="jacket ink" d="M305 433 C282 448 260 477 240 502 L239 532 L280 519 L318 548 L367 565 L335 516 C311 489 300 463 305 433 Z"/>
+  <path class="jacket ink" d="M430 433 C454 449 478 477 497 502 L479 532 L442 519 L405 548 L367 565 L399 516 C423 489 435 463 430 433 Z"/>
+  <path class="shirt ink" d="M305 435 L329 425 C337 460 349 488 367 514 C383 489 397 460 405 425 L430 435 C440 461 439 493 431 516 L367 565 L304 516 C296 491 295 461 305 435 Z"/>
+  <path d="M367 565 L367 710" fill="none" class="ink"/>
+  <path d="M344 577 Q354 570 359 580 Q362 590 350 592 Q340 589 344 577Z" fill="#ddd7cf"/>
+  <path d="M342 650 Q352 643 357 653 Q360 663 348 665 Q338 662 342 650Z" fill="#ddd7cf"/>
+
+  <!-- Hair sides framing face -->
+  <path class="hair ink" d="M220 181 C202 229 198 307 204 377 C208 433 188 478 169 511 C154 529 141 517 141 492 L164 292 C172 216 188 164 220 181 Z"/>
+  <path class="hair ink" d="M494 174 C525 211 531 286 527 365 C525 423 546 472 565 503 C576 521 589 513 586 489 L567 280 C560 201 539 152 494 174 Z"/>
+
+  <!-- Ears -->
+  <path class="skin ink" d="M222 237 C193 224 186 253 194 282 C201 306 219 321 239 313 L248 270 Z"/>
+  <path class="skin ink" d="M495 237 C524 224 533 253 524 282 C517 306 499 321 479 313 L470 270 Z"/>
+  <path d="M211 261 Q203 278 221 292" fill="none" stroke="#e9a16f" stroke-width="8" stroke-linecap="round"/>
+  <path d="M508 261 Q517 278 499 292" fill="none" stroke="#e9a16f" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Face -->
+  <path class="skin ink" d="M230 170 C247 115 302 85 368 84 C438 83 490 122 505 179 L503 270 C500 354 447 410 369 416 C290 411 237 355 232 272 Z"/>
+
+  <!-- Front hair cap and fringe -->
+  <path class="hair ink" d="M184 207 C188 126 226 58 300 33 C347 17 389 25 412 45 C402 105 365 143 322 167 C282 189 244 193 210 210 C197 217 184 219 184 207 Z"/>
+  <path class="hair ink" d="M406 44 C453 37 495 67 519 113 C541 155 543 205 543 240 C527 227 507 212 488 193 C452 160 426 123 406 78 Z"/>
+  <path d="M207 205 C255 189 296 173 333 144 C347 133 357 119 368 105" fill="none" stroke="#1f2022" stroke-width="6" stroke-linecap="round"/>
+  <path d="M418 67 C437 119 471 166 512 196" fill="none" stroke="#1f2022" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Eyebrows -->
+  <path d="M257 213 Q286 194 317 210" fill="none" class="ink"/>
+  <path d="M402 210 Q432 194 462 213" fill="none" class="ink"/>
+
+  <!-- Eyes -->
+  <ellipse cx="293" cy="257" rx="16" ry="21" fill="#202124"/>
+  <ellipse cx="423" cy="257" rx="16" ry="21" fill="#202124"/>
+
+  <!-- Nose -->
+  <path d="M346 300 Q358 309 371 300" fill="none" stroke="#d78b56" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Smile: replaceable mouth path for animation -->
+  <path id="mouth-smile" d="M319 331 Q357 360 399 331" fill="none" stroke="#252525" stroke-width="8" stroke-linecap="round"/>
+</svg>

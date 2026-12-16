@@ -1,4 +1,8 @@
+import logging
+
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 class AIProviderError(Exception):
@@ -51,13 +55,60 @@ def generate_ai_response(
         response.raise_for_status()
         data = response.json()
 
-        answer = data["choices"][0]["message"]["content"]
+        choices = data.get("choices") if isinstance(data, dict) else None
 
-        if not isinstance(answer, str) or not answer.strip():
-            raise AIProviderError("The AI provider returned an empty response.")
+        if not isinstance(choices, list) or not choices:
+            logger.warning(
+                "AI provider returned no choices. Requested model: %s; "
+                "response model: %s",
+                model_name,
+                data.get("model") if isinstance(data, dict) else None,
+            )
+            raise AIProviderError("The AI provider returned no response choices.")
 
-        return answer.strip()
+        choice = choices[0]
+        response_message = choice.get("message", {}) if isinstance(choice, dict) else {}
 
+        if not isinstance(response_message, dict):
+            response_message = {}
+
+        content = response_message.get("content")
+        answer = ""
+
+        if isinstance(content, str):
+            answer = content.strip()
+
+        elif isinstance(content, list):
+            text_parts = [
+                part.get("text", "")
+                for part in content
+                if isinstance(part, dict) and isinstance(part.get("text"), str)
+            ]
+            answer = "\n".join(part for part in text_parts if part.strip()).strip()
+
+        if not answer:
+            logger.warning(
+                "AI provider returned no usable text. "
+                "Requested model: %s; response model: %s; "
+                "finish reason: %s; content type: %s; "
+                "message fields: %s; refusal present: %s; "
+                "reasoning present: %s",
+                model_name,
+                data.get("model"),
+                choice.get("finish_reason"),
+                type(content).__name__,
+                list(response_message.keys()),
+                bool(response_message.get("refusal")),
+                bool(response_message.get("reasoning")),
+            )
+            raise AIProviderError(
+                "The AI provider returned no usable text. Please try again."
+            )
+
+        return answer
+
+    except AIProviderError:
+        raise
     except httpx.TimeoutException as exc:
         raise AIProviderError("The AI provider request timed out.") from exc
     except httpx.HTTPStatusError as exc:

@@ -7,6 +7,7 @@
   let models = [];
   let selectedAvatarId = null;
   let selectedModelId = null;
+  let gesturePreviewSvg = "";
 
   const el = id => document.getElementById(id);
   const escapeHtml = value => safe(value ?? "");
@@ -22,6 +23,101 @@
     ]));
   }
 
+  function applyGesturePreview() {
+  const name = el("aiGesturePreviewSelect").value;
+  const value = el(`aiGesture_${name}`).value.trim();
+
+  const preview = el("aiGestureAvatarPreview");
+  preview.innerHTML = gesturePreviewSvg;
+
+  const svg = preview.querySelector("svg");
+  if (svg) {
+    svg.classList.add("tutor-svg");
+    setAdminAvatarExpression(svg, name);
+    svg.dataset.gestureIdentifier = value;
+  }
+
+  el("aiGesturePreviewName").textContent =
+    name.charAt(0).toUpperCase() + name.slice(1);
+
+  el("aiGesturePreviewValue").textContent =
+    value || "No identifier configured.";
+}
+
+
+function setAdminAvatarExpression(svg, expression) {
+  const expressions = {
+    smile: {
+      leftBrow: "M257 213 Q286 194 317 210",
+      rightBrow: "M402 210 Q432 194 462 213",
+      leftEye: [16, 21],
+      rightEye: [16, 21],
+      mouth: "M319 331 Q357 360 399 331"
+    },
+    worry: {
+      leftBrow: "M257 207 Q286 224 317 210",
+      rightBrow: "M402 210 Q432 224 462 207",
+      leftEye: [13, 17],
+      rightEye: [13, 17],
+      mouth: "M319 350 Q357 319 399 350"
+    },
+    angry: {
+      leftBrow: "M257 222 Q286 194 317 204",
+      rightBrow: "M402 204 Q432 194 462 222",
+      leftEye: [16, 12],
+      rightEye: [16, 12],
+      mouth: "M319 345 Q357 333 399 345"
+    },
+    thinking: {
+      leftBrow: "M257 207 Q286 188 317 205",
+      rightBrow: "M402 216 Q432 216 462 213",
+      leftEye: [12, 17],
+      rightEye: [12, 17],
+      mouth: "M339 340 Q357 328 380 338"
+    },
+    listening: {
+      leftBrow: "M257 205 Q286 188 317 205",
+      rightBrow: "M402 205 Q432 188 462 205",
+      leftEye: [16, 23],
+      rightEye: [16, 23],
+      mouth: "M339 340 Q357 348 375 340"
+    }
+  };
+
+  const shape = expressions[expression] || expressions.smile;
+  const face = svg.querySelector('path.skin[d^="M230 170"]');
+  face?.classList.toggle("face-angry", expression === "angry");
+
+  const brows = [
+    svg.querySelector(".brow.left") || svg.querySelector('path[d^="M257 213"]'),
+    svg.querySelector(".brow.right") || svg.querySelector('path[d^="M402 210"]')
+  ];
+
+  brows[0]?.classList.add("brow", "left");
+  brows[1]?.classList.add("brow", "right");
+  brows[0]?.setAttribute("d", shape.leftBrow);
+  brows[1]?.setAttribute("d", shape.rightBrow);
+
+  const eyes = [
+    svg.querySelector(".eye.left") || svg.querySelector('ellipse[cx="293"]'),
+    svg.querySelector(".eye.right") || svg.querySelector('ellipse[cx="423"]')
+  ];
+
+  eyes[0]?.classList.add("eye", "left");
+  eyes[1]?.classList.add("eye", "right");
+
+  eyes[0]?.setAttribute("rx", shape.leftEye[0]);
+  eyes[0]?.setAttribute("ry", shape.leftEye[1]);
+  eyes[1]?.setAttribute("rx", shape.rightEye[0]);
+  eyes[1]?.setAttribute("ry", shape.rightEye[1]);
+
+  const mouth = svg.querySelector("#mouth-smile");
+  mouth?.classList.add("mouth-shape");
+  mouth?.setAttribute("d", shape.mouth);
+
+  svg.dataset.expression = expression;
+}
+
   function resetAvatarForm() {
     selectedAvatarId = null;
     el("aiAvatarForm").reset();
@@ -29,16 +125,34 @@
     el("aiAvatarSave").textContent = "Create avatar";
     el("aiAvatarCancel").classList.add("hidden");
   }
+function resetModelForm() {
+  selectedModelId = null;
+  el("aiModelForm").reset();
+  el("aiModelFormTitle").textContent = "Add model configuration";
+  el("aiModelSave").textContent = "Add model";
+  el("aiModelCancel").classList.add("hidden");
+  updateModelFields();
+}
 
-  function resetModelForm() {
-    selectedModelId = null;
-    el("aiModelForm").reset();
-    el("aiModelFormTitle").textContent = "Add model configuration";
-    el("aiModelSave").textContent = "Add model";
-    el("aiModelCancel").classList.add("hidden");
-    updateModelFields();
+async function loadGesturePreview() {
+  try {
+    const response = await fetch(
+      "/web/assets/student_tutor_avatar.svg",
+      { credentials: "same-origin" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Could not load avatar preview.");
+    }
+
+    gesturePreviewSvg = await response.text();
+    applyGesturePreview();
+  } catch (error) {
+    el("aiGestureAvatarPreview").textContent = error.message;
   }
+}
 
+loadGesturePreview();
   function updateModelFields() {
     const local = el("aiModelType").value === "local";
     el("aiModelExternalFields").classList.toggle("hidden", local);
@@ -226,17 +340,18 @@
     }
   });
 
-  el("aiGesturePreviewSelect").addEventListener("change", () => {
-    const name = el("aiGesturePreviewSelect").value;
-    const value = el(`aiGesture_${name}`).value.trim();
-    el("aiGesturePreviewValue").textContent = value || "No identifier configured.";
-    el("aiGesturePreviewName").textContent = name;
-  });
-  GESTURES.forEach(name => el(`aiGesture_${name}`).addEventListener("input", () => {
+  el("aiGesturePreviewSelect").addEventListener(
+  "change",
+  applyGesturePreview
+);
+
+GESTURES.forEach(name => {
+  el(`aiGesture_${name}`).addEventListener("input", () => {
     if (el("aiGesturePreviewSelect").value === name) {
-      el("aiGesturePreviewValue").textContent = el(`aiGesture_${name}`).value.trim() || "No identifier configured.";
+      applyGesturePreview();
     }
-  }));
+  });
+});
 
   el("aiModelType").addEventListener("change", updateModelFields);
   el("aiModelForm").addEventListener("submit", async event => {
@@ -293,6 +408,25 @@
     } catch (error) {
       reportError("aiModelResult", error);
     }
+  });
+
+  document.querySelectorAll("[data-ai-tutor-view]").forEach(button => {
+    button.addEventListener("click", () => {
+      const view = button.dataset.aiTutorView;
+
+      document.querySelectorAll("[data-ai-tutor-view]").forEach(tab => {
+        const active = tab === button;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+
+      document.querySelectorAll(".ai-tutor-section").forEach(section => {
+        section.classList.toggle(
+          "active",
+          section.id === `ai-tutor-section-${view}`
+        );
+      });
+    });
   });
 
   resetAvatarForm();
