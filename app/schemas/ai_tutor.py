@@ -1,4 +1,3 @@
-import re
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -82,11 +81,11 @@ class AIModelConfigCreate(BaseModel):
     @field_validator("api_key_env")
     @classmethod
     def validate_env_name(cls, value):
-        if value is not None:
-            if not re.fullmatch(r"[A-Z][A-Z0-9_]*", value):
-                raise ValueError(
-                    "api_key_env must be an uppercase environment variable name."
-                )
+        allowed_names = {"OPENAI_API_KEY", "OPENROUTER_API_KEY"}
+        if value is not None and value not in allowed_names:
+            raise ValueError(
+                "api_key_env must be OPENAI_API_KEY or OPENROUTER_API_KEY."
+            )
         return value
 
     @model_validator(mode="after")
@@ -120,11 +119,11 @@ class AIModelConfigUpdate(BaseModel):
     @field_validator("api_key_env")
     @classmethod
     def validate_env_name(cls, value):
-        if value is not None:
-            if not re.fullmatch(r"[A-Z][A-Z0-9_]*", value):
-                raise ValueError(
-                    "api_key_env must be an uppercase environment variable name."
-                )
+        allowed_names = {"OPENAI_API_KEY", "OPENROUTER_API_KEY"}
+        if value is not None and value not in allowed_names:
+            raise ValueError(
+                "api_key_env must be OPENAI_API_KEY or OPENROUTER_API_KEY."
+            )
         return value
 
     @model_validator(mode="after")

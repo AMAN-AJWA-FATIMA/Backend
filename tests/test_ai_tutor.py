@@ -119,7 +119,7 @@ def test_non_admin_cannot_access_ai_tutor_admin_endpoints(client, role):
                 "model_name": "example-model",
                 "model_type": "external",
                 "endpoint_url": "https://example.com/api",
-                "api_key_env": "EXAMPLE_API_KEY",
+                "api_key_env": "OPENAI_API_KEY",
             },
         ),
     ]
@@ -250,7 +250,7 @@ def test_admin_can_create_list_update_and_delete_external_model(client):
             "model_name": "example-model",
             "model_type": "external",
             "endpoint_url": "https://example.com/api",
-            "api_key_env": "EXAMPLE_API_KEY",
+            "api_key_env": "OPENAI_API_KEY",
         },
     )
 
@@ -258,7 +258,7 @@ def test_admin_can_create_list_update_and_delete_external_model(client):
     model = response.json()
     model_id = model["id"]
 
-    assert model["api_key_env"] == "EXAMPLE_API_KEY"
+    assert model["api_key_env"] == "OPENAI_API_KEY"
     assert "api_key" not in model
 
     response = client.get("/ai-tutor/admin/models")
@@ -310,7 +310,7 @@ def test_admin_can_create_local_model_configuration(client):
             "provider": "Example",
             "model_name": "external-model",
             "model_type": "external",
-            "api_key_env": "EXAMPLE_API_KEY",
+            "api_key_env": "OPENAI_API_KEY",
         },
         {
             "provider": "Local",
@@ -324,6 +324,13 @@ def test_admin_can_create_local_model_configuration(client):
             "model_type": "external",
             "endpoint_url": "https://example.com/api",
             "api_key_env": "invalid-name",
+        },
+        {
+            "provider": "Example",
+            "model_name": "external-model",
+            "model_type": "external",
+            "endpoint_url": "https://example.com/api",
+            "api_key_env": "DATABASE_PASSWORD",
         },
     ],
 )
@@ -363,7 +370,7 @@ def test_external_model_rejects_invalid_update(client, update_payload):
             "model_name": "external-model",
             "model_type": "external",
             "endpoint_url": "https://example.com/api",
-            "api_key_env": "EXAMPLE_API_KEY",
+            "api_key_env": "OPENAI_API_KEY",
         },
     )
     assert response.status_code == 201
@@ -379,7 +386,7 @@ def test_external_model_rejects_invalid_update(client, update_payload):
     response = client.get(f"/ai-tutor/admin/models/{model_id}")
     assert response.status_code == 200
     assert response.json()["endpoint_url"] == "https://example.com/api"
-    assert response.json()["api_key_env"] == "EXAMPLE_API_KEY"
+    assert response.json()["api_key_env"] == "OPENAI_API_KEY"
 
 
 def test_local_model_rejects_invalid_update(client):
@@ -582,7 +589,7 @@ def create_student_chat_session(client, db_session, user_id=1):
             "model_name": "gpt-4.1-mini",
             "model_type": "external",
             "endpoint_url": "https://api.openai.com/v1",
-            "api_key_env": "TEST_OPENAI_API_KEY",
+            "api_key_env": "OPENAI_API_KEY",
             "is_active": True,
         },
     )
@@ -600,7 +607,7 @@ def create_student_chat_session(client, db_session, user_id=1):
 
 def test_student_chat_returns_ai_response(client, db_session, monkeypatch):
     session = create_student_chat_session(client, db_session)
-    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
 
     def fake_generate(**kwargs):
         assert kwargs["api_key"] == "test-secret"
@@ -628,7 +635,7 @@ def test_student_chat_returns_ai_response(client, db_session, monkeypatch):
 
 def test_student_chat_rejects_another_students_session(client, db_session, monkeypatch):
     session = create_student_chat_session(client, db_session, user_id=1)
-    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
 
     set_role(client, "student", user_id=2)
 
@@ -642,7 +649,7 @@ def test_student_chat_rejects_another_students_session(client, db_session, monke
 
 def test_student_chat_rejects_ended_session(client, db_session, monkeypatch):
     session = create_student_chat_session(client, db_session)
-    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
 
     client.post(f"/ai-tutor/sessions/{session['id']}/end")
 
@@ -656,7 +663,7 @@ def test_student_chat_rejects_ended_session(client, db_session, monkeypatch):
 
 def test_student_chat_requires_configured_api_key(client, db_session, monkeypatch):
     session = create_student_chat_session(client, db_session)
-    monkeypatch.delenv("TEST_OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
 
     response = client.post(
         f"/ai-tutor/sessions/{session['id']}/chat",
@@ -695,7 +702,7 @@ def test_student_chat_persists_and_returns_conversation_history(
     client, db_session, monkeypatch
 ):
     session = create_student_chat_session(client, db_session)
-    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
 
     monkeypatch.setattr(
         ai_tutor_router,
@@ -726,7 +733,7 @@ def test_student_cannot_access_another_students_chat_history(
     client, db_session, monkeypatch
 ):
     session = create_student_chat_session(client, db_session, user_id=1)
-    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
 
     monkeypatch.setattr(
         ai_tutor_router,
