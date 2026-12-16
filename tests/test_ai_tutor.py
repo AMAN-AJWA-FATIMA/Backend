@@ -689,3 +689,75 @@ def test_non_students_cannot_use_chat_endpoint(client, db_session, role):
     )
 
     assert response.status_code == 403
+
+
+def test_student_chat_persists_and_returns_conversation_history(
+    client, db_session, monkeypatch
+):
+    session = create_student_chat_session(client, db_session)
+    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+
+    monkeypatch.setattr(
+        ai_tutor_router,
+        "generate_ai_response",
+        lambda **kwargs: "Photosynthesis is how plants make food.",
+    )
+
+    chat_response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Explain photosynthesis."},
+    )
+    assert chat_response.status_code == 200, chat_response.text
+
+    history_response = client.get(f"/ai-tutor/sessions/{session['id']}/messages")
+    assert history_response.status_code == 200, history_response.text
+
+    messages = history_response.json()
+    assert len(messages) == 2
+    assert [message["role"] for message in messages] == [
+        "user",
+        "assistant",
+    ]
+    assert messages[0]["content"] == "Explain photosynthesis."
+    assert messages[1]["content"] == ("Photosynthesis is how plants make food.")
+
+
+def test_student_cannot_access_another_students_chat_history(
+    client, db_session, monkeypatch
+):
+    session = create_student_chat_session(client, db_session, user_id=1)
+    monkeypatch.setenv("TEST_OPENAI_API_KEY", "test-secret")
+
+    monkeypatch.setattr(
+        ai_tutor_router,
+        "generate_ai_response",
+        lambda **kwargs: "Test answer.",
+    )
+
+    chat_response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Hello"},
+    )
+    assert chat_response.status_code == 200, chat_response.text
+
+    set_role(client, "student", user_id=2)
+
+    response = client.get(f"/ai-tutor/sessions/{session['id']}/messages")
+    assert response.status_code == 404
+
+
+def test_student_session_history_only_contains_own_sessions(client, db_session):
+    first_session = create_student_chat_session(client, db_session, user_id=1)
+    second_session = create_student_chat_session(client, db_session, user_id=2)
+
+    set_role(client, "student", user_id=1)
+
+    response = client.get("/ai-tutor/sessions")
+    assert response.status_code == 200, response.text
+
+    sessions = response.json()
+    session_ids = [item["id"] for item in sessions]
+
+    assert first_session["id"] in session_ids
+    assert second_session["id"] not in session_ids
+    assert all(item["avatar_name"] for item in sessions)
