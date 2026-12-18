@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Student learning studio: curriculum reader beside the AI tutor.
+   Visual language: warm paper surfaces, plum accents, sage "ready" cues -
+   the same tokens as the rest of the portal (see base.css).
+   ========================================================================== */
+
+/* ---------- layout: reader + tutor dock ---------- */
+.studio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.studio-reader { min-width: 0; display: grid; gap: 18px; }
+.studio-reader > .card { margin: 0; }
+@media (min-width: 1040px) {
+  .studio:has(.tutor-dock:not(.hidden)) { grid-template-columns: minmax(0, 1fr) minmax(360px, 430px); }
+  .studio-tutor { position: sticky; top: 16px; max-height: calc(100vh - 32px); }
+}
+
+/* ---------- the dock ---------- */
+.tutor-dock {
+  --phase: var(--sage);
+  display: flex; flex-direction: column; min-height: 0; max-height: inherit;
+  border: 1px solid var(--line); border-radius: 26px; background: var(--surface);
+  box-shadow: var(--card-shadow); overflow: hidden;
+}
+.tutor-dock.hidden { display: none; }
+.tutor-dock[data-phase="listening"]  { --phase: #2f8f7a; }
+.tutor-dock[data-phase="thinking"],
+.tutor-dock[data-phase="processing"] { --phase: #c28a2b; }
+.tutor-dock[data-phase="speaking"]   { --phase: var(--plum); }
+.tutor-dock[data-phase="paused"]     { --phase: #8a8f8c; }
+.tutor-dock[data-phase="blocked"]    { --phase: var(--danger); }
+
+.tutor-scroll { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; }
+
+.tutor-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 18px 0;
+}
+.tutor-top h3 { margin: 0; font-size: 1.05rem; color: var(--heading); }
+.tutor-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px;
+  border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--ink);
+  background: color-mix(in srgb, var(--phase) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--phase) 35%, transparent);
+  transition: background .3s, border-color .3s;
+}
+.tutor-chip::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--phase);
+  animation: chip-pulse 1.8s ease-in-out infinite;
+}
+.tutor-dock[data-phase="idle"] .tutor-chip::before,
+.tutor-dock[data-phase="paused"] .tutor-chip::before { animation: none; }
+@keyframes chip-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .45; } }
+
+/* ---------- stage: the tutor's face ---------- */
+.tutor-stage {
+  position: relative; margin: 12px 14px 0; border-radius: 22px; overflow: hidden;
+  aspect-ratio: 5 / 4; display: grid; place-items: end center;
+  background:
+    radial-gradient(70% 60% at 50% 38%, color-mix(in srgb, var(--blush) 85%, #fff) 0%, transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--mint) 55%, var(--surface)) 0%, var(--surface) 100%);
+  border: 1px solid var(--line);
+}
+.tutor-halo {
+  position: absolute; left: 50%; top: 46%; width: 62%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%) scale(calc(1 + var(--talk, 0) * .08));
+  background: radial-gradient(circle, color-mix(in srgb, var(--phase) 22%, transparent), transparent 68%);
+  border: 2px solid color-mix(in srgb, var(--phase) 28%, transparent);
+  transition: border-color .35s, background .35s;
+}
+.tutor-dock[data-phase="listening"] .tutor-halo { animation: halo-breathe 2.6s ease-in-out infinite; }
+.tutor-dock[data-phase="thinking"] .tutor-halo,
+.tutor-dock[data-phase="processing"] .tutor-halo { border-style: dashed; animation: halo-spin 6s linear infinite; }
+@keyframes halo-breathe { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.06); } }
+@keyframes halo-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+.tutor-figure { position: relative; width: 78%; max-height: 100%; display: grid; place-items: end center; }
+.tutor-figure svg.tutor-svg {
+  display: block; width: 100%; height: auto; overflow: visible; transform-origin: center bottom;
+  animation: tutor-idle 4s ease-in-out infinite;
+}
+/* A gentle nod follows the loudness of the real audio (--talk is 0..1). */
+.tutor-dock[data-phase="speaking"] .tutor-figure svg.tutor-svg {
+  animation: none;
+  transform: translateY(calc(var(--talk, 0) * -3px)) rotate(calc(var(--talk, 0) * .5deg));
+  transition: transform 90ms linear;
+}
+/* Speaking mouth replaces the resting line while lip-sync is active. */
+.tutor-svg .viseme-mouth { opacity: 0; transition: opacity 110ms ease; }
+.tutor-svg.is-lipsync .viseme-mouth { opacity: 1; }
+.tutor-svg.is-lipsync #mouth-smile { opacity: 0; }
+.tutor-svg #mouth-smile { transition: opacity 110ms ease, transform 180ms ease; }
+
+/* Viseme mouth drawn over an uploaded image (not an .tutor-svg). */
+.tutor-mouth-overlay .viseme-mouth { opacity: 0; transition: opacity 110ms ease; }
+.tutor-mouth-overlay.is-lipsync .viseme-mouth { opacity: 1; }
+
+/* Natural blinking. */
+.tutor-svg .eye { transform-box: fill-box; transform-origin: center; animation: tutor-blink 5.2s infinite; }
+@keyframes tutor-blink { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.08); } }
+.tutor-svg[data-expression="listening"] .eye { animation: tutor-blink 5.2s infinite; }
+
+/* Original gesture rules (brows, eyes, angry tint) - unchanged. */
+.tutor-svg .brow, .tutor-svg .eye, .tutor-svg .mouth-shape { transition: transform 180ms ease; }
+.tutor-svg .brow { transform-box: fill-box; }
+.tutor-svg[data-expression="worry"] .brow.left { transform: rotate(18deg) translateY(5px); }
+.tutor-svg[data-expression="worry"] .brow.right { transform: rotate(-18deg) translateY(5px); }
+.tutor-svg[data-expression="angry"] .brow.left { transform: rotate(-22deg); }
+.tutor-svg[data-expression="angry"] .brow.right { transform: rotate(22deg); }
+.tutor-svg[data-expression="thinking"] .brow.left { transform: translateY(-5px); }
+.tutor-svg[data-expression="thinking"] .eye.right { transform: translateY(-5px); }
+.tutor-svg .face-angry { fill: #f2a09a; transition: fill 180ms ease; }
+.tutor-svg .skin { transition: fill 180ms ease; }
+@keyframes tutor-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+/* Old CSS-only speaking pulse: now used only for uploaded images without a placed mouth. */
+.tutor-svg.is-speaking { animation: tutor-speaking 900ms ease-in-out infinite; }
+@keyframes tutor-speaking { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.015); } }
+
+/* Uploaded (custom) avatar images */
+.tutor-photo-wrap { position: relative; width: 100%; max-height: 100%; }
+.tutor-photo-wrap img.tutor-photo { display: block; width: 100%; height: 100%; object-fit: contain; animation: tutor-idle 4s ease-in-out infinite; }
+.tutor-photo-wrap img.tutor-photo.swap { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; }
+.tutor-photo-wrap img.tutor-photo.swap.on { opacity: 1; }
+.tutor-photo-wrap.is-speaking img.tutor-photo { animation: tutor-speaking 900ms ease-in-out infinite; }
+.tutor-mouth-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tutor-mouth-overlay #mouth-smile { opacity: 0; }
+
+/* Audio-driven level meter (each bar shows the loudness a few frames ago). */
+.tutor-eq { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 4px; height: 22px; opacity: 0; transition: opacity .25s; }
+.tutor-dock[data-phase="speaking"] .tutor-eq { opacity: 1; }
+.tutor-eq i { display: block; width: 4px; height: 100%; border-radius: 3px; background: var(--plum); transform-origin: bottom; transform: scaleY(.12); transition: transform 70ms linear; }
+
+.tutor-nameplate { padding: 10px 22px 0; text-align: center; }
+.tutor-nameplate h4 { margin: 0; font-size: 1.15rem; color: var(--heading); }
+.tutor-nameplate p { margin: 4px auto 0; max-width: 34ch; font-size: .86rem; color: var(--muted); line-height: 1.45; }
+.tutor-expression-label {
+  display: inline-block; margin-top: 8px; padding: 3px 11px; border-radius: 999px;
+  background: var(--mint); color: var(--sage); font-size: .74rem; font-weight: 600; text-transform: capitalize;
+}
+:root[data-theme="dark"] .tutor-expression-label { color: var(--ink); }
+
+/* ---------- voice controls ---------- */
+.tutor-voice { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px 0; }
+.round-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--field);
+  color: var(--ink); display: inline-grid; place-items: center; transition: transform .15s, background .2s, border-color .2s;
+}
+.round-btn:hover:not(:disabled) { border-color: var(--line-hover); transform: translateY(-1px); }
+.round-btn:focus-visible, .tutor-pick:focus-visible, .seg button:focus-visible, .chip-btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--plum) 45%, transparent); outline-offset: 2px;
+}
+.round-btn:disabled { opacity: .4; cursor: not-allowed; }
+.round-btn.primary { background: var(--plum); border-color: var(--plum); color: #fff; width: 50px; height: 50px; }
+.round-btn.primary:hover:not(:disabled) { background: var(--plum-hover); }
+.round-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); cursor: pointer; margin-left: 6px; }
+.switch input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s; cursor: pointer; }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.switch input:checked { background: var(--sage); }
+.switch input:checked::after { transform: translateX(16px); }
+.tutor-approx { margin: 8px 18px 0; font-size: .78rem; color: var(--warn); text-align: center; }
+
+/* ---------- pickers ---------- */
+.tutor-setup { padding: 14px 18px 0; display: grid; gap: 12px; }
+.tutor-setup label.cap { font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+.tutor-picker { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.tutor-pick {
+  scroll-snap-align: start; flex: 0 0 auto; width: 88px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--field); padding: 8px 6px 9px; display: grid; justify-items: center; gap: 6px; font-size: .78rem; color: var(--ink);
+  transition: border-color .2s, transform .2s, box-shadow .2s;
+}
+.tutor-pick:hover:not(:disabled) { border-color: var(--line-hover); transform: translateY(-2px); }
+.tutor-pick[aria-checked="true"] { border-color: var(--plum); box-shadow: 0 0 0 3px color-mix(in srgb, var(--plum) 18%, transparent); }
+.tutor-pick:disabled { opacity: .55; cursor: not-allowed; }
+.tutor-pick .thumb { width: 54px; height: 54px; border-radius: 50%; background: var(--blush); overflow: hidden; display: grid; place-items: center; }
+.tutor-pick .thumb img, .tutor-pick .thumb svg { width: 100%; height: 100%; object-fit: cover; }
+.tutor-pick .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.seg { display: inline-grid; grid-auto-flow: column; padding: 3px; border-radius: 12px; background: var(--field); border: 1px solid var(--line); }
+.seg button { border: 0; background: transparent; padding: 8px 16px; border-radius: 9px; color: var(--muted); font-weight: 600; transition: background .2s, color .2s; }
+.seg button[aria-pressed="true"] { background: var(--plum); color: #fff; }
+.seg button:disabled { cursor: not-allowed; opacity: .6; }
+.seg .ur { font-family: "Noto Naskh Arabic", "Segoe UI", serif; font-size: 1.05rem; line-height: 1; }
+.tutor-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tutor-actions .btn { flex: 1 1 auto; }
+.switch-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: var(--blush); font-size: .86rem; }
+.switch-bar .btn { padding: 6px 12px; }
+.tutor-note { margin: 0; padding: 0 18px; font-size: .84rem; color: var(--muted); min-height: 1.2em; }
+
+/* ---------- conversation ---------- */
+.student-chat { margin: 14px 0 0; padding: 0 14px 14px; border: 0; display: flex; flex-direction: column; gap: 10px; }
+.student-chat.hidden { display: none; }
+.student-chat-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 0 4px; }
+.student-chat-heading h4 { margin: 0; font-size: .95rem; color: var(--heading); }
+.student-chat-messages {
+  display: flex; flex-direction: column; gap: 12px; min-height: 190px; max-height: 360px; overflow-y: auto; padding: 14px;
+  border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(180deg, var(--field), color-mix(in srgb, var(--blush) 22%, var(--field)));
+  scroll-behavior: smooth;
+}
+.student-chat-messages .empty { margin: auto; border: 0; background: none; }
+.bubble { display: flex; gap: 9px; max-width: 94%; animation: bubble-in .28s ease both; }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.bubble.user { align-self: flex-end; flex-direction: row-reverse; }
+.bubble.assistant { align-self: flex-start; }
+.bubble-avatar { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; background: var(--blush); overflow: hidden; align-self: flex-end; border: 1px solid var(--line); }
+.bubble-avatar img, .bubble-avatar svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bubble.user .bubble-avatar { display: none; }
+.bubble-body { min-width: 0; padding: 10px 14px 9px; border-radius: 18px; line-height: 1.6; overflow-wrap: anywhere; position: relative; }
+.bubble.assistant .bubble-body { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 6px; box-shadow: 0 6px 16px -12px rgba(95, 34, 83, .5); }
+.bubble.user .bubble-body { background: var(--plum); color: #fff; border-bottom-right-radius: 6px; }
+.bubble.assistant.speaking .bubble-body { border-color: var(--plum); box-shadow: 0 0 0 3px color-mix(in srgb, var(--plum) 16%, transparent); }
+.bubble-text { margin: 0; white-space: pre-wrap; }
+.bubble.rtl .bubble-text { font-family: "Noto Naskh Arabic", "Segoe UI", serif; font-size: 1.12em; line-height: 1.9; }
+.bubble-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 7px; }
+.mood { font-size: .72rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--mint); color: var(--sage); }
+.mood-worry { background: #f7e3c9; color: #8a5a14; } .mood-angry { background: #f5d3d0; color: #9a2f37; } .mood-thinking, .mood-listening { background: var(--blush); color: var(--plum); }
+:root[data-theme="dark"] .mood { color: var(--ink); } :root[data-theme="dark"] .mood-worry, :root[data-theme="dark"] .mood-angry { color: #1d1d1d; }
+.chip-btn { border: 1px solid var(--line); background: var(--field); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: .78rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: border-color .2s, background .2s; }
+.chip-btn:hover:not(:disabled) { border-color: var(--plum); }
+.chip-btn:disabled { opacity: .5; cursor: not-allowed; }
+.chip-btn svg { width: 13px; height: 13px; fill: currentColor; }
+.typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
+.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--phase, var(--sage)); animation: typing 1.2s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .18s; } .typing i:nth-child(3) { animation-delay: .36s; }
+@keyframes typing { 0%, 70%, 100% { transform: translateY(0); opacity: .45; } 35% { transform: translateY(-6px); opacity: 1; } }
+
+.tutor-suggest { display: flex; gap: 8px; flex-wrap: wrap; }
+.tutor-context { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; border-radius: 12px; background: var(--mint); font-size: .8rem; }
+.tutor-context button { border: 0; background: transparent; color: inherit; font-size: 1rem; line-height: 1; padding: 2px 6px; }
+.student-chat-form { display: flex; align-items: flex-end; gap: 8px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 20px; background: var(--field); transition: border-color .2s, box-shadow .2s; }
+.student-chat-form:focus-within { border-color: var(--plum); box-shadow: 0 0 0 3px color-mix(in srgb, var(--plum) 15%, transparent); }
+.student-chat-form textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: transparent; padding: 8px 6px; max-height: 120px; }
+.round-btn.mic[aria-pressed="true"] { background: var(--danger); border-color: var(--danger); color: #fff; animation: chip-pulse 1.2s ease-in-out infinite; }
+
+.tutor-history { margin: 0 14px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); }
+.tutor-history summary { cursor: pointer; padding: 11px 14px; font-weight: 600; color: var(--heading); }
+.tutor-history .body { padding: 0 14px 10px; }
+.student-history-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 0; border-top: 1px solid var(--line); }
+.student-history-details strong { display: block; margin-bottom: 3px; }
+.student-history-details p { margin: 0; color: var(--muted); font-size: .84rem; }
+.student-history-item .actions { margin: 0; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 1039px) {
+  .tutor-stage { aspect-ratio: 16 / 10; }
+  .tutor-figure { width: 52%; }
+  .student-chat-messages { max-height: 46vh; }
+}
+@media (max-width: 560px) {
+  .tutor-stage { aspect-ratio: 4 / 3; margin: 10px 10px 0; }
+  .tutor-figure { width: 64%; }
+  .tutor-top, .tutor-setup, .tutor-nameplate { padding-left: 14px; padding-right: 14px; }
+  .bubble { max-width: 100%; }
+  .tutor-actions .btn { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutor-svg, .tutor-svg .eye, .tutor-halo, .tutor-chip::before, .bubble, .typing i, .round-btn.mic,
+  .tutor-photo-wrap img.tutor-photo, .tutor-dock .tutor-figure svg.tutor-svg { animation: none !important; transition: none !important; }
+}

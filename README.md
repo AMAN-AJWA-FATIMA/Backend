@@ -1177,3 +1177,110 @@ Backend/
 ---
 
 **Repository:** https://github.com/AMAN-AJWA-FATIMA/Backend
+
+---
+
+## AI Tutor: Web Phase 1
+
+The repository includes the first web implementation of the AI Tutor using the existing FastAPI application, authentication system, curriculum, storage abstraction, and student profile language preference. It does not introduce a separate Node.js server or replace the existing web application.
+
+### Included capabilities
+
+- Administrator-only avatar CRUD with a name, persona, and the five supported gesture identifiers: `smile`, `worry`, `angry`, `thinking`, and `listening`.
+- Administrator avatar-image upload using the existing object-storage abstraction and signed image retrieval.
+- Administrator-only external/local model configuration records. External provider credentials are referenced by an environment-variable name; API secrets are not stored in PostgreSQL.
+- Student-only listing of active avatars, session creation/end, English/Urdu session selection, chat, and conversation history.
+- Student session/message ownership checks. Students cannot read or chat in another student's session.
+- Browser speech synthesis for tutor responses when a suitable voice is installed. Urdu speech playback depends on the browser/OS having an Urdu voice.
+- Avatar expression changes and CSS mouth movement while browser speech synthesis is active. This is visual speaking animation, **not phoneme-level or audio-driven lip synchronization**.
+- Curriculum page context hand-off from the reader to the tutor through the `curriculum-page-selected` browser event.
+- Existing bookmarks and 30-second reading-progress behavior remain part of the curriculum reader and are not replaced by the tutor.
+
+### AI Tutor database migrations
+
+Apply migrations using the normal project migration workflow:
+
+```bash
+alembic upgrade head
+```
+
+The AI Tutor schema is introduced by:
+- `aadd513d5df2_add_ai_tutor_avatars_and_model_.py` — avatars, model configurations, and sessions.
+- `20261216_01_avatar_messages.py` — persisted student/assistant conversation messages.
+
+### AI Tutor API
+
+Administrator routes require an administrator bearer token and are mounted under `/ai-tutor/admin`:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/ai-tutor/admin/avatars` | Create an avatar |
+| GET | `/ai-tutor/admin/avatars` | List avatars |
+| GET | `/ai-tutor/admin/avatars/{avatar_id}` | Retrieve an avatar |
+| PATCH | `/ai-tutor/admin/avatars/{avatar_id}` | Update avatar details or activation |
+| DELETE | `/ai-tutor/admin/avatars/{avatar_id}` | Delete an avatar when no sessions reference it |
+| POST | `/ai-tutor/admin/avatars/{avatar_id}/asset` | Upload an avatar image |
+| GET | `/ai-tutor/admin/avatars/{avatar_id}/asset` | Get a signed avatar-image URL |
+| POST | `/ai-tutor/admin/models` | Create a model configuration |
+| GET | `/ai-tutor/admin/models` | List model configurations |
+| GET | `/ai-tutor/admin/models/{model_id}` | Retrieve a model configuration |
+| PATCH | `/ai-tutor/admin/models/{model_id}` | Update a model configuration |
+| DELETE | `/ai-tutor/admin/models/{model_id}` | Delete a model configuration |
+
+Student routes require a student bearer token:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/ai-tutor/avatars` | List active tutor avatars |
+| POST | `/ai-tutor/sessions` | Start a tutor session |
+| POST | `/ai-tutor/sessions/{session_id}/chat` | Send a message |
+| GET | `/ai-tutor/sessions/{session_id}/messages` | Read own session messages |
+| GET | `/ai-tutor/sessions` | List own session history |
+| POST | `/ai-tutor/sessions/{session_id}/end` | End own session |
+
+### External model configuration
+
+Configure a provider key on the server, then reference only its environment-variable name from the admin panel:
+
+```env
+OPENAI_API_KEY=
+OPENROUTER_API_KEY=
+```
+
+The schema currently permits only `OPENAI_API_KEY` and `OPENROUTER_API_KEY` as external API-key references. Never put actual API keys in `.env.example`, Postman exports, source control, or screenshots.
+
+### Local model limitation
+
+The current admin UI and API support **local model configuration metadata and a download-status field only**. They do not download model weights, verify a model artifact, launch a local inference server, or route student chat to a local model. No arbitrary URL-to-filesystem download endpoint is exposed. A secure local-model lifecycle (allowlisted model sources, integrity checks, disk quotas, progress reporting, and inference integration) remains future work.
+
+### Browser voice and gesture limitations
+
+Voice playback uses the browser's Web Speech API. Voice availability and pronunciation vary by browser and operating system. The animated mouth is a CSS speaking indicator driven by speech-synthesis events; it is not synchronized to phonemes or measured audio amplitude. The avatar's expression changes are UI-state driven; this implementation does not include a trained emotion-recognition model.
+
+### Phase 2: Flutter
+
+A Flutter client is **not included in this repository snapshot**. The current deliverable is the web-first phase. Flutter Web/Desktop/Mobile implementation and cross-platform verification must be completed as a separate Phase 2 before describing the project as cross-platform complete.
+
+### AI Tutor verification
+
+Run the project checks in the supported Python 3.12 environment:
+
+```bash
+ruff check .
+ruff format --check .
+pytest -q
+```
+
+AI Tutor-specific tests:
+
+```bash
+pytest -q tests/test_ai_tutor.py
+```
+
+The tests cover administrator role restrictions, avatar CRUD and image validation, model configuration validation, student-only tutor access, session ownership, chat persistence, and conversation-history isolation. Run the full suite against the configured PostgreSQL test database before submission.
+
+### AI Tutor Postman collection
+
+Import `postman/AI-Tutor-Admin-and-Student.postman_collection.json`. Set `baseUrl`, `adminToken`, and `studentToken` in the collection variables. Create an avatar and model configuration with the administrator token, then start a student session and use the returned IDs in the session requests.
+
+---

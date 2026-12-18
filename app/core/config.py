@@ -31,6 +31,18 @@ class Settings(BaseSettings):
     r2_bucket_name: str = ""
     r2_endpoint_url: str = ""
 
+    # Local AI models (downloaded GGUF files and in-process inference)
+    local_models_directory: str = "models"
+    local_model_allowed_hosts: str = "huggingface.co,hf.co"
+    local_model_max_bytes: int = 8 * 1024 * 1024 * 1024
+    local_model_context_size: int = 4096
+    local_model_threads: int | None = None
+
+    # Server-side speech synthesis (eSpeak NG) used for tutor lip-sync
+    tts_enabled: bool = True
+    tts_rate_wpm: int = 150
+    tts_max_chars: int = 1500
+
     # Backblaze B2 (S3-compatible)
     b2_endpoint_url: str = ""
     b2_region: str = "us-west-004"

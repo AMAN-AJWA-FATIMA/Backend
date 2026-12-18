@@ -1,0 +1,28 @@
+/* Page shell: sidebar navigation, sections and the admin sub-navigation. */
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; }
+.sidebar {
+  position: sticky; top: 20px; align-self: start; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 22px; padding: 12px; box-shadow: var(--card-shadow);
+}
+.nav-btn {
+  display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px 14px; margin: 3px 0;
+  border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted);
+  text-align: left; font-weight: 500; transition: background-color .15s, color .15s;
+}
+.nav-btn:hover { background: var(--mint); color: var(--sage); }
+.nav-btn.active { background: var(--mint); color: var(--sage); font-weight: 600; }
+.nav-icon { width: 22px; text-align: center; }
+.main-area { min-width: 0; }
+.section { display: none; }
+.section.active { display: block; }
+.section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin: 0 0 18px; }
+.section-head h2 { font-weight: 500; font-size: 1.7rem; margin: 0 0 5px; letter-spacing: -.01em; }
+.section-head p { margin: 0; color: var(--muted); line-height: 1.5; }
+
+.admin-subnav { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; padding:8px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.admin-tab { border:1px solid transparent; border-radius:11px; padding:10px 15px; background:transparent; color:var(--muted); font-weight:600; }
+.admin-tab:hover { background:var(--mint); color:var(--sage); }
+.admin-tab.active { background:var(--plum); color:#fff; }
+.admin-panel { display:none; }
+.admin-panel.active { display:grid; gap:18px; }
+.admin-panel .card { margin:0; }

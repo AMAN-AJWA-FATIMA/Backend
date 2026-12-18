@@ -16,229 +16,15 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
-<style>
-:root {
-  color-scheme: light;
-  --bg: #eef3ee; --surface: #fbfdfb; --ink: #1f2a24; --muted: #66756c; --line: #d9e3db; --line-hover: #b9c9be;
-  --plum: #7a2e6b; --plum-hover: #5f2253; --sage: #2f6f5e; --blush: #f3d9e6; --mint: #cfe8dc;
-  --code-bg: #2a1a27; --code-ink: #f4e6ef; --heading: #5f2253; --accent-ink: #7a2e6b;
-  --field: #ffffff; --danger: #b33a45; --warn: #9a6720;
-  --card-shadow: 0 1px 0 #fff inset, 0 18px 40px -26px rgba(95, 34, 83, .35);
-  font-family: "DM Sans", system-ui, sans-serif;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #141a16; --surface: #1d2520; --ink: #e7efe9; --muted: #9aaba1; --line: #2f3b34; --line-hover: #44564b;
-  --plum: #a8478f; --plum-hover: #bd58a5; --sage: #7fc4ad; --blush: #3a2236; --mint: #1f3a31;
-  --code-bg: #0e0b0e; --heading: #eab4dc; --accent-ink: #eab4dc;
-  --field: #151c18; --danger: #e28b92; --warn: #d8b272;
-  --card-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px -26px rgba(0, 0, 0, .8);
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0; color: var(--ink); min-height: 100vh;
-  background:
-    radial-gradient(520px 380px at 8% 6%, var(--blush), transparent 70%),
-    radial-gradient(560px 420px at 94% 12%, var(--mint), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
-}
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
-a { color: var(--sage); }
-h1, h2, h3, h4 { font-family: "Fraunces", Georgia, serif; }
-
-.shell { max-width: 1240px; margin: 0 auto; padding: 40px 24px 60px; }
-.hidden { display: none !important; }
-
-.theme-toggle {
-  position: fixed; top: 16px; right: 16px; z-index: 5;
-  padding: 9px 16px; border-radius: 999px; font-size: .9rem; font-weight: 500;
-  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
-  transition: background-color .15s, border-color .15s;
-}
-.theme-toggle:hover { background: var(--mint); }
-
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 26px; padding-right: 130px; }
-.brand { display: flex; align-items: center; gap: 12px; }
-.logo {
-  width: 46px; height: 46px; display: grid; place-items: center; border-radius: 15px;
-  background: var(--plum); color: #fff; font: 600 1.4rem "Fraunces", Georgia, serif;
-}
-.brand-title { font: 600 1.45rem "Fraunces", Georgia, serif; letter-spacing: -.02em; color: var(--heading); }
-.brand-sub { font-size: .8rem; color: var(--muted); margin-top: 2px; }
-.top-actions { display: flex; gap: 8px; align-items: center; }
-
-.btn {
-  padding: 11px 16px; border-radius: 12px; font-weight: 600;
-  background: transparent; color: var(--sage); border: 1.5px solid var(--sage);
-  transition: border-color .15s, box-shadow .15s, background-color .15s, transform .1s;
-}
-.btn:hover { background: var(--mint); }
-.btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--plum); border-color: var(--plum); color: #fff; }
-.btn.primary:hover { background: var(--plum-hover); border-color: var(--plum-hover); }
-.btn.danger { color: var(--danger); border-color: var(--danger); }
-.btn.danger:hover { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
-.btn.small { padding: 7px 12px; font-size: .85rem; }
-.btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn:focus-visible, .nav-btn:focus-visible, .crumb:focus-visible, .theme-toggle:focus-visible,
-input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: none; border-color: var(--plum); box-shadow: 0 0 0 4px rgba(122, 46, 107, .18);
-}
-
-.hero {
-  background: linear-gradient(115deg, var(--blush), var(--surface) 70%);
-  border: 1px solid var(--line); border-radius: 22px; padding: 28px 30px; margin-bottom: 22px;
-  display: flex; justify-content: space-between; align-items: center; gap: 20px;
-  box-shadow: var(--card-shadow);
-}
-.hero h1 { font-weight: 600; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.02em; margin: 0 0 8px; color: var(--heading); }
-.hero p { color: var(--muted); margin: 0; max-width: 56ch; line-height: 1.55; }
-.hero-tag {
-  background: var(--surface); border: 1px solid var(--line); padding: 10px 16px; border-radius: 999px;
-  white-space: nowrap; color: var(--sage); font-weight: 600;
-}
-.status {
-  min-height: 24px; margin: 0 0 18px; padding: 11px 16px; border-radius: 999px;
-  background: var(--surface); border: 1px solid var(--line); color: var(--sage); font-weight: 500;
-}
-.status.error { color: var(--danger); border-color: var(--danger); }
-.status:empty { display: none; }
-
-.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; }
-.sidebar {
-  position: sticky; top: 20px; align-self: start; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 22px; padding: 12px; box-shadow: var(--card-shadow);
-}
-.nav-btn {
-  display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px 14px; margin: 3px 0;
-  border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted);
-  text-align: left; font-weight: 500; transition: background-color .15s, color .15s;
-}
-.nav-btn:hover { background: var(--mint); color: var(--sage); }
-.nav-btn.active { background: var(--mint); color: var(--sage); font-weight: 600; }
-.nav-icon { width: 22px; text-align: center; }
-.main-area { min-width: 0; }
-.section { display: none; }
-.section.active { display: block; }
-.section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin: 0 0 18px; }
-.section-head h2 { font-weight: 500; font-size: 1.7rem; margin: 0 0 5px; letter-spacing: -.01em; }
-.section-head p { margin: 0; color: var(--muted); line-height: 1.5; }
-
-.admin-subnav { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; padding:8px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
-.admin-tab { border:1px solid transparent; border-radius:11px; padding:10px 15px; background:transparent; color:var(--muted); font-weight:600; }
-.admin-tab:hover { background:var(--mint); color:var(--sage); }
-.admin-tab.active { background:var(--plum); color:#fff; }
-.admin-panel { display:none; }
-.admin-panel.active { display:grid; gap:18px; }
-.admin-panel .card { margin:0; }
-
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px;
-  box-shadow: var(--card-shadow); min-width: 0;
-}
-.card h3 { font-weight: 500; font-size: 1.25rem; margin: 0 0 6px; }
-.card p { color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
-.card.full { grid-column: 1 / -1; }
-.cards .card:nth-child(odd) { border-top: 4px solid var(--plum); }
-.cards .card:nth-child(even) { border-top: 4px solid var(--sage); }
-.cards .card.full { border-top: 1px solid var(--line); }
-
-.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.field { min-width: 0; }
-.field label { display: block; font-size: .92rem; font-weight: 500; margin: 0 0 6px; }
-input, select, textarea {
-  width: 100%; border: 1px solid var(--line); background: var(--field); color: var(--ink);
-  padding: 12px 14px; border-radius: 12px; outline: none;
-  transition: border-color .15s, box-shadow .15s;
-}
-input:hover, select:hover, textarea:hover { border-color: var(--line-hover); }
-select:disabled { opacity: .7; cursor: not-allowed; }
-textarea { min-height: 110px; resize: vertical; }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-.stack { display: grid; gap: 14px; }
-.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.mono { font-family: ui-monospace, monospace; letter-spacing: .04em; }
-.note { color: var(--muted); font-size: .88rem; line-height: 1.5; }
-.rule, .divider { border-top: 1px solid var(--line); margin: 16px 0; }
-
-.list { display: grid; gap: 10px; }
-.item {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; background: var(--field);
-}
-.item-main { min-width: 0; }
-.item-title { font-weight: 600; overflow-wrap: anywhere; }
-.item-meta { font-size: .85rem; color: var(--muted); margin-top: 3px; }
-.pill {
-  display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 11px;
-  font-size: .76rem; font-weight: 600; background: var(--mint); color: var(--sage);
-}
-.pill.purple { background: var(--blush); color: var(--accent-ink); }
-.pill.warning { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--warn); }
-.empty { padding: 22px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); text-align: center; }
-.json-output {
-  background: var(--code-bg); color: var(--code-ink); border-radius: 14px; padding: 16px;
-  overflow: auto; max-height: 340px; font: .88rem/1.55 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
-}
-.code-display {
-  font: 600 1.7rem "Fraunces", Georgia, serif; letter-spacing: .22em; padding: 14px 18px;
-  border: 1.5px dashed var(--plum); border-radius: 14px; background: var(--blush);
-  display: inline-block; color: var(--accent-ink);
-}
-
-.curriculum-path { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 14px; }
-.crumb {
-  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
-  border-radius: 999px; padding: 7px 14px; font-size: .85rem;
-}
-.crumb.active { color: var(--plum); border-color: var(--plum); font-weight: 600; background: var(--blush); }
-:root[data-theme="dark"] .crumb.active { color: var(--accent-ink); }
-.book-row, .curr-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--surface); margin: 8px 0; }
-.curr-item h4 { margin: 0 0 6px; font-weight: 500; font-size: 1.1rem; }
-.curr-item p { color: var(--muted); margin: 0 0 8px; line-height: 1.45; }
-.curr-item img { width: 100%; max-width: 400px; border-radius: 12px; display: block; margin: 8px 0; }
-.pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--muted); }
-.curriculum-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-
-.auth-wrap { max-width: 860px; margin: 28px auto; }
-.auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.auth-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px;
-  box-shadow: var(--card-shadow);
-}
-.auth-grid .auth-card:first-child { border-top: 4px solid var(--plum); }
-.auth-grid .auth-card:nth-child(2) { border-top: 4px solid var(--sage); }
-.auth-card h2 { font-weight: 500; font-size: 1.4rem; margin: 0 0 14px; }
-
-footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .85rem; }
-
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidebar { position: static; display: flex; overflow: auto; gap: 4px; }
-  .nav-btn { width: auto; white-space: nowrap; }
-  .cards { grid-template-columns: 1fr; }
-  .hero { align-items: flex-start; flex-direction: column; }
-  .hero-tag { white-space: normal; }
-}
-@media (max-width: 600px) {
-  .shell { padding: 64px 12px 36px; }
-  .topbar { padding-right: 0; align-items: flex-start; }
-  .brand-sub { display: none; }
-  .auth-grid, .field-grid { grid-template-columns: 1fr; }
-  .hero { padding: 22px; }
-  .section-head { align-items: flex-start; flex-direction: column; }
-  .sidebar { padding: 6px; }
-  .nav-btn { padding: 10px; }
-  .item { align-items: flex-start; flex-direction: column; }
-}
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-</style>
-<link rel="stylesheet" href="/web/ai_tutor.css">
-<link rel="stylesheet" href="/web/student_ai_tutor.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/css/base.css">
+<link rel="stylesheet" href="/web/css/header.css">
+<link rel="stylesheet" href="/web/css/layout.css">
+<link rel="stylesheet" href="/web/css/components.css">
+<link rel="stylesheet" href="/web/css/auth.css">
+<link rel="stylesheet" href="/web/css/responsive.css">
+<link rel="stylesheet" href="/web/css/tutor-admin.css">
+<link rel="stylesheet" href="/web/css/tutor-student.css">
 </head>
 <body>
 <button id="themeBtn" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
@@ -340,108 +126,92 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
     </div>
   </div>
 
-  <article class="card full student-tutor-panel hidden" id="studentTutorPanel">
-    <div class="student-tutor-heading">
-      <div>
-        <h3>AI Learning Companion</h3>
-        <p>Choose an available tutor and start a learning session.</p>
-      </div>
-      <span class="pill">English / Urdu</span>
-    </div>
-
-    <div class="student-tutor-controls">
-      <div class="field">
-        <label for="studentTutorAvatar">Choose your tutor</label>
-        <select id="studentTutorAvatar">
-          <option value="">Loading tutors…</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="studentTutorLanguage">Session language</label>
-        <select id="studentTutorLanguage">
-          <option value="English">English</option>
-          <option value="Urdu">Urdu</option>
-        </select>
-      </div>
-    </div>
-
-    <div id="studentTutorPreview" class="student-tutor-preview">
-      Select a tutor to view their profile.
-    </div>
-
-    <div class="actions">
-      <button class="btn primary" type="button" id="startTutorSession">
-        Start learning session
-      </button>
-      <button class="btn" type="button" id="endTutorSession" disabled>
-        End session
-      </button>
-      <button class="btn" type="button" id="refreshStudentTutors">
-        Refresh tutors
-      </button>
-    </div>
-
-    <p class="note" id="studentTutorStatus">
-      No active learning session.
-    </p>
-    <div class="student-history">
-  <div class="student-chat-heading">
-    <h4>Conversation History</h4>
-    <button class="btn small" type="button" id="refreshTutorHistory">
-      Refresh history
-    </button>
-  </div>
-  <div id="studentTutorHistory">
-    <p class="empty">Loading previous conversations...</p>
-  </div>
-</div>
-    <div class="student-chat hidden" id="studentChat">
-      <div class="student-chat-heading">
-        <h4>Chat with your AI tutor</h4>
-        <span class="pill" id="studentChatLanguage">English</span>
-        <button class="btn small hidden" type="button" id="returnActiveTutorSession">
-  Return to active session
-</button>
-      </div>
-
-      <div
-        class="student-chat-messages"
-        id="studentChatMessages"
-        aria-live="polite"
-      >
-        <p class="empty">Start a learning session to begin chatting.</p>
-      </div>
-
-      <form class="student-chat-form" id="studentChatForm">
-        <textarea
-          id="studentChatInput"
-          maxlength="4000"
-          rows="2"
-          placeholder="Ask your tutor a question..."
-          required
-        ></textarea>
-        <button class="btn primary" id="studentChatSend" type="submit">
-          Send
-        </button>
-      </form>
-
-      <p class="note" id="studentChatStatus">
-        Your conversation is available during this session.
-      </p>
-    </div>
-
-  </article>
-
+  <div class="studio">
+    <div class="studio-reader">
   <div class="card full">
-    <div class="curriculum-path" id="curriculumPath"></div>
-    <div class="toolbar">
-      <button class="btn" id="curriculumHome">Grades</button>
-      <span id="curriculumPager" class="note"></span>
+        <div class="curriculum-path" id="curriculumPath"></div>
+        <div class="toolbar">
+          <button class="btn" id="curriculumHome">Grades</button>
+          <span id="curriculumPager" class="note"></span>
+        </div>
+        <div id="curriculumContent" class="list" style="margin-top:12px">
+          <div class="empty">Load grades to begin exploring.</div>
+        </div>
+      </div>
     </div>
-    <div id="curriculumContent" class="list" style="margin-top:12px">
-      <div class="empty">Load grades to begin exploring.</div>
-    </div>
+
+    <aside class="studio-tutor" aria-label="AI tutor">
+      <article class="tutor-dock hidden" id="studentTutorPanel" data-phase="idle">
+        <div class="tutor-top">
+          <h3>Your AI tutor</h3>
+          <span class="tutor-chip" id="tutorStateChip" role="status" aria-live="polite">Pick a tutor to begin</span>
+        </div>
+
+        <div class="tutor-scroll">
+          <!-- Stage and name plate are drawn by js/tutor/student/stage.js -->
+          <div id="studentTutorPreview"></div>
+
+          <div class="tutor-voice" id="tutorVoice">
+            <button type="button" class="round-btn primary" id="tutorPlayPause" aria-label="Listen to the last reply" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"/></svg></button>
+            <button type="button" class="round-btn" id="tutorStop" aria-label="Stop speaking" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+            <label class="switch"><input type="checkbox" id="tutorAutoSpeak" checked><span>Read replies aloud</span></label>
+          </div>
+          <p class="tutor-approx hidden" id="tutorApprox" role="note"></p>
+
+          <div class="tutor-setup" id="tutorSetup">
+            <div>
+              <span class="cap" id="tutorPickerLabel">Choose your tutor</span>
+              <div class="tutor-picker" id="tutorPicker" role="radiogroup" aria-labelledby="tutorPickerLabel"></div>
+            </div>
+            <div>
+              <span class="cap" id="tutorLangLabel">Language</span>
+              <div class="seg" id="tutorLangSeg" role="group" aria-labelledby="tutorLangLabel">
+                <button type="button" data-lang="English" aria-pressed="true">English</button>
+                <button type="button" data-lang="Urdu" class="ur" lang="ur" aria-pressed="false">اردو</button>
+              </div>
+            </div>
+            <div class="switch-bar hidden" id="tutorSwitchBar" role="alert">
+              <span id="tutorSwitchText"></span>
+              <span class="tutor-actions"><button type="button" class="btn small primary" id="tutorSwitchConfirm">Switch</button><button type="button" class="btn small" id="tutorSwitchCancel">Keep current</button></span>
+            </div>
+            <div class="tutor-actions">
+              <button type="button" class="btn primary" id="startTutorSession" disabled>Start learning</button>
+              <button type="button" class="btn danger hidden" id="endTutorSession">End session</button>
+              <button type="button" class="btn small" id="refreshStudentTutors">Refresh tutors</button>
+            </div>
+          </div>
+          <p class="tutor-note" id="studentTutorStatus"></p>
+
+          <div class="student-chat hidden" id="studentChat">
+            <div class="student-chat-heading">
+              <h4>Conversation</h4>
+              <span class="note" id="studentChatLanguage"></span>
+              <button type="button" class="chip-btn hidden" id="returnActiveTutorSession">Back to live session</button>
+            </div>
+            <div class="student-chat-messages" id="studentChatMessages" aria-live="polite" aria-relevant="additions"></div>
+            <div class="tutor-suggest" id="tutorSuggestions"></div>
+            <div class="tutor-context hidden" id="tutorContext">
+              <span id="tutorContextLabel"></span>
+              <button type="button" id="tutorContextClear" aria-label="Stop sharing this page with the tutor">&times;</button>
+            </div>
+            <form class="student-chat-form" id="studentChatForm">
+              <textarea id="studentChatInput" rows="1" maxlength="4000" placeholder="Ask your tutor anything..." aria-label="Your question"></textarea>
+              <button type="button" class="round-btn mic hidden" id="tutorMic" aria-pressed="false" aria-label="Speak your question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm6-4a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.09A6 6 0 0 0 18 11z"/></svg></button>
+              <button type="submit" class="round-btn primary" id="studentChatSend" aria-label="Send question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6a.8.8 0 0 0-1.1.9L4 10.5 13 12l-9 1.5-1.7 6a.8.8 0 0 0 1.1.9z"/></svg></button>
+            </form>
+            <p class="tutor-note" id="studentChatStatus"></p>
+          </div>
+
+          <details class="tutor-history">
+            <summary>Past sessions</summary>
+            <div class="body">
+              <div class="actions"><button type="button" class="btn small" id="refreshTutorHistory">Refresh</button></div>
+              <div id="studentTutorHistory"></div>
+            </div>
+          </details>
+        </div>
+      </article>
+    </aside>
   </div>
 </section>
       <section class="section" id="section-tasks">
@@ -540,6 +310,10 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
             <button class="ai-tutor-subtab" type="button"
                     data-ai-tutor-view="models" aria-selected="false">
               AI Models
+            </button>
+            <button class="ai-tutor-subtab" type="button"
+                    data-ai-tutor-view="lab" aria-selected="false">
+              Gesture &amp; Lip-sync Lab
             </button>
           </nav>
 
@@ -646,7 +420,10 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
                   <div class="field"><label for="aiModelKeyEnv">API key environment variable</label><input id="aiModelKeyEnv" maxlength="100" placeholder="MODEL_API_KEY"></div>
                 </div>
                 <div id="aiModelLocalFields" class="stack hidden">
-                  <div class="field"><label for="aiModelPath">Local model path</label><input id="aiModelPath" maxlength="1024" placeholder="/models/model-name"></div>
+                  <div class="field"><label for="aiModelPath">Local model file</label><input id="aiModelPath" maxlength="1024" placeholder="tiny-tutor.gguf"></div>
+                  <div class="field"><label for="aiModelDownloadUrl">Download URL (https)</label><input id="aiModelDownloadUrl" type="url" maxlength="2048" placeholder="https://huggingface.co/org/model/resolve/main/model.gguf"></div>
+                  <div class="field"><label for="aiModelSha256">Expected SHA-256 (optional)</label><input id="aiModelSha256" maxlength="64" placeholder="64 hexadecimal characters" autocomplete="off"></div>
+                  <p class="note">Local models are single GGUF files, saved inside the server's models directory. Use a relative file name. Only hosts listed in <code>LOCAL_MODEL_ALLOWED_HOSTS</code> can be downloaded from. After the status shows <strong>ready</strong>, activate the model and use <em>Test reply</em>.</p>
                 </div>
                 <div class="field-grid">
                   <div class="field"><label for="aiModelStatus">Download status metadata</label>
@@ -678,6 +455,78 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
             </article>
             </div>
           </section>
+
+          <section class="ai-tutor-section" id="ai-tutor-section-lab">
+            <div class="ai-tutor-grid">
+              <article class="ai-tutor-card">
+                <h3>Gesture lab</h3>
+                <p>Trigger each gesture exactly as a student's tutor would show it. The payload below is what the student app receives.</p>
+                <div class="field"><label for="labAvatar">Avatar</label><select id="labAvatar"><option value="">Load avatars first</option></select></div>
+                <div class="lab-stage" id="labStage" aria-live="polite"></div>
+                <div class="lab-gestures" id="labGestures" role="group" aria-label="Trigger a gesture">
+                  <button class="btn" type="button" data-gesture="smile">Smile</button>
+                  <button class="btn" type="button" data-gesture="worry">Worry</button>
+                  <button class="btn" type="button" data-gesture="angry">Angry</button>
+                  <button class="btn" type="button" data-gesture="thinking">Thinking</button>
+                  <button class="btn" type="button" data-gesture="listening">Listening</button>
+                </div>
+                <pre class="json-output" id="labPayload">Gesture payloads appear here.</pre>
+              </article>
+
+              <article class="ai-tutor-card">
+                <h3>Lip-sync sample</h3>
+                <p>Speak sample text with real audio. The mouth follows the phoneme timeline sent by the server.</p>
+                <div class="field-grid">
+                  <div class="field"><label for="labLanguage">Language</label><select id="labLanguage"><option>English</option><option>Urdu</option></select></div>
+                  <div class="field"><label for="labExpression">Expression while speaking</label><select id="labExpression">
+                    <option value="smile">Smile</option>
+                    <option value="worry">Worry</option>
+                    <option value="angry">Angry</option>
+                    <option value="thinking">Thinking</option>
+                    <option value="listening">Listening</option>
+                  </select></div>
+                </div>
+                <div class="field"><label for="labText">Sample text</label><textarea id="labText" rows="4" maxlength="1500"></textarea></div>
+                <div class="actions">
+                  <button class="btn primary" id="labSpeak" type="button">Speak with lip-sync</button>
+                  <button class="btn" id="labPause" type="button" disabled>Pause</button>
+                  <button class="btn" id="labStop" type="button" disabled>Stop</button>
+                </div>
+                <p class="note" id="labSpeechInfo" role="status"></p>
+                <div class="lab-timeline" id="labTimeline" aria-hidden="true"><div class="lab-playhead" id="labPlayhead"></div></div>
+                <p class="note">Current mouth shape: <strong id="labViseme">REST</strong> &middot; player state: <strong id="labState">idle</strong></p>
+              </article>
+
+              <article class="ai-tutor-card full">
+                <h3>Gesture images</h3>
+                <p>Optional. Without them the built-in face (or the avatar's main image) is used. A gesture image is shown whenever the tutor feels that emotion. JPEG, PNG or WebP, up to 10 MB.</p>
+                <div class="lab-gesture-images" id="labGestureImages"></div>
+                <input id="labGestureFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+              </article>
+
+              <article class="ai-tutor-card full">
+                <h3>Mouth position on uploaded images</h3>
+                <p>For avatars with an uploaded image, place the animated mouth. Values are fractions of the image size. Illustrated images work best; leave unset to skip mouth animation.</p>
+                <div class="lab-anchor">
+                  <div class="lab-anchor-controls">
+                    <div class="field"><label for="labAnchorX">Horizontal position <output id="labAnchorXOut">0.50</output></label><input id="labAnchorX" type="range" min="0" max="1" step="0.01" value="0.5"></div>
+                    <div class="field"><label for="labAnchorY">Vertical position <output id="labAnchorYOut">0.70</output></label><input id="labAnchorY" type="range" min="0" max="1" step="0.01" value="0.7"></div>
+                    <div class="field"><label for="labAnchorW">Mouth width <output id="labAnchorWOut">0.20</output></label><input id="labAnchorW" type="range" min="0.02" max="0.6" step="0.01" value="0.2"></div>
+                    <div class="actions">
+                      <button class="btn primary" id="labAnchorSave" type="button">Save mouth position</button>
+                      <button class="btn" id="labAnchorClear" type="button">Remove mouth</button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="ai-tutor-card full">
+                <h3>Mouth shape sheet</h3>
+                <p>The 14 mouth shapes (visemes) every spoken sound is mapped to, drawn with the current gesture's lips.</p>
+                <div class="lab-visemes" id="labVisemes"></div>
+              </article>
+            </div>
+          </section>
         </div>
 
         <div class="admin-panel" id="admin-panel-accounts">
@@ -696,1045 +545,40 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
   </div>
 </div>
 </div>
-<script>
-const $=id=>document.getElementById(id);
-let accessToken=null,refreshToken=null,currentUser=null,parentChildren=[],selectedCurriculumStudentId=null,currPage=1,
-    currState={level:"grades",grade:null,subject:null,book:null,chapter:null},
-    readingProgress=null,readingBookmarks=[],readingTimerStartedAt=null,readingTimerInterval=null,readingTimerElapsed=0,
-    readingTimerPage=null,readingTimerBookId=null,readingTimerBaseSeconds=0,readingTimerAutosaveInterval=null,readingTimerSavePromise=null,
-    studentProfileExists=false,managedBooks=[],adminRecordCache={};
-
-function setStatus(msg,error=false){$("status").textContent=msg||"";$("status").classList.toggle("error",!!error)}
-function showJSON(el,data){if(el)el.textContent=JSON.stringify(data,null,2)}
-function method(method,body){return{method,body:body===undefined?undefined:JSON.stringify(body)}}
-function roleIs(r){return currentUser?.role===r}
-function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function emptyState(text){return `<div class="empty">${safe(text)}</div>`}
-
-// Only allow https links (or http on localhost for local dev storage).
-function isSafeUrl(u){
-  try{
-    const x=new URL(u,location.href);
-    if(x.protocol==="https:")return true;
-    return x.protocol==="http:"&&["localhost","127.0.0.1","[::1]"].includes(x.hostname);
-  }catch{return false}
-}
-function openSignedUrl(tab,url){
-  if(!isSafeUrl(url)){tab.close();setStatus("The server returned an unsafe file link.",true);return false}
-  tab.location=url;return true;
-}
-
-/* ---------- reading timer ---------- */
-async function saveActiveReadingProgress(bookId,pageNo){
-  if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
-  const previousSave=readingTimerSavePromise;
-  const saveRequest=(async()=>{
-    if(previousSave)await previousSave.catch(()=>{});
-    if(!readingTimerStartedAt||readingTimerBookId!==bookId)return null;
-    const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
-    return api(`/reading-progress/${bookId}`,method("PUT",{page_no:pageNo,time_spent_seconds:readingTimerBaseSeconds+elapsed}));
-  })();
-  readingTimerSavePromise=saveRequest;
-  try{
-    const result=await saveRequest;
-    if(result&&currState.book?.id===bookId)readingProgress=result;
-    return result;
-  }finally{
-    if(readingTimerSavePromise===saveRequest)readingTimerSavePromise=null;
-  }
-}
-function resetTimerState(){
-  if(readingTimerInterval)clearInterval(readingTimerInterval);
-  if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
-  readingTimerStartedAt=null;readingTimerPage=null;readingTimerBookId=null;
-  readingTimerBaseSeconds=0;readingTimerElapsed=0;readingTimerInterval=null;readingTimerAutosaveInterval=null;
-}
-// Saves and stops a running timer. Returns false if the save failed (caller should abort).
-async function stopActiveTimer(failSuffix=""){
-  if(!readingTimerStartedAt)return true;
-  try{await saveActiveReadingProgress(readingTimerBookId,readingTimerPage)}
-  catch(err){setStatus(`Could not save reading progress: ${err.message}${failSuffix}`,true);return false}
-  resetTimerState();
-  setStatus("Reading progress saved.");
-  return true;
-}
-
-/* ---------- API ---------- */
-let refreshing=null;
-function refreshSession(){
-  if(!refreshing){
-    refreshing=(async()=>{
-      const res=await fetch("/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refreshToken})});
-      const d=await res.json().catch(()=>({}));
-      if(!res.ok)throw new Error(d.detail||"Session expired.");
-      accessToken=d.access_token;refreshToken=d.refresh_token;
-    })().finally(()=>{refreshing=null});
-  }
-  return refreshing;
-}
-async function api(path,opt={},auth=true,retry=true){
-  const h={...(opt.body instanceof FormData?{}:{"Content-Type":"application/json"}),...(opt.headers||{})};
-  if(auth&&accessToken)h.Authorization="Bearer "+accessToken;
-  let res;
-  try{res=await fetch(path,{...opt,headers:h})}
-  catch(e){const err=new Error("Network error. Check your connection and try again.");err.status=0;throw err}
-  if(res.status===204)return null;
-  if(res.status===401&&auth&&retry&&refreshToken){
-    try{await refreshSession()}
-    catch{
-      clearSession();
-      setStatus("Session expired. Please sign in again.",true);
-      const err=new Error("Session expired. Please sign in again.");err.status=401;throw err;
-    }
-    return api(path,opt,auth,false);
-  }
-  let d={};
-  try{d=await res.json()}catch{}
-  if(!res.ok){
-    let detail=d.detail;
-    if(Array.isArray(detail))detail=detail.map(x=>x.msg||JSON.stringify(x)).join("; ");
-    const err=new Error(detail||`HTTP ${res.status}`);err.status=res.status;throw err;
-  }
-  return d;
-}
-async function getAllCurriculumItems(url){
-  const first=await api(`${url}?page=1&page_size=100`);
-  const items=[...(first.items||[])];
-  for(let page=2;page<=(first.pages||1);page++){
-    const result=await api(`${url}?page=${page}&page_size=100`);
-    items.push(...(result.items||[]));
-  }
-  return items;
-}
-
-/* ---------- navigation ---------- */
-function displayAccount(u){$("accountDetails").innerHTML=`<div class="list"><div class="item"><div class="item-main"><div class="item-title">${safe(u.full_name)}</div><div class="item-meta">${safe(u.email)}</div></div><span class="pill">Account #${safe(u.id)}</span></div><div class="note">Account ID: ${safe(u.id)} • Created: ${safe(u.created_at||"—")}</div></div>`}
-// Returns true if the section was actually switched.
-async function activate(section){
-  if(section!=="curriculum"&&!(await stopActiveTimer()))return false;
-  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section===section));
-  document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+section));
-  return true;
-}
-document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",async()=>{
-  const section=b.dataset.section;
-  if(!(await activate(section)))return;
-  if(section==="curriculum"){
-  loadCurriculum().catch(()=>{});
-  if (roleIs("student")) {
-  loadStudentTutors().catch(error =>
-    setStatus("Could not load AI tutors: " + error.message, true)
-  );
-}
-}
-  if(section==="admin")loadAdminRecords("grades").catch(e=>setStatus(e.message,true));
-}));
-
-/* ---------- theme ---------- */
-function applyTheme(t){document.documentElement.setAttribute("data-theme",t);$("themeBtn").textContent=t==="dark"?"Light mode":"Dark mode";$("themeBtn").setAttribute("aria-pressed",String(t==="dark"))}
-applyTheme(document.documentElement.getAttribute("data-theme")||"light");
-$("themeBtn").onclick=()=>{const t=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";applyTheme(t);try{localStorage.setItem("theme",t)}catch(e){}};
-
-/* ---------- recent books (per user) ---------- */
-function recentKey(){return currentUser?`recentBooks:${currentUser.id}`:null}
-function getRecentBooks(){
-  const k=recentKey();if(!k)return[];
-  try{return JSON.parse(localStorage.getItem(k)||"[]")}catch{return[]}
-}
-function trackRecentBook(book){
-  const k=recentKey();
-  if(k){
-    const recent=getRecentBooks().filter(x=>x.id!==book.id);
-    recent.unshift({id:book.id,title:book.title||"Untitled book",visited_at:new Date().toISOString()});
-    try{localStorage.setItem(k,JSON.stringify(recent.slice(0,6)))}catch{}
-  }
-  renderRecentBooks();
-}
-function renderRecentBooks(){
-  const el=$("recentBooks");if(!el)return;
-  const books=getRecentBooks();
-  el.innerHTML=books.length?books.map(b=>`<div class="item"><div class="item-main"><div class="item-title">${safe(b.title)}</div><div class="item-meta">Recently opened</div></div></div>`).join(""):emptyState("Books you open will appear here.");
-}
-
-/* ---------- login / initial loads ---------- */
-async function postLogin(data){
-  accessToken=data.access_token;refreshToken=data.refresh_token;
-  currentUser=await api("/auth/me");
-  $("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
-  $("welcome").textContent=`Welcome, ${currentUser.full_name.split(" ")[0]}`;
-  $("roleDescription").textContent=`Your ${currentUser.role} account workspace. Use the navigation to access features permitted by your role.`;
-  $("accountPill").textContent=`${currentUser.role} • ${currentUser.email}`;
-  $("roleBadge").textContent=currentUser.role;
-  displayAccount(currentUser);roleConfig();
-  activate(currentUser.role==="admin"?"admin":currentUser.role==="parent"?"family":"dashboard");
-  showJSON($("apiOutput"),{message:"Authenticated. Token values intentionally hidden.",access_expires_in:data.expires_in,refresh_expires_in:data.refresh_expires_in});
-  setStatus("Signed in successfully.");
-  renderRecentBooks();
-  await initialLoads();
-}
-async function initialLoads(){
-  if(roleIs("student")){
-    try{
-      await loadGrades();
-      await loadStudentProfile();
-    }catch(err){
-      setStatus("Could not load student profile: "+err.message,true);
-    }
-  }
-  if(roleIs("parent")){
-    await loadParentProfile().catch(()=>{});
-    await loadChildren().catch(()=>{});
-  }
-  if(roleIs("admin")){await loadAdminRecords("grades").catch(()=>{})}
-  if(!roleIs("parent")){await loadTasks().catch(()=>{})}
-}
-function roleConfig(){
-  const r=currentUser.role;
-  $("dashboardNav").classList.toggle("hidden",r!=="student");
-  $("studentProfileCard").classList.toggle("hidden",r!=="student");
-  $("familyNav").classList.toggle("hidden",r==="admin");
-  $("tasksNav").classList.toggle("hidden",r==="parent");
-  $("parentProfileCard").classList.toggle("hidden",r!=="parent");
-  $("inviteCard").classList.toggle("hidden",r!=="student");
-  $("linkCard").classList.toggle("hidden",r!=="parent");
-  $("childrenCard").classList.toggle("hidden",r!=="parent");
-  $("adminNav").classList.toggle("hidden",r!=="admin");
-  $("curriculumChildWrap").classList.toggle("hidden",r!=="parent");
-  $("taskHint").textContent=r==="admin"?"Tasks visible to your admin account.":"Tasks belonging to your account.";
-  $("studentTutorPanel").classList.toggle("hidden", r !== "student");
-}
-$("registerForm").onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    const d=await api("/auth/register",method("POST",{full_name:$("regName").value,email:$("regEmail").value,password:$("regPassword").value,role:$("regRole").value}),false);
-    setStatus(`Account created (${d.role}). Sign in to continue.`);e.target.reset();
-  }catch(err){setStatus(err.message,true)}
-};
-$("loginForm").onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    const d=await api("/auth/login",method("POST",{email:$("loginEmail").value,password:$("loginPassword").value}),false);
-    e.target.reset();await postLogin(d);
-  }catch(err){
-    if(!currentUser){accessToken=null;refreshToken=null}
-    setStatus(err.message,true);
-  }
-};
-
-/* ---------- session clear / logout ---------- */
-function clearSession(){
-  window.clearStudentTutorSession?.();
-  resetTimerState();
-  accessToken=null;refreshToken=null;currentUser=null;parentChildren=[];selectedCurriculumStudentId=null;
-  adminRecordCache={};managedBooks=[];studentProfileExists=false;readingProgress=null;readingBookmarks=[];
-  currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};
-  ["studentName","studentSchool","studentExam","studentDob","parentName","parentPhone","inviteCode","taskTitle","taskDescription",
-   "adminRecordSelect","adminBody","adminLearningRecordSelect","adminLearningBody","editBookId","editBookTitle","editBookDescription"].forEach(id=>$(id).value="");
-  $("studentGrade").disabled=false;
-  $("studentGrade").innerHTML='<option value="">Choose grade</option>';
-  $("studentLanguage").value="English";
-  $("studentProfileState").textContent="";$("parentProfileState").textContent="";
-  $("accountDetails").textContent="Account details will appear here.";
-  $("inviteResult").innerHTML="";
-  $("childrenList").innerHTML=emptyState("Use refresh to load linked children.");
-  $("curriculumStudentSelect").innerHTML='<option value="">Select a child</option>';
-  $("taskList").innerHTML=emptyState("Refresh to load tasks.");
-  $("recentTasks").innerHTML=emptyState("Your tasks will appear here.");
-  $("recentBooks").innerHTML=emptyState("Books you open will appear here.");
-  $("usersList").innerHTML=emptyState("Open this section and select Load accounts.");
-  $("manageBooksList").innerHTML=emptyState("Refresh to load books.");
-  $("storedPdfsList").innerHTML=emptyState("Refresh the list to check stored PDFs.");
-  $("storageBookId").innerHTML='<option value="">Load books first</option>';
-  $("storagePageId").innerHTML='<option value="">Select a book first</option>';$("storagePageId").disabled=true;
-  $("storageSelectionHint").textContent="Load books to select a file destination.";
-  $("adminParentFields").innerHTML="";$("adminLearningParentFields").innerHTML="";
-  $("editBookForm").classList.add("hidden");
-  $("curriculumContent").innerHTML=emptyState("Load grades to begin exploring.");
-  $("curriculumPager").textContent="";
-  $("adminResult").textContent="Results will appear here.";
-  $("adminLearningResult").textContent="Results will appear here.";
-  $("storageResult").textContent="Storage operation responses will appear here.";
-  $("apiOutput").textContent="Responses will be shown here. Tokens are not displayed.";
-  $("appView").classList.add("hidden");$("authView").classList.remove("hidden");$("logoutBtn").classList.add("hidden");
-}
-async function logout(){
-  if(!(await stopActiveTimer(" Logout cancelled.")))return;
-  let warn="";
-  if(refreshToken){
-    try{await api("/auth/logout",method("POST",{refresh_token:refreshToken}),false)}
-    catch(e){warn=" The server could not revoke the token: "+e.message}
-  }
-  clearSession();
-  setStatus("Logged out."+(warn||" Refresh token revoked."),!!warn);
-}
-$("logoutBtn").addEventListener("click",logout);
-$("logoutInline").addEventListener("click",logout);
-
-/* ---------- security tab ---------- */
-$("refreshTokenBtn").onclick=async()=>{
-  if(!refreshToken){setStatus("No active refresh token. Please sign in again.",true);return}
-  try{
-    await refreshSession();
-    showJSON($("apiOutput"),{message:"Refresh successful. Both tokens have been rotated. Token values intentionally hidden."});
-    setStatus("Session refreshed successfully.");
-  }catch(err){
-    clearSession();
-    setStatus("Session expired. Please sign in again.",true);
-  }
-};
-async function roleCheck(path){
-  try{showJSON($("apiOutput"),{status:200,...(await api(path))})}
-  catch(err){showJSON($("apiOutput"),{status:err.status||"Error",detail:err.message})}
-}
-$("checkAdmin").onclick=()=>roleCheck("/admin/dashboard");
-$("checkParent").onclick=()=>roleCheck("/parent/dashboard");
-
-/* ---------- student profile ---------- */
-async function loadGrades(){
-  const response=await api("/curriculum/grades?page=1&page_size=100");
-  const select=$("studentGrade");
-  const selected=select.value;
-  select.innerHTML='<option value="">Choose grade</option>';
-  for(const grade of response.items||[]){
-    const option=document.createElement("option");
-    option.value=grade.id;option.textContent=grade.name;
-    select.appendChild(option);
-  }
-  if(selected)select.value=selected;
-}
-async function loadStudentProfile(){
-  try{
-    const profile=await api("/profiles/student/me");
-    studentProfileExists=true;
-    $("studentName").value=profile.name||"";
-    $("studentGrade").value=profile.grade_id??"";
-    $("studentSchool").value=profile.school||"";
-    $("studentExam").value=profile.exam_date||"";
-    $("studentDob").value=profile.date_of_birth||"";
-    $("studentLanguage").value=profile.preferred_language||"English";
-    // Students cannot change their assigned grade after profile creation.
-    $("studentGrade").disabled=true;
-    $("studentProfileState").textContent="Profile loaded. Contact an administrator if your assigned grade is incorrect.";
-    return profile;
-  }catch(err){
-    if(err.status!==404)throw err;
-    studentProfileExists=false;
-    $("studentGrade").disabled=false;
-    $("studentProfileState").textContent="Complete your profile and select your grade.";
-    return null;
-  }
-}
-$("studentProfileForm").onsubmit=async e=>{
-  e.preventDefault();
-  const gradeId=$("studentGrade").value;
-  if(!studentProfileExists&&!gradeId){setStatus("Please select your grade before saving.",true);return}
-  const body={
-    name:$("studentName").value.trim(),
-    school:$("studentSchool").value.trim()||null,
-    exam_date:$("studentExam").value||null,
-    date_of_birth:$("studentDob").value||null,
-    preferred_language:$("studentLanguage").value
-  };
-  if(!studentProfileExists)body.grade_id=gradeId;
-  try{
-    const result=await api(studentProfileExists?"/profiles/student/me":"/profiles/student",method(studentProfileExists?"PATCH":"POST",body));
-    studentProfileExists=true;
-    $("studentGrade").disabled=true;
-    setStatus("Student profile saved successfully.");
-    await loadGrades();
-    await loadStudentProfile();
-    $("studentProfileState").textContent=`Profile saved successfully for ${result.name}.`;
-  }catch(err){setStatus(err.message,true)}
-};
-$("loadStudentProfile").onclick=async()=>{
-  try{await loadGrades();await loadStudentProfile();setStatus("Student profile reloaded.")}
-  catch(err){setStatus(err.message,true)}
-};
-
-/* ---------- parent profile ---------- */
-async function loadParentProfile(){
-  const p=await api("/profiles/parent/me");
-  $("parentName").value=p.name||"";$("parentPhone").value=p.phone||"";
-  $("parentProfileState").textContent="Profile loaded.";
-  return p;
-}
-$("loadParentProfile").onclick=()=>loadParentProfile().then(()=>setStatus("Parent profile reloaded.")).catch(e=>setStatus(e.message,true));
-$("parentProfileForm").onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    let existing=null;
-    try{existing=await api("/profiles/parent/me")}catch(err){if(err.status!==404)throw err}
-    const body={name:$("parentName").value,phone:$("parentPhone").value||null};
-    const d=await api(existing?"/profiles/parent/me":"/profiles/parent",method(existing?"PATCH":"POST",body));
-    $("parentProfileState").textContent=`Saved profile for ${d.name}.`;
-    setStatus("Parent profile saved.");
-  }catch(err){setStatus(err.message,true)}
-};
-
-/* ---------- family linking ---------- */
-function isMinor(dob){
-  if(!dob)return false;
-  const d=new Date(dob+"T00:00:00"),n=new Date();
-  let age=n.getFullYear()-d.getFullYear();
-  if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))age--;
-  return age<18;
-}
-$("generateInvite").onclick=async()=>{
-  try{
-    const d=await api("/family/invites",method("POST",{}));
-    $("inviteResult").innerHTML=`<div class="code-display">${safe(d.code)}</div><div class="note">Expires: ${safe(d.expires_at)} • Share this code with your parent. It is single-use.</div><button class="btn small" id="copyInvite">Copy code</button>`;
-    $("copyInvite").onclick=()=>navigator.clipboard?.writeText(d.code).then(()=>setStatus("Invite code copied.")).catch(()=>setStatus("Could not copy. Select the code and copy it manually.",true));
-    setStatus("Invitation generated. Code shown only once.");
-  }catch(e){setStatus(e.message,true)}
-};
-$("linkForm").onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    const d=await api("/family/link",method("POST",{code:$("inviteCode").value.toUpperCase()}));
-    $("inviteCode").value="";
-    setStatus(`Student linked successfully (student ID ${d.student_id}).`);
-    await loadChildren();
-  }catch(err){setStatus(err.message,true)}
-};
-$("loadChildren").onclick=()=>loadChildren().catch(e=>setStatus(e.message,true));
-$("curriculumStudentSelect").onchange=async()=>{
-  if(!(await stopActiveTimer()))return;
-  selectedCurriculumStudentId=$("curriculumStudentSelect").value||null;
-  currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};
-  if(selectedCurriculumStudentId)loadCurriculum();
-  else $("curriculumContent").innerHTML=emptyState("Select one of your linked children to view their curriculum.");
-};
-async function loadChildren(){
-  const children=await api("/family/children");
-  parentChildren=children;
-  // One grade lookup per child, reused for both the dropdown and the list.
-  const gradeNames=await Promise.all(children.map(async c=>{
-    try{
-      const gd=await api(`/curriculum/grades?student_id=${encodeURIComponent(c.user_id)}&page=1&page_size=100`);
-      return gd.items?.[0]?.name||"Assigned grade";
-    }catch{return "Assigned grade"}
-  }));
-  const select=$("curriculumStudentSelect");
-  select.innerHTML='<option value="">Select a child</option>'+
-    children.map((c,i)=>`<option value="${safe(c.user_id)}">${safe(c.name)} — ${safe(gradeNames[i])}</option>`).join("");
-  if(!selectedCurriculumStudentId||!children.some(c=>String(c.user_id)===String(selectedCurriculumStudentId))){
-    selectedCurriculumStudentId=children.length?children[0].user_id:null;
-  }
-  select.value=selectedCurriculumStudentId?String(selectedCurriculumStudentId):"";
-  if(selectedCurriculumStudentId&&$("section-curriculum").classList.contains("active")&&!readingTimerStartedAt){
-    currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};
-    await loadCurriculum();
-  }
-  if(!children.length){
-    $("childrenList").innerHTML=emptyState("No children linked yet. Link a student to view their curriculum.");
-    return;
-  }
-  $("childrenList").innerHTML=children.map((full,i)=>{
-    const dob=full.date_of_birth,consent=full.parent_consent_given;
-    const consentBtn=dob&&isMinor(dob)&&!consent
-      ?`<button class="btn small primary consent-btn" data-student="${safe(full.user_id)}">Record parent consent</button>`
-      :consent?`<span class="pill">Consent saved ${safe(full.parent_consent_date||"")}</span>`
-      :dob&&!isMinor(dob)?`<span class="pill">Consent not required (18+)</span>`
-      :`<span class="pill warning">DOB required for consent check</span>`;
-    return `<div class="item"><div class="item-main"><div class="item-title">${safe(full.name)} <span class="pill purple">${safe(full.preferred_language||"")}</span></div><div class="item-meta">Grade: ${safe(gradeNames[i])} • School: ${safe(full.school||"—")} • DOB: ${safe(dob||"—")} • Exam: ${safe(full.exam_date||"—")}</div><div style="margin-top:8px">${consentBtn}</div></div></div>`;
-  }).join("");
-  document.querySelectorAll(".consent-btn").forEach(b=>b.onclick=async()=>{
-    try{
-      const d=await api(`/family/children/${encodeURIComponent(b.dataset.student)}/consent`,method("POST",{consent_given:true}));
-      setStatus(`Consent recorded on ${d.consent_date}.`);
-      await loadChildren();
-    }catch(e){setStatus(e.message,true)}
-  });
-}
-
-/* ---------- curriculum explorer ---------- */
-const GRADES_STATE=()=>({level:"grades",grade:null,subject:null,book:null,chapter:null});
-function pathRender(){
-  const steps=[["grades","Grades"],["subjects","Subjects"],["books","Books"],["chapters","Chapters"],["pages","Pages"]];
-  $("curriculumPath").innerHTML=steps.map(([level,label])=>`<button class="crumb ${currState.level===level?"active":""}" data-level="${level}">${label}</button>`).join("");
-  document.querySelectorAll(".crumb").forEach(b=>b.onclick=async()=>{
-    const l=b.dataset.level;
-    const ok=l==="grades"||(l==="subjects"&&currState.grade)||(l==="books"&&currState.subject)||(l==="chapters"&&currState.book)||(l==="pages"&&currState.chapter);
-    if(!ok)return;
-    if(!(await stopActiveTimer()))return;
-    if(l==="grades")currState=GRADES_STATE();
-    else if(l==="subjects"){currState.level=l;currState.subject=null;currState.book=null;currState.chapter=null}
-    else if(l==="books"){currState.level=l;currState.book=null;currState.chapter=null}
-    else if(l==="chapters"){currState.level=l;currState.chapter=null}
-    else currState.level=l;
-    currPage=1;loadCurriculum();
-  });
-}
-$("curriculumHome").onclick=async()=>{
-  if(!(await stopActiveTimer()))return;
-  currState=GRADES_STATE();currPage=1;loadCurriculum();
-};
-async function loadCurriculum(){
-  if(!currentUser)return;
-  if(roleIs("parent")&&!selectedCurriculumStudentId){$("curriculumContent").innerHTML=emptyState("Link a child and select them to view their grade curriculum.");return}
-  pathRender();
-  const level=currState.level;
-  const url=level==="grades"?"/curriculum/grades"
-    :level==="subjects"?`/curriculum/grades/${currState.grade.id}/subjects`
-    :level==="books"?`/curriculum/subjects/${currState.subject.id}/books`
-    :level==="chapters"?`/curriculum/books/${currState.book.id}/chapters`
-    :`/curriculum/chapters/${currState.chapter.id}/pages`;
-  try{
-    const accessQuery=roleIs("parent")?`student_id=${encodeURIComponent(selectedCurriculumStudentId)}&`:"";
-    const d=await api(url+`?${accessQuery}page=${currPage}&page_size=20`);
-    const items=d.items||[];
-    $("curriculumPager").textContent=`Page ${d.page} of ${d.pages||0} • ${d.total} records`;
-    if(!items.length){
-      $("curriculumContent").innerHTML=emptyState("No records on this page. Admin may need to seed or publish content.");
-    }else if(level==="pages"){
-      await renderPages(items);
-    }else{
-      renderBrowseList(items,level);
-    }
-    const prev=document.createElement("button");prev.className="btn small";prev.textContent="Previous";prev.disabled=currPage<=1;
-    prev.onclick=async()=>{if(!(await stopActiveTimer()))return;currPage--;loadCurriculum()};
-    const next=document.createElement("button");next.className="btn small";next.textContent="Next";next.disabled=currPage>=d.pages;
-    next.onclick=async()=>{if(!(await stopActiveTimer()))return;currPage++;loadCurriculum()};
-    const pbar=document.createElement("div");pbar.className="pagination";pbar.append(prev,next);
-    $("curriculumContent").append(pbar);
-  }catch(e){
-    $("curriculumContent").innerHTML=emptyState(e.message);
-    setStatus(e.message,true);
-  }
-}
-function renderBrowseList(items,level){
-  $("curriculumContent").innerHTML=items.map(x=>{
-    const label=level==="grades"||level==="subjects"?x.name:level==="books"?x.title:`Chapter ${x.chapter_no}: ${x.title}`;
-    const info=level==="books"
-      ?`<p>${safe(x.description||"")}</p><span class="pill">${x.published?"Published":"Not published"}</span>${x.published?`<div class="curriculum-actions"><button class="btn small pdf-btn" data-id="${safe(x.id)}">Open PDF</button></div>`:""}`
-      :"";
-    return `<article class="book-row"><div class="item"><div class="item-main"><div class="item-title">${safe(label)}</div>${info}</div><button class="btn small primary browse-btn" data-id="${safe(x.id)}">${level==="chapters"?"Open pages":"Explore"}</button></div></article>`;
-  }).join("");
-  document.querySelectorAll(".browse-btn").forEach(b=>b.onclick=async()=>{
-    const item=items.find(x=>String(x.id)===b.dataset.id);
-    if(!item)return;
-    if(!(await stopActiveTimer()))return;
-    if(level==="grades"){currState.grade=item;currState.level="subjects"}
-    else if(level==="subjects"){currState.subject=item;currState.level="books"}
-    else if(level==="books"){currState.book=item;currState.level="chapters";trackRecentBook(item)}
-    else if(level==="chapters"){currState.chapter=item;currState.level="pages"}
-    currPage=1;loadCurriculum();
-  });
-  document.querySelectorAll(".pdf-btn").forEach(b=>b.onclick=async()=>{
-    const tab=window.open("about:blank","_blank");
-    if(!tab){setStatus("Pop-up blocked. Allow pop-ups to open the PDF.",true);return}
-    tab.opener=null;
-    try{
-      const pdfQuery=roleIs("parent")?`?student_id=${encodeURIComponent(selectedCurriculumStudentId)}`:"";
-      const d=await api(`/storage/books/${encodeURIComponent(b.dataset.id)}/pdf${pdfQuery}`);
-      if(openSignedUrl(tab,d.url))setStatus("Opening book PDF.");
-    }catch(err){tab.close();setStatus(err.message,true)}
-  });
-}
-async function renderPages(items){
-  const studentView=roleIs("student"),bookId=currState.book?.id;
-  readingProgress=null;readingBookmarks=[];
-  if(studentView&&bookId){
-    try{readingProgress=await api(`/reading-progress/${bookId}`)}catch{}
-    try{const all=await api("/bookmarks");readingBookmarks=all.filter(x=>x.book_id===bookId)}catch{}
-  }
-  const pageCards=await Promise.all(items.map(async p=>{
-    let imageUrl="";
-    if(p.id){
-      try{
-        const q=roleIs("parent")?`?student_id=${encodeURIComponent(selectedCurriculumStudentId)}`:"";
-        const signed=await api(`/storage/pages/${p.id}/image${q}`);
-        if(signed.url&&isSafeUrl(signed.url))imageUrl=signed.url;
-      }catch{}
-    }
-    const bookmarked=readingBookmarks.some(x=>x.page_no===p.page_no);
-    const controls=studentView?`<div class="curriculum-actions"><button class="btn small primary ask-tutor-page-btn" data-page-id="${safe(p.id)}" data-page="${safe(p.page_no)}">Ask AI Tutor about this page</button><button class="btn small bookmark-btn" data-page="${safe(p.page_no)}">${bookmarked?"Remove bookmark":"Bookmark"}</button><button class="btn small timer-btn" data-page="${safe(p.page_no)}">Start reading timer</button><button class="btn small primary save-reading-btn" data-page="${safe(p.page_no)}">Stop &amp; save progress</button></div>`:"";
-    const saved=studentView&&readingProgress?.page_no===p.page_no?`<p class="note">Last saved reading page: ${safe(readingProgress.page_no)} • Total time: ${Math.floor(readingProgress.time_spent_seconds/60)} min ${readingProgress.time_spent_seconds%60} sec</p>`:"";
-    return `<article class="curr-item"><h4>Page ${safe(p.page_no)}</h4>${imageUrl?`<img src="${safe(imageUrl)}" alt="Page ${safe(p.page_no)}">`:""}<p>${safe(p.text||"No page text available.")}</p>${saved}${controls}</article>`;
-  }));
-  $("curriculumContent").innerHTML=pageCards.join("");
-  if(!studentView)return;
-
-  document.querySelectorAll(".ask-tutor-page-btn").forEach(button=>{
-    button.onclick=()=>{
-      const page=items.find(item=>String(item.id)===button.dataset.pageId);
-      if(!page)return;
-
-      window.dispatchEvent(new CustomEvent("curriculum-page-selected",{
-        detail:{
-          pageNo:page.page_no,
-          text:page.text||"",
-          bookTitle:currState.book?.title||"Current book",
-          chapterTitle:currState.chapter?.title||""
-        }
-      }));
-
-      $("studentTutorPanel").scrollIntoView({behavior:"smooth",block:"center"});
-    };
-  });
-
-  document.querySelectorAll(".bookmark-btn").forEach(b=>b.onclick=async()=>{
-    const pageNo=Number(b.dataset.page);
-    const existing=readingBookmarks.find(x=>x.page_no===pageNo);
-    try{
-      if(existing){
-        await api(`/bookmarks/${existing.id}`,{method:"DELETE"});
-        readingBookmarks=readingBookmarks.filter(x=>x.id!==existing.id);b.textContent="Bookmark";
-      }else{
-        const added=await api("/bookmarks",method("POST",{book_id:bookId,page_no:pageNo}));
-        readingBookmarks.push(added);b.textContent="Remove bookmark";
-      }
-      setStatus("Bookmark updated.");
-    }catch(err){setStatus(err.message,true)}
-  });
-
-  document.querySelectorAll(".timer-btn").forEach(b=>b.onclick=async()=>{
-    if(readingTimerStartedAt){
-      try{await saveActiveReadingProgress(readingTimerBookId,readingTimerPage)}
-      catch(err){setStatus(`Previous timer could not be saved: ${err.message}`,true);return}
-      // Carry the saved total forward so the new timer does not lose time.
-      if(readingTimerBookId===bookId)readingProgress=readingProgress||null;
-    }
-    if(readingTimerInterval)clearInterval(readingTimerInterval);
-    if(readingTimerAutosaveInterval)clearInterval(readingTimerAutosaveInterval);
-    readingTimerStartedAt=Date.now();
-    readingTimerPage=Number(b.dataset.page);
-    readingTimerBookId=bookId;
-    readingTimerBaseSeconds=Number(readingProgress?.time_spent_seconds||0);
-    b.textContent="Timer running…";
-    readingTimerInterval=setInterval(()=>{
-      const elapsed=Math.floor((Date.now()-readingTimerStartedAt)/1000);
-      b.textContent=`Timer running: ${Math.floor(elapsed/60)}m ${elapsed%60}s`;
-    },1000);
-    readingTimerAutosaveInterval=setInterval(async()=>{
-      try{await saveActiveReadingProgress(readingTimerBookId,readingTimerPage);setStatus("Reading progress autosaved.")}
-      catch(err){setStatus(`Autosave failed: ${err.message}`,true)}
-    },30000);
-    setStatus(`Reading timer started for page ${readingTimerPage}.`);
-  });
-
-  document.querySelectorAll(".save-reading-btn").forEach(b=>b.onclick=async()=>{
-    const pageNo=Number(b.dataset.page);
-    try{
-      let result;
-      if(readingTimerStartedAt&&readingTimerBookId===bookId&&readingTimerPage===pageNo){
-        result=await saveActiveReadingProgress(bookId,pageNo);
-        resetTimerState();
-      }else{
-        const previous=Number(readingProgress?.time_spent_seconds||0);
-        result=await api(`/reading-progress/${bookId}`,method("PUT",{page_no:pageNo,time_spent_seconds:previous}));
-        readingProgress=result;
-      }
-      setStatus(`Reading progress saved. Total recorded: ${Math.floor(result.time_spent_seconds/60)}m ${result.time_spent_seconds%60}s`);
-      loadCurriculum();
-    }catch(err){setStatus(err.message,true)}
-  });
-}
-
-/* ---------- tasks ---------- */
-async function loadTasks(){
-  const tasks=await api("/tasks/");
-  $("recentTasks").innerHTML=tasks.length
-    ?tasks.slice(0,5).map(t=>`<div class="item"><div class="item-main"><div class="item-title">${safe(t.title)}</div><div class="item-meta">${t.is_completed?"Completed":"Open"}</div></div></div>`).join("")
-    :emptyState("No tasks yet.");
-  if(!tasks.length){$("taskList").innerHTML=emptyState("No tasks found.");return}
-  $("taskList").innerHTML=tasks.map(t=>`<div class="item"><div class="item-main"><div class="item-title">${safe(t.title)} ${t.is_completed?'<span class="pill">Complete</span>':'<span class="pill warning">Open</span>'}</div><div class="item-meta">${safe(t.description||"No description")} • Task #${safe(t.id)}</div></div><div class="actions"><button class="btn small toggle-task" data-id="${safe(t.id)}" data-done="${t.is_completed}">${t.is_completed?"Reopen":"Complete"}</button><button class="btn small danger delete-task" data-id="${safe(t.id)}">Delete</button></div></div>`).join("");
-  document.querySelectorAll(".toggle-task").forEach(b=>b.onclick=async()=>{
-    try{await api(`/tasks/${encodeURIComponent(b.dataset.id)}`,method("PATCH",{is_completed:b.dataset.done!=="true"}));await loadTasks()}
-    catch(e){setStatus(e.message,true)}
-  });
-  document.querySelectorAll(".delete-task").forEach(b=>b.onclick=async()=>{
-    if(!confirm("Delete this task?"))return;
-    try{await api(`/tasks/${encodeURIComponent(b.dataset.id)}`,method("DELETE"));await loadTasks()}
-    catch(e){setStatus(e.message,true)}
-  });
-}
-$("refreshTasks").onclick=()=>loadTasks().catch(e=>setStatus(e.message,true));
-$("taskForm").onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    await api("/tasks/",method("POST",{title:$("taskTitle").value,description:$("taskDescription").value||null,user_id:currentUser.id,is_completed:false}));
-    e.target.reset();await loadTasks();setStatus("Task created.");
-  }catch(err){setStatus(err.message,true)}
-};
-
-/* ---------- admin: books ---------- */
-async function refreshBookViews(){
-  await loadManageBooks();
-  await loadStorageBooks().catch(()=>{});
-  await loadStoredPdfs().catch(()=>{});
-}
-async function loadManageBooks(){
-  const container=$("manageBooksList");
-  container.innerHTML=emptyState("Loading all books…");
-  try{
-    const books=await getAllCurriculumItems("/curriculum/admin/books");
-    managedBooks=books;
-    if(!books.length){container.innerHTML=emptyState("No books found. New books remain unpublished until approved.");return}
-    container.innerHTML=books.map(book=>`
-      <div class="item">
-        <div class="item-main">
-          <div class="item-title">${safe(book.title||"Untitled book")}</div>
-          <div class="item-meta">${safe(book.grade_name||"Grade")} · ${safe(book.subject_name||"Subject")} · ${book.published?"Published":"Unpublished"} · PDF ${book.pdf_available?"available":"not uploaded"}</div>
-          <div class="item-meta">${book.published?"Visible to eligible students and linked parents":"Hidden from students and parents until approved"}</div>
-        </div>
-        <div class="actions">
-          <button class="btn small edit-managed-book" data-id="${safe(book.id)}" type="button">Edit details</button>
-          <button class="btn small ${book.published?"":"primary"} toggle-managed-book" data-id="${safe(book.id)}" type="button">${book.published?"Unpublish":"Publish"}</button>
-          <button class="btn small danger delete-managed-book" data-id="${safe(book.id)}" type="button">Delete</button>
-        </div>
-      </div>`).join("");
-    const find=b=>managedBooks.find(item=>String(item.id)===b.dataset.id);
-    document.querySelectorAll(".edit-managed-book").forEach(button=>button.onclick=()=>{
-      const book=find(button);if(!book)return;
-      $("editBookId").value=book.id;
-      $("editBookTitle").value=book.title||"";
-      $("editBookDescription").value=book.description||"";
-      $("editBookPublished").value=String(Boolean(book.published));
-      $("editBookForm").classList.remove("hidden");
-      $("editBookForm").scrollIntoView({behavior:"smooth",block:"nearest"});
-    });
-    document.querySelectorAll(".toggle-managed-book").forEach(button=>button.onclick=async()=>{
-      const book=find(button);if(!book)return;
-      const next=!book.published;
-      if(!confirm(`${next?"Publish":"Unpublish"} “${book.title}”? ${next?"Eligible students and linked parents will be able to view it.":"It will be hidden from students and parents."}`))return;
-      try{
-        await api(`/curriculum/admin/books/${encodeURIComponent(book.id)}`,method("PATCH",{published:next}));
-        setStatus(`Book ${next?"published":"unpublished"} successfully.`);
-        await refreshBookViews();
-      }catch(error){setStatus(error.message,true)}
-    });
-    document.querySelectorAll(".delete-managed-book").forEach(button=>button.onclick=async()=>{
-      const book=find(button);
-      if(!book||!confirm(`Delete “${book.title||"this book"}”? This cannot be undone.`))return;
-      try{
-        await api(`/curriculum/admin/books/${encodeURIComponent(book.id)}`,method("DELETE"));
-        setStatus(`Book “${book.title}” deleted.`);
-        $("editBookForm").classList.add("hidden");
-        await refreshBookViews();
-      }catch(error){setStatus(error.message,true)}
-    });
-  }catch(error){
-    container.innerHTML=emptyState(`Could not load books: ${error.message}`);
-    throw error;
-  }
-}
-$("refreshManageBooks").onclick=()=>loadManageBooks().catch(error=>setStatus(error.message,true));
-$("cancelEditBook").onclick=()=>$("editBookForm").classList.add("hidden");
-$("editBookForm").onsubmit=async event=>{
-  event.preventDefault();
-  const id=$("editBookId").value;
-  const payload={
-    title:$("editBookTitle").value.trim(),
-    description:$("editBookDescription").value.trim()||null,
-    published:$("editBookPublished").value==="true"
-  };
-  try{
-    await api(`/curriculum/admin/books/${encodeURIComponent(id)}`,method("PATCH",payload));
-    $("editBookForm").classList.add("hidden");
-    setStatus("Book updated successfully.");
-    await refreshBookViews();
-  }catch(error){setStatus(error.message,true)}
-};
-
-/* ---------- admin: CRUD ---------- */
-function adminLabel(resource,item){
-  if(resource==="grades"||resource==="subjects")return item.name||"Unnamed record";
-  if(resource==="books")return `${item.title||"Untitled book"} (${item.published?"Published":"Unpublished"})`;
-  if(resource==="chapters")return `Chapter ${item.chapter_no}: ${item.title||"Untitled chapter"}`;
-  if(resource==="pages")return `Page ${item.page_no}`;
-  if(resource==="topics")return item.tag||"Untitled topic";
-  return item.title||item.name||item.tag||"Record";
-}
-async function loadAdminRecordsCache(resource){
-  if(!adminRecordCache[resource])adminRecordCache[resource]=await getAllCurriculumItems(`/curriculum/admin/${resource}`);
-  return adminRecordCache[resource];
-}
-async function loadAdminRecords(group){
-  const resource=group==="learning"?$("adminLearningResource").value:$("adminResource").value;
-  const select=group==="learning"?$("adminLearningRecordSelect"):$("adminRecordSelect");
-  select.innerHTML='<option value="">Loading records…</option>';
-  try{
-    const items=await getAllCurriculumItems(`/curriculum/admin/${resource}`);
-    adminRecordCache[resource]=items;
-    select.innerHTML='<option value="">Select a record</option>'+items.map(item=>`<option value="${safe(item.id)}">${safe(adminLabel(resource,item))}</option>`).join("");
-    (group==="learning"?$("adminLearningHint"):$("adminRecordHint")).textContent=`${items.length} ${resource} record(s) loaded. Select by name; record IDs are supplied automatically.`;
-  }catch(error){
-    select.innerHTML='<option value="">Could not load records</option>';
-    throw error;
-  }
-}
-async function loadAdminParentFields(group,selectedRecord=null){
-  const prefix=group==="learning"?"adminLearning":"admin";
-  const container=$(group==="learning"?"adminLearningParentFields":"adminParentFields");
-  if(!currentUser||currentUser.role!=="admin")return;
-  const resource=$(prefix+"Resource").value;
-  const operation=$(prefix+"Operation").value;
-  container.innerHTML="";
-  if(operation!=="create"&&operation!=="update")return;
-  const relationMap={
-    subjects:[{field:"grade_id",label:"Parent grade",resource:"grades"}],
-    books:[{field:"subject_id",label:"Parent subject",resource:"subjects"}],
-    chapters:[{field:"book_id",label:"Parent book",resource:"books"}],
-    pages:[{field:"book_id",label:"Parent book",resource:"books"},{field:"chapter_id",label:"Parent chapter",resource:"chapters"}],
-    topics:[{field:"chapter_id",label:"Parent chapter",resource:"chapters"}]
-  };
-  const relations=relationMap[resource]||[];
-  if(!relations.length)return;
-  const optionsByResource={};
-  for(const relation of relations){
-    if(!optionsByResource[relation.resource])optionsByResource[relation.resource]=await getAllCurriculumItems(`/curriculum/admin/${relation.resource}`);
-  }
-  if((resource==="pages"||resource==="topics")&&!optionsByResource.books)optionsByResource.books=await getAllCurriculumItems("/curriculum/admin/books");
-  for(const relation of relations){
-    const records=optionsByResource[relation.resource]||[];
-    const selectId=`${prefix}Parent_${relation.field}`;
-    let labelFor=item=>adminLabel(relation.resource,item);
-    if(relation.resource==="chapters"){
-      const bookNames=new Map((optionsByResource.books||[]).map(book=>[book.id,book.title]));
-      labelFor=item=>`Chapter ${item.chapter_no}: ${item.title} — ${bookNames.get(item.book_id)||"Book"}`;
-    }else if(relation.resource==="books"){
-      labelFor=item=>`${item.title||"Untitled book"} — ${item.grade_name||"Grade"} / ${item.subject_name||"Subject"}`;
-    }else if(relation.resource==="subjects"){
-      const grades=await getAllCurriculumItems("/curriculum/admin/grades");
-      const gradeNames=new Map(grades.map(grade=>[grade.id,grade.name]));
-      labelFor=item=>`${item.name} — ${gradeNames.get(item.grade_id)||"Grade"}`;
-    }
-    const wrapper=document.createElement("div");wrapper.className="field";
-    const label=document.createElement("label");label.htmlFor=selectId;label.textContent=relation.label;
-    const select=document.createElement("select");
-    select.id=selectId;select.dataset.parentField=relation.field;select.required=true;
-    select.innerHTML='<option value="">Select by name</option>'+records.map(item=>`<option value="${safe(item.id)}">${safe(labelFor(item))}</option>`).join("");
-    if(operation==="update"&&selectedRecord?.[relation.field])select.value=selectedRecord[relation.field];
-    wrapper.append(label,select);container.append(wrapper);
-  }
-}
-function setupAdminCrud(group){
-  const prefix=group==="learning"?"adminLearning":"admin";
-  const resourceSelect=$(prefix+"Resource"),operationSelect=$(prefix+"Operation"),recordSelect=$(prefix+"RecordSelect");
-  const body=$(prefix+"Body"),result=$(prefix+"Result");
-  const runButton=$(group==="learning"?"runAdminLearningCrud":"runAdminCrud");
-  const refreshButton=$(group==="learning"?"refreshAdminLearningRecords":"refreshAdminRecords");
-  const refresh=()=>loadAdminRecords(group).catch(error=>setStatus(error.message,true));
-  resourceSelect.onchange=()=>{refresh();loadAdminParentFields(group).catch(error=>setStatus(error.message,true))};
-  operationSelect.onchange=()=>{
-    const create=operationSelect.value==="create";
-    recordSelect.disabled=create;
-    body.disabled=operationSelect.value==="delete";
-    if(create)recordSelect.value="";
-    if(operationSelect.value==="update"&&recordSelect.value)recordSelect.onchange();
-    else loadAdminParentFields(group).catch(error=>setStatus(error.message,true));
-  };
-  recordSelect.onchange=()=>{
-    if(operationSelect.value!=="update"||!recordSelect.value){
-      loadAdminParentFields(group).catch(error=>setStatus(error.message,true));
-      return;
-    }
-    loadAdminRecordsCache(resourceSelect.value).then(async items=>{
-      const record=items.find(item=>String(item.id)===recordSelect.value);
-      if(!record)return;
-      const editable={...record};
-      ["id","created_at","updated_at","grade_id","subject_id","book_id","chapter_id","grade_name","subject_name","pdf_available"].forEach(k=>delete editable[k]);
-      body.value=JSON.stringify(editable,null,2);
-      await loadAdminParentFields(group,record);
-    }).catch(error=>setStatus(error.message,true));
-  };
-  operationSelect.onchange();
-  refreshButton.onclick=refresh;
-  runButton.onclick=async()=>{
-    const resource=resourceSelect.value,operation=operationSelect.value,id=recordSelect.value;
-    try{
-      if(operation!=="create"&&!id)throw new Error("Select an existing record by name first.");
-      let payload;
-      if(operation!=="delete"){
-        try{payload=JSON.parse(body.value||"{}")}catch{throw new Error("The details field must contain valid JSON.")}
-        if(payload===null||typeof payload!=="object"||Array.isArray(payload))throw new Error("The details field must be a JSON object.");
-      }
-      if(operation==="create"||operation==="update"){
-        const parentContainer=$(group==="learning"?"adminLearningParentFields":"adminParentFields");
-        for(const parentSelect of parentContainer.querySelectorAll("[data-parent-field]")){
-          if(!parentSelect.value)throw new Error(`Select ${parentSelect.dataset.parentField} by name.`);
-          payload[parentSelect.dataset.parentField]=parentSelect.value;
-        }
-      }
-      const url=`/curriculum/admin/${resource}`+(operation==="create"?"":`/${encodeURIComponent(id)}`);
-      const response=await api(url,operation==="delete"?method("DELETE"):method(operation==="create"?"POST":"PATCH",payload));
-      showJSON(result,response??{status:"deleted",resource});
-      adminRecordCache={};
-      setStatus(`${resource} ${operation} completed.`);
-      await refresh();
-      await loadManageBooks().catch(()=>{});
-      await loadStorageBooks().catch(()=>{});
-    }catch(error){
-      showJSON(result,{error:error.message});
-      setStatus(error.message,true);
-    }
-  };
-}
-setupAdminCrud("grades");
-setupAdminCrud("learning");
-document.querySelectorAll(".admin-tab").forEach(button=>button.addEventListener("click",async()=>{
-  const view=button.dataset.adminView;
-  document.querySelectorAll(".admin-tab").forEach(tab=>tab.classList.toggle("active",tab===button));
-  document.querySelectorAll(".admin-panel").forEach(panel=>panel.classList.toggle("active",panel.id===`admin-panel-${view}`));
-  const report=error=>setStatus(error.message,true);
-  if(view==="grades")await loadAdminRecords("grades").catch(report);
-  if(view==="learning"){
-    await loadManageBooks().catch(report);
-    await loadAdminRecords("learning").catch(report);
-    await loadAdminParentFields("learning").catch(report);
-  }
-  if(view==="files"){
-    await loadStorageBooks().catch(report);
-    await loadStoredPdfs().catch(report);
-  }
-  if(view==="accounts")$("usersList").innerHTML=emptyState("Select Load accounts to retrieve user records.");
-  if(view==="ai-tutor")await loadAiTutor().catch(report);
-}));
-async function loadUsers(){
-  const users=await api("/users/");
-  $("usersList").innerHTML=users.length
-    ?users.map(u=>`<div class="item"><div class="item-main"><div class="item-title">${safe(u.full_name)}</div><div class="item-meta">${safe(u.email)} • ID ${safe(u.id)}</div></div><span class="pill">Account #${safe(u.id)}</span></div>`).join("")
-    :emptyState("No registered users.");
-}
-$("loadUsers").onclick=()=>loadUsers().catch(e=>setStatus(e.message,true));
-
-/* ---------- admin: files ---------- */
-// Admin book records already carry grade_name, subject_name and pdf_available,
-// so no per-grade / per-subject / per-book requests are needed.
-function bookLocation(book){return `${book.grade_name||"Grade"} / ${book.subject_name||"Subject"}`}
-async function loadStorageBooks(){
-  const bookSelect=$("storageBookId"),pageSelect=$("storagePageId");
-  bookSelect.innerHTML='<option value="">Loading books…</option>';
-  pageSelect.innerHTML='<option value="">Select a book first</option>';pageSelect.disabled=true;
-  $("storageSelectionHint").textContent="Loading all administrator-managed books…";
-  try{
-    const books=await getAllCurriculumItems("/curriculum/admin/books");
-    bookSelect.innerHTML='<option value="">Select a book</option>'+books.map(book=>
-      `<option value="${safe(book.id)}">${safe(`${book.title||"Untitled book"} — ${bookLocation(book)} (${book.published?"Published":"Unpublished"})`)}</option>`).join("");
-    $("storageSelectionHint").textContent=books.length?`${books.length} book(s), including unpublished books, available. Select one to load its pages.`:"No books found in the curriculum.";
-    if(!books.length){pageSelect.innerHTML='<option value="">No pages available</option>';pageSelect.disabled=true}
-  }catch(error){
-    bookSelect.innerHTML='<option value="">Could not load books</option>';
-    $("storageSelectionHint").textContent=error.message;
-    throw error;
-  }
-}
-async function loadStoredPdfs(){
-  const container=$("storedPdfsList");
-  container.innerHTML=emptyState("Checking server storage…");
-  try{
-    const books=await getAllCurriculumItems("/curriculum/admin/books");
-    if(!books.length){container.innerHTML=emptyState("No curriculum books found.");return}
-    container.innerHTML=books.map(book=>`
-      <div class="item">
-        <div class="item-main">
-          <div class="item-title">${safe(book.title||"Untitled book")}</div>
-          <div class="item-meta">${safe(bookLocation(book))} · ${book.published?"Published":"Unpublished"}</div>
-        </div>
-        <span class="pill ${book.pdf_available?"":"warning"}">${book.pdf_available?"PDF available":"No PDF uploaded"}</span>
-        ${book.pdf_available?`<button class="btn small primary open-stored-pdf" data-id="${safe(book.id)}" type="button">Open PDF</button>`:""}
-      </div>`).join("");
-    document.querySelectorAll(".open-stored-pdf").forEach(button=>button.onclick=async()=>{
-      const tab=window.open("about:blank","_blank");
-      if(!tab){setStatus("Pop-up blocked. Allow pop-ups to open the PDF.",true);return}
-      tab.opener=null;
-      try{
-        const result=await api(`/storage/books/${encodeURIComponent(button.dataset.id)}/pdf`);
-        if(openSignedUrl(tab,result.url))setStatus("Opening PDF. The signed link expires automatically.");
-      }catch(error){
-        tab.close();setStatus(error.message,true);
-        loadStoredPdfs().catch(()=>{});
-      }
-    });
-  }catch(error){
-    container.innerHTML=emptyState(`Could not load PDF list: ${error.message}`);
-    throw error;
-  }
-}
-async function loadStoragePages(bookId){
-  const pageSelect=$("storagePageId");
-  pageSelect.disabled=true;
-  pageSelect.innerHTML='<option value="">Loading pages…</option>';
-  if(!bookId){pageSelect.innerHTML='<option value="">Select a book first</option>';return}
-  const chapters=await getAllCurriculumItems(`/curriculum/books/${bookId}/chapters`);
-  const pages=[];
-  for(const chapter of chapters){
-    const chapterPages=await getAllCurriculumItems(`/curriculum/chapters/${chapter.id}/pages`);
-    for(const page of chapterPages)pages.push({...page,selectionLabel:`Page ${page.page_no} — Chapter ${chapter.chapter_no}: ${chapter.title||"Untitled chapter"}`});
-  }
-  pageSelect.innerHTML='<option value="">Select a page</option>'+pages.map(page=>`<option value="${safe(page.id)}">${safe(page.selectionLabel)}</option>`).join("");
-  pageSelect.disabled=pages.length===0;
-  $("storageSelectionHint").textContent=pages.length?`${pages.length} page(s) loaded. Select a page to upload or delete its image.`:"No pages found for this book.";
-}
-$("storageBookId").onchange=async()=>{
-  try{await loadStoragePages($("storageBookId").value)}
-  catch(error){
-    $("storagePageId").innerHTML='<option value="">Could not load pages</option>';
-    $("storagePageId").disabled=true;
-    $("storageSelectionHint").textContent=error.message;
-    setStatus(error.message,true);
-  }
-};
-$("refreshStorageBooks").onclick=()=>loadStorageBooks().then(()=>setStatus("Book list refreshed.")).catch(error=>setStatus(error.message,true));
-$("refreshStoredPdfs").onclick=()=>loadStoredPdfs().then(()=>setStatus("Available PDF list refreshed.")).catch(error=>setStatus(error.message,true));
-
-async function runStorageUpload(path,fileInputId,label){
-  const file=$(fileInputId).files[0];
-  if(!file)throw new Error(`Select a ${label} file first.`);
-  const form=new FormData();form.append("file",file);
-  const result=await api(path,{method:"POST",body:form});
-  showJSON($("storageResult"),result);
-  $(fileInputId).value="";
-  setStatus(`${label} uploaded successfully.`);
-}
-async function runStorageDelete(path,label){
-  if(!confirm(`Permanently delete this ${label}?`))return;
-  const result=await api(path,{method:"DELETE"});
-  showJSON($("storageResult"),result??{status:"deleted"});
-  setStatus(`${label} deleted successfully.`);
-}
-const storageFail=error=>{showJSON($("storageResult"),{error:error.message});setStatus(error.message,true)};
-$("uploadBookPdf").onclick=async()=>{
-  try{
-    const id=$("storageBookId").value;
-    if(!id)throw new Error("Select a book first.");
-    const file=$("bookPdfFile").files[0];
-    if(!file)throw new Error("Select a PDF file.");
-    if(file.size>50*1024*1024)throw new Error("PDF exceeds the 50 MB limit.");
-    if(file.type!=="application/pdf")throw new Error("Select a PDF file.");
-    await runStorageUpload(`/storage/books/${encodeURIComponent(id)}/pdf`,"bookPdfFile","Book PDF");
-    await loadStoredPdfs().catch(()=>{});
-  }catch(error){storageFail(error)}
-};
-$("deleteBookPdf").onclick=async()=>{
-  try{
-    const id=$("storageBookId").value;
-    if(!id)throw new Error("Select a book first.");
-    await runStorageDelete(`/storage/books/${encodeURIComponent(id)}/pdf`,"book PDF");
-    await loadStoredPdfs().catch(()=>{});
-  }catch(error){storageFail(error)}
-};
-$("uploadPageImage").onclick=async()=>{
-  try{
-    const id=$("storagePageId").value;
-    if(!id)throw new Error("Select a page first.");
-    const file=$("pageImageFile").files[0];
-    if(!file)throw new Error("Select an image file.");
-    if(file.size>10*1024*1024)throw new Error("Image exceeds the 10 MB limit.");
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Select a JPEG, PNG or WebP image.");
-    await runStorageUpload(`/storage/pages/${encodeURIComponent(id)}/image`,"pageImageFile","Page image");
-  }catch(error){storageFail(error)}
-};
-$("deletePageImage").onclick=async()=>{
-  try{
-    const id=$("storagePageId").value;
-    if(!id)throw new Error("Select a page first.");
-    await runStorageDelete(`/storage/pages/${encodeURIComponent(id)}/image`,"page image");
-  }catch(error){storageFail(error)}
-};
-</script>
-<script src="/web/ai_tutor.js"></script>
-<script src="/web/student_ai_tutor.js"></script>
+<script src="/web/js/core/state.js"></script>
+<script src="/web/js/core/helpers.js"></script>
+<script src="/web/js/features/reading-timer.js"></script>
+<script src="/web/js/core/api.js"></script>
+<script src="/web/js/features/navigation.js"></script>
+<script src="/web/js/features/theme.js"></script>
+<script src="/web/js/features/recent-books.js"></script>
+<script src="/web/js/features/session.js"></script>
+<script src="/web/js/features/security.js"></script>
+<script src="/web/js/features/profiles.js"></script>
+<script src="/web/js/features/family.js"></script>
+<script src="/web/js/features/curriculum-explorer.js"></script>
+<script src="/web/js/features/curriculum-reader.js"></script>
+<script src="/web/js/features/tasks.js"></script>
+<script src="/web/js/features/admin-books.js"></script>
+<script src="/web/js/features/admin-crud.js"></script>
+<script src="/web/js/features/admin-tabs.js"></script>
+<script src="/web/js/features/users.js"></script>
+<script src="/web/js/features/admin-files.js"></script>
+<script src="/web/js/tutor/module-loader.js"></script>
+<script src="/web/js/tutor/expressions.js"></script>
+<script src="/web/js/tutor/visemes.js"></script>
+<script src="/web/js/tutor/audio-source.js"></script>
+<script src="/web/js/tutor/speech-fallback.js"></script>
+<script src="/web/js/tutor/lipsync-player.js"></script>
+<script src="/web/js/tutor/mouth-renderer.js"></script>
+<script src="/web/js/tutor/avatar-view.js"></script>
+<script src="/web/js/tutor/admin/admin-tutor.js"></script>
+<script src="/web/js/tutor/admin/lab.js"></script>
+<script src="/web/js/tutor/student/namespace.js"></script>
+<script src="/web/js/tutor/student/stage.js"></script>
+<script src="/web/js/tutor/student/voice.js"></script>
+<script src="/web/js/tutor/student/chat.js"></script>
+<script src="/web/js/tutor/student/session.js"></script>
+<script src="/web/js/tutor/student/index.js"></script>
 </body>
 </html>

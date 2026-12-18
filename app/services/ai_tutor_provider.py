@@ -9,6 +9,71 @@ class AIProviderError(Exception):
     pass
 
 
+EMOTION_INSTRUCTION = (
+    "Begin every reply with exactly one expression tag, chosen from "
+    "[[emotion:smile]], [[emotion:worry]], [[emotion:angry]], "
+    "[[emotion:thinking]] or [[emotion:listening]]. "
+    "Use smile when encouraging or praising, worry when the student seems "
+    "stuck or discouraged, thinking when working through a hard idea, "
+    "listening when you ask the student a question, and angry only to "
+    "firmly but kindly discourage cheating or rude language. "
+    "Never mention or explain the tag."
+)
+
+
+def build_chat_messages(
+    *,
+    persona: str,
+    language: str,
+    message: str,
+    conversation_history: list[dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
+    """Chat messages shared by external APIs and local models."""
+    if language == "Urdu":
+        language_instruction = (
+            "You MUST reply entirely in natural Urdu using Urdu script "
+            "(اردو رسم الخط). Do not reply in English or Roman Urdu. "
+            "Keep technical terms in English only when necessary, and "
+            "explain them in Urdu. Continue using Urdu script throughout."
+        )
+    else:
+        language_instruction = (
+            "Reply in clear, natural English. Use language appropriate for a student."
+        )
+
+    return [
+        {
+            "role": "system",
+            "content": (
+                "You are a student learning tutor. "
+                f"Your persona: {persona}\n"
+                f"{language_instruction}\n"
+                "Explain concepts clearly and appropriately for a student. "
+                "Do not claim to have performed actions you have not performed.\n"
+                f"{EMOTION_INSTRUCTION}"
+            ),
+        },
+        *(conversation_history or []),
+        {"role": "user", "content": message},
+    ]
+
+
+def extract_answer_text(content) -> str:
+    """Normalise string or content-part replies into plain text."""
+    if isinstance(content, str):
+        return content.strip()
+
+    if isinstance(content, list):
+        text_parts = [
+            part.get("text", "")
+            for part in content
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        ]
+        return "\n".join(part for part in text_parts if part.strip()).strip()
+
+    return ""
+
+
 def generate_ai_response(
     *,
     endpoint_url: str,
@@ -24,34 +89,14 @@ def generate_ai_response(
     if not url.endswith("/chat/completions"):
         url += "/chat/completions"
 
-    if language == "Urdu":
-        language_instruction = (
-            "You MUST reply entirely in natural Urdu using Urdu script "
-            "(اردو رسم الخط). Do not reply in English or Roman Urdu. "
-            "Keep technical terms in English only when necessary, and "
-            "explain them in Urdu. Continue using Urdu script throughout."
-        )
-    else:
-        language_instruction = (
-            "Reply in clear, natural English. Use language appropriate for a student."
-        )
-
     payload = {
         "model": model_name,
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You are a student learning tutor. "
-                    f"Your persona: {persona}\n"
-                    f"{language_instruction}\n"
-                    "Explain concepts clearly and appropriately for a student. "
-                    "Do not claim to have performed actions you have not performed."
-                ),
-            },
-            *(conversation_history or []),
-            {"role": "user", "content": message},
-        ],
+        "messages": build_chat_messages(
+            persona=persona,
+            language=language,
+            message=message,
+            conversation_history=conversation_history,
+        ),
         "temperature": 0.7,
         "max_tokens": 1000,
     }
@@ -87,18 +132,7 @@ def generate_ai_response(
             response_message = {}
 
         content = response_message.get("content")
-        answer = ""
-
-        if isinstance(content, str):
-            answer = content.strip()
-
-        elif isinstance(content, list):
-            text_parts = [
-                part.get("text", "")
-                for part in content
-                if isinstance(part, dict) and isinstance(part.get("text"), str)
-            ]
-            answer = "\n".join(part for part in text_parts if part.strip()).strip()
+        answer = extract_answer_text(content)
 
         if not answer:
             logger.warning(

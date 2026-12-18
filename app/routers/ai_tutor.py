@@ -1,13 +1,22 @@
+import base64
 import os
 import uuid
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import dotenv_values
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Request,
+    UploadFile,
+)
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -16,6 +25,7 @@ from app.models.ai_tutor import AIModelConfig, Avatar, AvatarMessage, AvatarSess
 from app.models.family import StudentProfile
 from app.models.user import User
 from app.schemas.ai_tutor import (
+    GESTURE_NAMES,
     AIModelConfigCreate,
     AIModelConfigRead,
     AIModelConfigUpdate,
@@ -24,16 +34,24 @@ from app.schemas.ai_tutor import (
     AvatarSessionCreate,
     AvatarSessionRead,
     AvatarUpdate,
+    GestureTestRequest,
+    GestureTestResponse,
+    ModelTestResponse,
+    SpeechPreviewRequest,
+    SpeechResponse,
     StudentAvatarRead,
     StudentChatMessageRead,
     StudentChatRequest,
     StudentChatResponse,
     StudentSessionHistoryRead,
 )
+from app.services import local_models, speech_synthesis
 from app.services.ai_tutor_provider import (
     AIProviderError,
     generate_ai_response,
 )
+from app.services.avatar_emotion import resolve_emotion
+from app.services.avatar_gestures import build_gesture_payload
 from app.services.object_storage import ObjectStorage, ObjectStorageError
 
 router = APIRouter(prefix="/ai-tutor/admin", tags=["AI Tutor Administration"])
@@ -73,6 +91,178 @@ def get_model_or_404(db: Session, model_id: uuid.UUID) -> AIModelConfig:
     if model is None:
         raise HTTPException(status_code=404, detail="AI model configuration not found.")
     return model
+
+
+def absolute_url(request: Request, signed_url: str) -> str:
+    """Local storage returns relative links; make them absolute for clients."""
+    if signed_url.startswith(("http://", "https://")):
+        return signed_url
+    return str(request.base_url).rstrip("/") + signed_url
+
+
+def sign_asset_url(request: Request, storage: ObjectStorage, key: str) -> str:
+    try:
+        return absolute_url(request, storage.generate_signed_url(key))
+    except ObjectStorageError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not generate avatar asset URL.",
+        ) from exc
+
+
+def read_validated_image(file: UploadFile) -> tuple[bytes, str, str]:
+    """Read an uploaded avatar image and verify its type, size and signature.
+
+    Returns ``(bytes, extension, content_type)``.
+    """
+    if file.content_type not in ALLOWED_AVATAR_IMAGES:
+        raise HTTPException(
+            status_code=415,
+            detail="Only JPEG, PNG, and WebP avatar images are allowed.",
+        )
+
+    file_bytes = file.file.read(MAX_AVATAR_SIZE + 1)
+
+    if len(file_bytes) > MAX_AVATAR_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="Avatar image exceeds the 10 MB limit.",
+        )
+
+    extension, signature = ALLOWED_AVATAR_IMAGES[file.content_type]
+
+    valid_signature = (
+        file_bytes.startswith(signature)
+        if signature is not None
+        else (
+            len(file_bytes) >= 12
+            and file_bytes.startswith(b"RIFF")
+            and file_bytes[8:12] == b"WEBP"
+        )
+    )
+
+    if not valid_signature:
+        raise HTTPException(
+            status_code=400,
+            detail="Image content does not match its declared type.",
+        )
+
+    return file_bytes, extension, file.content_type
+
+
+def delete_storage_keys(storage: ObjectStorage, keys) -> None:
+    """Best-effort cleanup; the database no longer references these files."""
+    for key in keys:
+        if not key:
+            continue
+        try:
+            storage.delete_file(key)
+        except ObjectStorageError:
+            pass
+
+
+def resolve_api_key(model_config: AIModelConfig) -> str | None:
+    """Find the API key for an external model without ever storing it."""
+    env_name = model_config.api_key_env or ""
+    api_key = os.environ.get(env_name)
+
+    if not api_key and env_name:
+        env_file = Path(__file__).resolve().parents[2] / ".env"
+        api_key = dotenv_values(env_file).get(env_name)
+
+    if (
+        not api_key
+        and model_config.api_key_env == "OPENAI_API_KEY"
+        and settings.openai_api_key is not None
+    ):
+        api_key = settings.openai_api_key.get_secret_value()
+
+    return api_key
+
+
+def run_model(
+    model_config: AIModelConfig,
+    *,
+    persona: str,
+    language: str,
+    message: str,
+    conversation_history: list[dict[str, str]] | None = None,
+) -> str:
+    """Generate a reply with whichever kind of model is configured."""
+    if model_config.model_type == "external":
+        api_key = resolve_api_key(model_config)
+
+        if not api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="The configured AI API key is unavailable.",
+            )
+
+        try:
+            return generate_ai_response(
+                endpoint_url=model_config.endpoint_url,
+                api_key=api_key,
+                model_name=model_config.model_name,
+                persona=persona,
+                language=language,
+                message=message,
+                conversation_history=conversation_history,
+            )
+        except AIProviderError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    try:
+        model_path = local_models.require_ready_model_file(model_config)
+    except local_models.LocalModelError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    try:
+        return local_models.generate_local_response(
+            model_path=model_path,
+            persona=persona,
+            language=language,
+            message=message,
+            conversation_history=conversation_history,
+        )
+    except local_models.LocalInferenceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+def speech_response(text: str, language: str) -> SpeechResponse:
+    """Synthesise ``text`` and shape it for the API."""
+    try:
+        result = speech_synthesis.synthesize(text, language)
+    except speech_synthesis.SpeechUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except speech_synthesis.SpeechSynthesisError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return SpeechResponse(
+        language=result.language,
+        sample_rate=result.sample_rate,
+        duration_ms=result.duration_ms,
+        audio_base64=base64.b64encode(result.wav_bytes).decode("ascii"),
+        visemes=result.visemes,
+        energy_hop_ms=speech_synthesis.ENERGY_HOP_MS,
+        energy=result.energy,
+    )
+
+
+def find_usable_model(db: Session) -> AIModelConfig | None:
+    """Newest active model that can answer right now."""
+    candidates = db.scalars(
+        select(AIModelConfig)
+        .where(AIModelConfig.is_active.is_(True))
+        .order_by(AIModelConfig.created_at.desc())
+    ).all()
+
+    for candidate in candidates:
+        if candidate.model_type == "external":
+            return candidate
+        if candidate.model_type == "local" and candidate.download_status == "ready":
+            return candidate
+
+    return None
 
 
 # -------------------------------------------------------------------
@@ -144,14 +334,14 @@ def delete_avatar(
             detail="Avatar cannot be deleted because it has learning sessions.",
         )
 
-    old_key = avatar.asset_storage_key
+    old_keys = [avatar.asset_storage_key, *(avatar.gesture_asset_keys or {}).values()]
     db.delete(avatar)
     db.commit()
 
-    if old_key:
+    if any(old_keys):
         try:
-            get_storage().delete_file(old_key)
-        except ObjectStorageError:
+            delete_storage_keys(get_storage(), old_keys)
+        except HTTPException:
             # The database reference is already removed.
             pass
 
@@ -166,38 +356,7 @@ def upload_avatar_asset(
     admin: User = Admin,
 ):
     avatar = get_avatar_or_404(db, avatar_id)
-
-    if file.content_type not in ALLOWED_AVATAR_IMAGES:
-        raise HTTPException(
-            status_code=415,
-            detail="Only JPEG, PNG, and WebP avatar images are allowed.",
-        )
-
-    file_bytes = file.file.read(MAX_AVATAR_SIZE + 1)
-
-    if len(file_bytes) > MAX_AVATAR_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="Avatar image exceeds the 10 MB limit.",
-        )
-
-    extension, signature = ALLOWED_AVATAR_IMAGES[file.content_type]
-
-    valid_signature = (
-        file_bytes.startswith(signature)
-        if signature is not None
-        else (
-            len(file_bytes) >= 12
-            and file_bytes.startswith(b"RIFF")
-            and file_bytes[8:12] == b"WEBP"
-        )
-    )
-
-    if not valid_signature:
-        raise HTTPException(
-            status_code=400,
-            detail="Image content does not match its declared type.",
-        )
+    file_bytes, extension, content_type = read_validated_image(file)
 
     storage_key = f"avatars/{avatar.id}/{uuid.uuid4()}{extension}"
     storage = get_storage()
@@ -206,7 +365,7 @@ def upload_avatar_asset(
         storage.upload_file(
             file_bytes=file_bytes,
             object_key=storage_key,
-            content_type=file.content_type,
+            content_type=content_type,
         )
     except ObjectStorageError as exc:
         raise HTTPException(
@@ -271,6 +430,116 @@ def get_avatar_asset_url(
     }
 
 
+@router.post("/avatars/{avatar_id}/gestures/{gesture}/asset")
+def upload_gesture_asset(
+    avatar_id: uuid.UUID,
+    gesture: str,
+    file: UploadFile = File(...),
+    db: Session = DB,
+    admin: User = Admin,
+):
+    """Upload the image shown for one gesture (smile, worry, ...)."""
+    if gesture not in GESTURE_NAMES:
+        raise HTTPException(status_code=404, detail="Unsupported gesture name.")
+
+    avatar = get_avatar_or_404(db, avatar_id)
+    file_bytes, extension, content_type = read_validated_image(file)
+
+    storage_key = f"avatars/{avatar.id}/gestures/{gesture}-{uuid.uuid4()}{extension}"
+    storage = get_storage()
+
+    try:
+        storage.upload_file(
+            file_bytes=file_bytes,
+            object_key=storage_key,
+            content_type=content_type,
+        )
+    except ObjectStorageError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Gesture image upload failed.",
+        ) from exc
+
+    gesture_keys = dict(avatar.gesture_asset_keys or {})
+    old_key = gesture_keys.get(gesture)
+    gesture_keys[gesture] = storage_key
+    avatar.gesture_asset_keys = gesture_keys
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        delete_storage_keys(storage, [storage_key])
+        raise
+
+    delete_storage_keys(storage, [old_key])
+
+    return {
+        "message": "Gesture image uploaded successfully.",
+        "avatar_id": str(avatar.id),
+        "gesture": gesture,
+        "storage_key": storage_key,
+    }
+
+
+@router.delete("/avatars/{avatar_id}/gestures/{gesture}/asset")
+def delete_gesture_asset(
+    avatar_id: uuid.UUID,
+    gesture: str,
+    db: Session = DB,
+    admin: User = Admin,
+):
+    if gesture not in GESTURE_NAMES:
+        raise HTTPException(status_code=404, detail="Unsupported gesture name.")
+
+    avatar = get_avatar_or_404(db, avatar_id)
+    gesture_keys = dict(avatar.gesture_asset_keys or {})
+    old_key = gesture_keys.pop(gesture, None)
+
+    if old_key is None:
+        raise HTTPException(status_code=404, detail="Gesture image not found.")
+
+    avatar.gesture_asset_keys = gesture_keys or None
+    db.commit()
+
+    delete_storage_keys(get_storage(), [old_key])
+
+    return {"message": "Gesture image deleted successfully."}
+
+
+@router.post(
+    "/avatars/{avatar_id}/gestures/test",
+    response_model=GestureTestResponse,
+)
+def test_avatar_gesture(
+    avatar_id: uuid.UUID,
+    payload: GestureTestRequest,
+    request: Request,
+    db: Session = DB,
+    admin: User = Admin,
+):
+    """Return the exact payload a student's client receives for a gesture."""
+    avatar = get_avatar_or_404(db, avatar_id)
+    storage = get_storage()
+
+    gesture = build_gesture_payload(
+        avatar,
+        payload.gesture,
+        lambda key: sign_asset_url(request, storage, key),
+    )
+
+    return {"gesture": gesture, "speaking": payload.speaking}
+
+
+@router.post("/speech/preview", response_model=SpeechResponse)
+def preview_speech(
+    payload: SpeechPreviewRequest,
+    admin: User = Admin,
+):
+    """Speak sample text so an admin can check lip-sync for a language."""
+    return speech_response(payload.text, payload.language)
+
+
 # -------------------------------------------------------------------
 # AI model configuration administration
 # -------------------------------------------------------------------
@@ -326,10 +595,20 @@ def update_model_config(
         "endpoint_url": model_config.endpoint_url,
         "api_key_env": model_config.api_key_env,
         "local_model_path": model_config.local_model_path,
+        "download_url": model_config.download_url,
+        "expected_sha256": model_config.expected_sha256,
         "download_status": model_config.download_status,
         "is_active": model_config.is_active,
     }
     merged_config.update(update_data)
+
+    if local_models.is_download_running(model_config.id) and (
+        {"local_model_path", "download_url", "expected_sha256"} & update_data.keys()
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Cancel the running download before changing its settings.",
+        )
 
     try:
         AIModelConfigCreate.model_validate(merged_config)
@@ -354,9 +633,141 @@ def delete_model_config(
     admin: User = Admin,
 ):
     model_config = get_model_or_404(db, model_id)
+
+    if local_models.is_download_running(model_config.id):
+        raise HTTPException(
+            status_code=409,
+            detail="Cancel the running download before deleting this model.",
+        )
+
+    if model_config.model_type == "local":
+        try:
+            local_models.delete_model_files(model_config)
+        except local_models.LocalModelError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
     db.delete(model_config)
     db.commit()
     return {"message": "AI model configuration deleted successfully."}
+
+
+@router.post("/models/{model_id}/download", response_model=AIModelConfigRead)
+def start_model_download(
+    model_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    db: Session = DB,
+    admin: User = Admin,
+):
+    """Start downloading a local model in the background."""
+    model_config = get_model_or_404(db, model_id)
+
+    if model_config.model_type != "local":
+        raise HTTPException(
+            status_code=422,
+            detail="Only local models can be downloaded.",
+        )
+
+    if not model_config.download_url:
+        raise HTTPException(
+            status_code=422,
+            detail="Set a download_url before starting a download.",
+        )
+
+    if local_models.is_download_running(model_config.id):
+        raise HTTPException(status_code=409, detail="A download is already running.")
+
+    try:
+        local_models.validate_download_url(model_config.download_url)
+        local_models.resolve_model_path(model_config.local_model_path)
+    except local_models.LocalModelError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    model_config.download_status = "downloading"
+    model_config.download_error = None
+    model_config.downloaded_bytes = 0
+    model_config.total_bytes = None
+    db.commit()
+    db.refresh(model_config)
+
+    session_factory = sessionmaker(
+        bind=db.get_bind(), autoflush=False, autocommit=False
+    )
+    background_tasks.add_task(
+        local_models.run_download, model_config.id, session_factory
+    )
+
+    return model_config
+
+
+@router.post("/models/{model_id}/download/cancel", response_model=AIModelConfigRead)
+def cancel_model_download(
+    model_id: uuid.UUID,
+    db: Session = DB,
+    admin: User = Admin,
+):
+    model_config = get_model_or_404(db, model_id)
+
+    if not local_models.request_cancel(model_config.id):
+        raise HTTPException(status_code=409, detail="No download is running.")
+
+    return model_config
+
+
+@router.delete("/models/{model_id}/files", response_model=AIModelConfigRead)
+def delete_downloaded_model_files(
+    model_id: uuid.UUID,
+    db: Session = DB,
+    admin: User = Admin,
+):
+    """Remove the downloaded file from the server but keep the configuration."""
+    model_config = get_model_or_404(db, model_id)
+
+    if model_config.model_type != "local":
+        raise HTTPException(status_code=422, detail="Only local models have files.")
+
+    if local_models.is_download_running(model_config.id):
+        raise HTTPException(
+            status_code=409,
+            detail="Cancel the running download first.",
+        )
+
+    try:
+        local_models.delete_model_files(model_config)
+    except local_models.LocalModelError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    model_config.download_status = "pending" if model_config.download_url else "failed"
+    model_config.download_error = (
+        None if model_config.download_url else "Files removed."
+    )
+    model_config.downloaded_bytes = 0
+    model_config.total_bytes = None
+    model_config.is_active = False
+    db.commit()
+    db.refresh(model_config)
+
+    return model_config
+
+
+@router.post("/models/{model_id}/test", response_model=ModelTestResponse)
+def test_model_configuration(
+    model_id: uuid.UUID,
+    db: Session = DB,
+    admin: User = Admin,
+):
+    """Send a short prompt to confirm the model really answers."""
+    model_config = get_model_or_404(db, model_id)
+
+    prompt = "Greet the student in one short, friendly sentence."
+    answer = run_model(
+        model_config,
+        persona="A warm, encouraging tutor.",
+        language="English",
+        message=prompt,
+    )
+    emotion, clean_answer = resolve_emotion(prompt, answer)
+
+    return {"ok": True, "answer": clean_answer, "emotion": emotion}
 
 
 # -------------------------------------------------------------------
@@ -377,24 +788,31 @@ def list_student_avatars(
     ).all()
 
     results = []
+    storage = None
 
     for avatar in avatars:
         image_url = None
+        gesture_images = {}
 
-        if avatar.asset_storage_key:
+        if avatar.asset_storage_key or avatar.gesture_asset_keys:
+            storage = storage or get_storage()
+
             try:
-                signed_url = get_storage().generate_signed_url(avatar.asset_storage_key)
+                if avatar.asset_storage_key:
+                    image_url = absolute_url(
+                        request,
+                        storage.generate_signed_url(avatar.asset_storage_key),
+                    )
+
+                for gesture, key in (avatar.gesture_asset_keys or {}).items():
+                    gesture_images[gesture] = absolute_url(
+                        request, storage.generate_signed_url(key)
+                    )
             except ObjectStorageError as exc:
                 raise HTTPException(
                     status_code=503,
                     detail="Could not load tutor avatar images.",
                 ) from exc
-
-            image_url = (
-                signed_url
-                if signed_url.startswith(("http://", "https://"))
-                else str(request.base_url).rstrip("/") + signed_url
-            )
 
         results.append(
             StudentAvatarRead(
@@ -403,6 +821,8 @@ def list_student_avatars(
                 persona=avatar.persona,
                 gestures=avatar.gestures,
                 image_url=image_url,
+                gesture_images=gesture_images,
+                mouth_anchor=avatar.mouth_anchor,
             )
         )
 
@@ -434,15 +854,7 @@ def start_student_session(
         profile.preferred_language if profile else "English"
     )
 
-    active_model = db.scalar(
-        select(AIModelConfig)
-        .where(
-            AIModelConfig.is_active.is_(True),
-            AIModelConfig.model_type == "external",
-        )
-        .order_by(AIModelConfig.created_at.desc())
-        .limit(1)
-    )
+    active_model = find_usable_model(db)
 
     session = AvatarSession(
         user_id=student.id,
@@ -517,6 +929,7 @@ def get_student_chat_history(
 def student_chat(
     session_id: uuid.UUID,
     payload: StudentChatRequest,
+    request: Request,
     db: Session = DB,
     student: User = Student,
 ):
@@ -541,34 +954,10 @@ def student_chat(
 
     model_config = db.get(AIModelConfig, session.model_config_id)
 
-    if (
-        model_config is None
-        or not model_config.is_active
-        or model_config.model_type != "external"
-    ):
+    if model_config is None or not model_config.is_active:
         raise HTTPException(
             status_code=503,
-            detail="The session's external AI model is unavailable.",
-        )
-
-    env_name = model_config.api_key_env or ""
-    api_key = os.environ.get(env_name)
-
-    if not api_key and env_name:
-        env_file = Path(__file__).resolve().parents[2] / ".env"
-        api_key = dotenv_values(env_file).get(env_name)
-
-    if (
-        not api_key
-        and model_config.api_key_env == "OPENAI_API_KEY"
-        and settings.openai_api_key is not None
-    ):
-        api_key = settings.openai_api_key.get_secret_value()
-
-    if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="The configured AI API key is unavailable.",
+            detail="The session's AI model is unavailable.",
         )
 
     avatar = db.get(Avatar, session.avatar_id)
@@ -586,21 +975,38 @@ def student_chat(
         {"role": item.role, "content": item.content} for item in reversed(history)
     ]
 
-    try:
-        answer = generate_ai_response(
-            endpoint_url=model_config.endpoint_url,
-            api_key=api_key,
-            model_name=model_config.model_name,
-            persona=avatar.persona,
-            language=session.language,
-            message=payload.message,
-            conversation_history=conversation_history,
+    # The page the student is reading is sent to the model with the question,
+    # but only the question itself is stored in the conversation history.
+    model_message = payload.message
+
+    if payload.page_context is not None:
+        context = payload.page_context
+        model_message = (
+            f"I am studying {context.book_title or 'my curriculum'}"
+            f"{', chapter ' + context.chapter_title if context.chapter_title else ''}"
+            f", page {context.page_no}.\n"
+            f"Page content:\n{context.text}\n\n"
+            f"Student question: {payload.message}"
         )
-    except AIProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    raw_answer = run_model(
+        model_config,
+        persona=avatar.persona,
+        language=session.language,
+        message=model_message,
+        conversation_history=conversation_history,
+    )
+    emotion, answer = resolve_emotion(payload.message, raw_answer)
 
     message_time = datetime.now(UTC)
 
+    assistant_message = AvatarMessage(
+        session_id=session.id,
+        role="assistant",
+        content=answer,
+        emotion=emotion,
+        created_at=message_time + timedelta(microseconds=1),
+    )
     db.add_all(
         [
             AvatarMessage(
@@ -609,22 +1015,65 @@ def student_chat(
                 content=payload.message,
                 created_at=message_time,
             ),
-            AvatarMessage(
-                session_id=session.id,
-                role="assistant",
-                content=answer,
-                created_at=message_time + timedelta(microseconds=1),
-            ),
+            assistant_message,
         ]
     )
 
     db.commit()
 
+    storage = None
+    if avatar.asset_storage_key or avatar.gesture_asset_keys:
+        storage = get_storage()
+
+    gesture = build_gesture_payload(
+        avatar,
+        emotion,
+        lambda key: sign_asset_url(request, storage, key),
+    )
+
     return StudentChatResponse(
         session_id=session.id,
+        message_id=assistant_message.id,
         language=session.language,
         answer=answer,
+        emotion=emotion,
+        gesture=gesture,
     )
+
+
+@student_router.post(
+    "/sessions/{session_id}/messages/{message_id}/speech",
+    response_model=SpeechResponse,
+)
+def speak_tutor_message(
+    session_id: uuid.UUID,
+    message_id: uuid.UUID,
+    db: Session = DB,
+    student: User = Student,
+):
+    """Audio and viseme timeline for one of the tutor's own replies.
+
+    Only replies in the student's own sessions can be spoken, so this cannot
+    be used as a general text-to-speech service or to read other students'
+    conversations.
+    """
+    message = db.scalar(
+        select(AvatarMessage)
+        .join(AvatarSession, AvatarSession.id == AvatarMessage.session_id)
+        .where(
+            AvatarMessage.id == message_id,
+            AvatarMessage.session_id == session_id,
+            AvatarMessage.role == "assistant",
+            AvatarSession.user_id == student.id,
+        )
+    )
+
+    if message is None:
+        raise HTTPException(status_code=404, detail="Tutor message not found.")
+
+    session = db.get(AvatarSession, session_id)
+
+    return speech_response(message.content, session.language)
 
 
 @student_router.get(

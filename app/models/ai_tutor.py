@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -19,6 +20,7 @@ from app.core.database import Base
 
 class Avatar(Base):
     __tablename__ = "avatars"
+    __table_args__ = (Index("ix_avatars_is_active", "is_active"),)
 
     id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid4
@@ -27,6 +29,11 @@ class Avatar(Base):
     persona: Mapped[str] = mapped_column(Text, nullable=False)
     gestures: Mapped[dict] = mapped_column(JSON, nullable=False)
     asset_storage_key: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    # Optional per-gesture images: {"smile": "<storage key>", ...}
+    gesture_asset_keys: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Where the animated mouth sits on a custom image, as fractions of the
+    # image size: {"x": 0.5, "y": 0.7, "width": 0.2}
+    mouth_anchor: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
@@ -43,6 +50,7 @@ class Avatar(Base):
 
 class AIModelConfig(Base):
     __tablename__ = "ai_model_configs"
+    __table_args__ = (Index("ix_ai_model_configs_is_active", "is_active"),)
 
     id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid4
@@ -59,6 +67,14 @@ class AIModelConfig(Base):
         default="not_required",
         server_default="not_required",
     )
+    # Local model download management
+    download_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    expected_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    downloaded_bytes: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    total_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    download_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
@@ -116,6 +132,8 @@ class AvatarMessage(Base):
     )
     role: Mapped[str] = mapped_column(String(20), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    # Gesture the tutor used for an assistant message (replayed from history)
+    emotion: Mapped[str | None] = mapped_column(String(20), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

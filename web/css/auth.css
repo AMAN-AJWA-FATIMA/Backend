@@ -1,0 +1,12 @@
+/* Sign-in / registration cards. */
+.auth-wrap { max-width: 860px; margin: 28px auto; }
+.auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.auth-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px;
+  box-shadow: var(--card-shadow);
+}
+.auth-grid .auth-card:first-child { border-top: 4px solid var(--plum); }
+.auth-grid .auth-card:nth-child(2) { border-top: 4px solid var(--sage); }
+.auth-card h2 { font-weight: 500; font-size: 1.4rem; margin: 0 0 14px; }
+
+footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .85rem; }

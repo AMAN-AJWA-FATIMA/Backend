@@ -1,0 +1,34 @@
+/* Design tokens, reset and typography (light/dark themes). */
+:root {
+  color-scheme: light;
+  --bg: #eef3ee; --surface: #fbfdfb; --ink: #1f2a24; --muted: #66756c; --line: #d9e3db; --line-hover: #b9c9be;
+  --plum: #7a2e6b; --plum-hover: #5f2253; --sage: #2f6f5e; --blush: #f3d9e6; --mint: #cfe8dc;
+  --code-bg: #2a1a27; --code-ink: #f4e6ef; --heading: #5f2253; --accent-ink: #7a2e6b;
+  --field: #ffffff; --danger: #b33a45; --warn: #9a6720;
+  --card-shadow: 0 1px 0 #fff inset, 0 18px 40px -26px rgba(95, 34, 83, .35);
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141a16; --surface: #1d2520; --ink: #e7efe9; --muted: #9aaba1; --line: #2f3b34; --line-hover: #44564b;
+  --plum: #a8478f; --plum-hover: #bd58a5; --sage: #7fc4ad; --blush: #3a2236; --mint: #1f3a31;
+  --code-bg: #0e0b0e; --heading: #eab4dc; --accent-ink: #eab4dc;
+  --field: #151c18; --danger: #e28b92; --warn: #d8b272;
+  --card-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px -26px rgba(0, 0, 0, .8);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink); min-height: 100vh;
+  background:
+    radial-gradient(520px 380px at 8% 6%, var(--blush), transparent 70%),
+    radial-gradient(560px 420px at 94% 12%, var(--mint), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+a { color: var(--sage); }
+h1, h2, h3, h4 { font-family: "Fraunces", Georgia, serif; }
+
+.shell { max-width: 1240px; margin: 0 auto; padding: 40px 24px 60px; }
+.hidden { display: none !important; }

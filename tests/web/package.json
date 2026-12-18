@@ -1,0 +1,11 @@
+{
+  "name": "tutor-web-tests",
+  "private": true,
+  "description": "Test-only tooling for the tutor lip-sync code. Nothing here ships to users.",
+  "scripts": {
+    "test": "node --test lipsync.test.js mouth-renderer.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

@@ -28,5 +28,6 @@ __pycache__/
 .postman/
 postman/globals/
 
-# Local setup helper
-/setup_authentication.sh
+# Node.js test dependencies and generated speech fixtures
+tests/web/node_modules/
+tests/web/fixtures/

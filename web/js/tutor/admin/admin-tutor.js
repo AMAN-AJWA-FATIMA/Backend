@@ -46,76 +46,8 @@
 
 
 function setAdminAvatarExpression(svg, expression) {
-  const expressions = {
-    smile: {
-      leftBrow: "M257 213 Q286 194 317 210",
-      rightBrow: "M402 210 Q432 194 462 213",
-      leftEye: [16, 21],
-      rightEye: [16, 21],
-      mouth: "M319 331 Q357 360 399 331"
-    },
-    worry: {
-      leftBrow: "M257 207 Q286 224 317 210",
-      rightBrow: "M402 210 Q432 224 462 207",
-      leftEye: [13, 17],
-      rightEye: [13, 17],
-      mouth: "M319 350 Q357 319 399 350"
-    },
-    angry: {
-      leftBrow: "M257 222 Q286 194 317 204",
-      rightBrow: "M402 204 Q432 194 462 222",
-      leftEye: [16, 12],
-      rightEye: [16, 12],
-      mouth: "M319 345 Q357 333 399 345"
-    },
-    thinking: {
-      leftBrow: "M257 207 Q286 188 317 205",
-      rightBrow: "M402 216 Q432 216 462 213",
-      leftEye: [12, 17],
-      rightEye: [12, 17],
-      mouth: "M339 340 Q357 328 380 338"
-    },
-    listening: {
-      leftBrow: "M257 205 Q286 188 317 205",
-      rightBrow: "M402 205 Q432 188 462 205",
-      leftEye: [16, 23],
-      rightEye: [16, 23],
-      mouth: "M339 340 Q357 348 375 340"
-    }
-  };
-
-  const shape = expressions[expression] || expressions.smile;
-  const face = svg.querySelector('path.skin[d^="M230 170"]');
-  face?.classList.toggle("face-angry", expression === "angry");
-
-  const brows = [
-    svg.querySelector(".brow.left") || svg.querySelector('path[d^="M257 213"]'),
-    svg.querySelector(".brow.right") || svg.querySelector('path[d^="M402 210"]')
-  ];
-
-  brows[0]?.classList.add("brow", "left");
-  brows[1]?.classList.add("brow", "right");
-  brows[0]?.setAttribute("d", shape.leftBrow);
-  brows[1]?.setAttribute("d", shape.rightBrow);
-
-  const eyes = [
-    svg.querySelector(".eye.left") || svg.querySelector('ellipse[cx="293"]'),
-    svg.querySelector(".eye.right") || svg.querySelector('ellipse[cx="423"]')
-  ];
-
-  eyes[0]?.classList.add("eye", "left");
-  eyes[1]?.classList.add("eye", "right");
-
-  eyes[0]?.setAttribute("rx", shape.leftEye[0]);
-  eyes[0]?.setAttribute("ry", shape.leftEye[1]);
-  eyes[1]?.setAttribute("rx", shape.rightEye[0]);
-  eyes[1]?.setAttribute("ry", shape.rightEye[1]);
-
-  const mouth = svg.querySelector("#mouth-smile");
-  mouth?.classList.add("mouth-shape");
-  mouth?.setAttribute("d", shape.mouth);
-
-  svg.dataset.expression = expression;
+  // Same faces the students see: one shared table (js/tutor/expressions.js).
+  window.TutorLipSync.expressions.applyExpression(svg, expression);
 }
 
   function resetAvatarForm() {
@@ -171,6 +103,7 @@ loadGesturePreview();
           <div class="ai-tutor-meta">ID: ${escapeHtml(avatar.id)}</div>
           <div class="ai-tutor-item-actions">
             <button class="btn" type="button" data-avatar-action="edit" data-id="${escapeHtml(avatar.id)}">Edit</button>
+            <button class="btn" type="button" data-avatar-action="lab" data-id="${escapeHtml(avatar.id)}">Test in lab</button>
             <button class="btn" type="button" data-avatar-action="image" data-id="${escapeHtml(avatar.id)}">Upload image</button>
             <button class="btn" type="button" data-avatar-action="view" data-id="${escapeHtml(avatar.id)}">View image</button>
             <button class="btn" type="button" data-avatar-action="toggle" data-id="${escapeHtml(avatar.id)}">${avatar.is_active ? "Deactivate" : "Activate"}</button>
@@ -186,6 +119,34 @@ loadGesturePreview();
       avatars.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join("");
   }
 
+  const formatBytes = bytes => {
+    if (!bytes) return "0 MB";
+    const units = ["B", "KB", "MB", "GB"];
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+    return `${value.toFixed(unit > 1 ? 1 : 0)} ${units[unit]}`;
+  };
+
+  function downloadBlock(model) {
+    if (model.model_type !== "local") return "";
+    const id = escapeHtml(model.id);
+    const downloading = model.download_status === "downloading";
+    const percent = model.download_progress == null ? null : Math.round(model.download_progress * 100);
+    const progress = downloading || model.download_status === "ready"
+      ? `<progress max="1" value="${model.download_progress ?? 0}" ${percent == null ? "" : `aria-label="Download ${percent} percent"`}></progress>
+         <div class="ai-tutor-meta">${formatBytes(model.downloaded_bytes)}${model.total_bytes ? ` of ${formatBytes(model.total_bytes)}` : ""}${percent == null ? "" : ` (${percent}%)`}</div>`
+      : "";
+    const error = model.download_error ? `<div class="ai-tutor-meta ai-tutor-error">${escapeHtml(model.download_error)}</div>` : "";
+    const url = model.download_url ? `<div class="ai-tutor-meta">Source: ${escapeHtml(model.download_url)}</div>` : "";
+    const buttons = [
+      model.download_url && !downloading ? `<button class="btn primary" type="button" data-model-action="download" data-id="${id}">${model.download_status === "ready" ? "Download again" : "Download"}</button>` : "",
+      downloading ? `<button class="btn" type="button" data-model-action="cancel" data-id="${id}">Cancel download</button>` : "",
+      model.download_status === "ready" && !downloading ? `<button class="btn danger" type="button" data-model-action="files" data-id="${id}">Remove file</button>` : "",
+    ].join("");
+    return `${url}${progress}${error}<div class="ai-tutor-item-actions">${buttons}</div>`;
+  }
+
   function renderModels() {
     el("aiModelList").innerHTML = models.length ? models.map(model => `
       <article class="ai-tutor-item">
@@ -195,7 +156,9 @@ loadGesturePreview();
           <div class="ai-tutor-meta">${model.model_type === "external"
             ? `Endpoint: ${escapeHtml(model.endpoint_url)} · Key variable: ${escapeHtml(model.api_key_env)}`
             : `Local path: ${escapeHtml(model.local_model_path)}`}</div>
+          ${downloadBlock(model)}
           <div class="ai-tutor-item-actions">
+            <button class="btn" type="button" data-model-action="test" data-id="${escapeHtml(model.id)}">Test reply</button>
             <button class="btn" type="button" data-model-action="edit" data-id="${escapeHtml(model.id)}">Edit</button>
             <button class="btn" type="button" data-model-action="toggle" data-id="${escapeHtml(model.id)}">${model.is_active ? "Deactivate" : "Activate"}</button>
             <button class="btn danger" type="button" data-model-action="delete" data-id="${escapeHtml(model.id)}">Delete</button>
@@ -207,11 +170,25 @@ loadGesturePreview();
         </div>
       </article>
     `).join("") : emptyState("No AI model configurations yet.");
+    scheduleModelPolling();
+  }
+
+  // While a download runs, refresh the list every 2 seconds to show progress.
+  let pollTimer = null;
+  function scheduleModelPolling() {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    if (!models.some(model => model.download_status === "downloading")) return;
+    pollTimer = setTimeout(() => {
+      if (!roleIs("admin")) return;
+      loadModels().catch(error => reportError("aiModelResult", error));
+    }, 2000);
   }
 
   async function loadAvatars() {
     avatars = await api(`${BASE}/avatars`);
     renderAvatars();
+    window.dispatchEvent(new CustomEvent("tutor-admin-loaded", {detail: {avatars}}));
   }
 
   async function loadModels() {
@@ -250,6 +227,8 @@ loadGesturePreview();
     el("aiModelEndpoint").value = model.endpoint_url || "";
     el("aiModelKeyEnv").value = model.api_key_env || "";
     el("aiModelPath").value = model.local_model_path || "";
+    el("aiModelDownloadUrl").value = model.download_url || "";
+    el("aiModelSha256").value = model.expected_sha256 || "";
     el("aiModelStatus").value = model.download_status;
     el("aiModelActive").checked = model.is_active;
     updateModelFields();
@@ -289,6 +268,10 @@ loadGesturePreview();
     const {id, avatarAction} = {id:button.dataset.id, avatarAction:button.dataset.avatarAction};
     try {
       if (avatarAction === "edit") return editAvatar(id);
+      if (avatarAction === "lab") {
+        window.dispatchEvent(new CustomEvent("tutor-lab-open", {detail: {id}}));
+        return;
+      }
       if (avatarAction === "image") {
         el("aiAssetAvatar").value = id;
         el("aiAvatarImageFile").click();
@@ -370,6 +353,8 @@ GESTURES.forEach(name => {
         payload.api_key_env = el("aiModelKeyEnv").value.trim();
       } else {
         payload.local_model_path = el("aiModelPath").value.trim();
+        payload.download_url = el("aiModelDownloadUrl").value.trim() || null;
+        payload.expected_sha256 = el("aiModelSha256").value.trim() || null;
       }
       const path = selectedModelId
         ? `${BASE}/models/${encodeURIComponent(selectedModelId)}`
@@ -398,6 +383,30 @@ GESTURES.forEach(name => {
         await api(`${BASE}/models/${encodeURIComponent(id)}`, method("PATCH", {is_active:!model.is_active}));
         await loadModels();
         setStatus("Model activation status updated.");
+      } else if (button.dataset.modelAction === "download") {
+        const result = await api(`${BASE}/models/${encodeURIComponent(id)}/download`, {method: "POST"});
+        showResult("aiModelResult", result);
+        await loadModels();
+        setStatus("Model download started.");
+      } else if (button.dataset.modelAction === "cancel") {
+        await api(`${BASE}/models/${encodeURIComponent(id)}/download/cancel`, {method: "POST"});
+        setStatus("Cancelling the download...");
+        await loadModels();
+      } else if (button.dataset.modelAction === "files") {
+        if (!confirm("Remove the downloaded model file from the server? The configuration is kept.")) return;
+        const result = await api(`${BASE}/models/${encodeURIComponent(id)}/files`, {method: "DELETE"});
+        showResult("aiModelResult", result);
+        await loadModels();
+        setStatus("Downloaded model file removed.");
+      } else if (button.dataset.modelAction === "test") {
+        button.disabled = true;
+        try {
+          const result = await api(`${BASE}/models/${encodeURIComponent(id)}/test`, {method: "POST"});
+          showResult("aiModelResult", result);
+          setStatus("Model replied successfully.");
+        } finally {
+          button.disabled = false;
+        }
       } else if (button.dataset.modelAction === "delete") {
         if (!confirm("Delete this model configuration?")) return;
         const result = await api(`${BASE}/models/${encodeURIComponent(id)}`, {method:"DELETE"});
