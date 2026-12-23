@@ -2,12 +2,20 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Language = Literal["English", "Urdu"]
 
 
 class StudentProfileCreate(BaseModel):
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Student name cannot be empty.")
+        return value
+
     name: str = Field(min_length=1, max_length=150)
     grade_id: str
     school: str | None = Field(default=None, max_length=200)
@@ -17,6 +25,16 @@ class StudentProfileCreate(BaseModel):
 
 
 class StudentProfileUpdate(BaseModel):
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Student name cannot be empty.")
+        return value
+
     name: str | None = Field(default=None, min_length=1, max_length=150)
     grade_id: str | None = None
     school: str | None = Field(default=None, max_length=200)

@@ -1,7 +1,8 @@
 from uuid import uuid4
 
 from app.dependencies.authentication import get_current_user
-from app.models.curriculum import Book, Grade, Subject
+from app.models.curriculum import Book, Chapter, Grade, Page, Subject
+from app.models.family import StudentProfile
 from app.models.reading_progress import ReadingProgress
 from app.models.user import User
 
@@ -33,12 +34,30 @@ def create_book(db_session):
         published=True,
     )
     db_session.add(book)
+    db_session.flush()
+
+    chapter = Chapter(
+        book_id=book.id,
+        chapter_no=1,
+        title="Test Chapter",
+    )
+    db_session.add(chapter)
+    db_session.flush()
+
+    for page_no in (3, 5, 7, 10, 12):
+        db_session.add(
+            Page(
+                book_id=book.id,
+                chapter_id=chapter.id,
+                page_no=page_no,
+            )
+        )
+
     db_session.commit()
+    return book, grade.id
 
-    return book
 
-
-def create_student(db_session, student_id):
+def create_student(db_session, student_id, grade_id):
     student = User(
         id=student_id,
         full_name=f"Student {student_id}",
@@ -46,13 +65,22 @@ def create_student(db_session, student_id):
         role="student",
     )
     db_session.add(student)
+    db_session.flush()
+
+    db_session.add(
+        StudentProfile(
+            user_id=student_id,
+            name=f"Student {student_id}",
+            grade_id=grade_id,
+        )
+    )
     db_session.commit()
     return student
 
 
 def test_student_can_save_reading_progress(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     response = client.put(
@@ -69,8 +97,8 @@ def test_student_can_save_reading_progress(client, db_session):
 
 
 def test_repeated_saves_update_existing_progress(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     first = client.put(
@@ -96,8 +124,8 @@ def test_repeated_saves_update_existing_progress(client, db_session):
 
 
 def test_student_can_retrieve_last_read_progress(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     client.put(
@@ -113,9 +141,9 @@ def test_student_can_retrieve_last_read_progress(client, db_session):
 
 
 def test_student_cannot_access_another_students_progress(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
-    create_student(db_session, 2)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
+    create_student(db_session, 2, grade_id)
 
     set_student(client, 1)
     saved = client.put(
@@ -131,7 +159,11 @@ def test_student_cannot_access_another_students_progress(client, db_session):
 
 
 def test_missing_book_returns_404(client, db_session):
-    create_student(db_session, 1)
+    grade = Grade(name=f"Grade {uuid4()}")
+    db_session.add(grade)
+    db_session.commit()
+
+    create_student(db_session, 1, grade.id)
     set_student(client, 1)
 
     response = client.put(
@@ -143,8 +175,8 @@ def test_missing_book_returns_404(client, db_session):
 
 
 def test_missing_progress_returns_404(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     response = client.get(f"/reading-progress/{book.id}")
@@ -153,8 +185,8 @@ def test_missing_progress_returns_404(client, db_session):
 
 
 def test_invalid_page_number_is_rejected(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     response = client.put(
@@ -166,8 +198,8 @@ def test_invalid_page_number_is_rejected(client, db_session):
 
 
 def test_negative_reading_time_is_rejected(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     response = client.put(
@@ -179,8 +211,8 @@ def test_negative_reading_time_is_rejected(client, db_session):
 
 
 def test_reading_time_defaults_to_zero(client, db_session):
-    book = create_book(db_session)
-    create_student(db_session, 1)
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     response = client.put(
@@ -193,7 +225,7 @@ def test_reading_time_defaults_to_zero(client, db_session):
 
 
 def test_non_student_cannot_access_reading_progress(client, db_session):
-    book = create_book(db_session)
+    book, grade_id = create_book(db_session)
 
     def override_parent():
         return User(
@@ -211,3 +243,59 @@ def test_non_student_cannot_access_reading_progress(client, db_session):
     )
 
     assert response.status_code == 403
+
+
+def test_student_cannot_save_progress_for_unpublished_book(client, db_session):
+    book, grade_id = create_book(db_session)
+    book.published = False
+    db_session.commit()
+
+    create_student(db_session, 1, grade_id)
+    set_student(client, 1)
+
+    response = client.put(
+        f"/reading-progress/{book.id}",
+        json={"page_no": 5, "time_spent_seconds": 60},
+    )
+
+    assert response.status_code == 404
+
+
+def test_student_cannot_save_progress_for_another_grades_book(client, db_session):
+    book, _ = create_book(db_session)
+
+    other_grade = Grade(name=f"Other Grade {uuid4()}")
+    db_session.add(other_grade)
+    db_session.commit()
+
+    create_student(db_session, 1, other_grade.id)
+    set_student(client, 1)
+
+    response = client.put(
+        f"/reading-progress/{book.id}",
+        json={"page_no": 5, "time_spent_seconds": 60},
+    )
+
+    assert response.status_code == 404
+
+
+def test_student_without_profile_cannot_save_reading_progress(client, db_session):
+    book, _ = create_book(db_session)
+
+    student = User(
+        id=1,
+        full_name="Student 1",
+        email="student1@example.com",
+        role="student",
+    )
+    db_session.add(student)
+    db_session.commit()
+
+    set_student(client, 1)
+
+    response = client.put(
+        f"/reading-progress/{book.id}",
+        json={"page_no": 5, "time_spent_seconds": 60},
+    )
+
+    assert response.status_code == 404

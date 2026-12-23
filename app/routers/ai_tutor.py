@@ -1,7 +1,7 @@
 import base64
 import os
 import uuid
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -22,7 +22,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.permissions import require_roles
 from app.models.ai_tutor import AIModelConfig, Avatar, AvatarMessage, AvatarSession
-from app.models.family import StudentProfile
+from app.models.family import FamilyLink, StudentProfile
 from app.models.user import User
 from app.schemas.ai_tutor import (
     GESTURE_NAMES,
@@ -67,6 +67,51 @@ ALLOWED_AVATAR_IMAGES = {
     "image/png": (".png", b"\x89PNG\r\n\x1a\n"),
     "image/webp": (".webp", None),
 }
+
+
+def require_tutor_consent(db: Session, student_id: int) -> StudentProfile:
+    profile = db.get(StudentProfile, student_id)
+    if profile is None or profile.date_of_birth is None:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Complete your student profile and date of birth "
+                "before using the AI tutor."
+            ),
+        )
+    today = date.today()
+    age = (
+        today.year
+        - profile.date_of_birth.year
+        - (
+            (today.month, today.day)
+            < (profile.date_of_birth.month, profile.date_of_birth.day)
+        )
+    )
+    if age < 18:
+        if (
+            not profile.parent_consent_given
+            or profile.parent_consent_date is None
+            or profile.consent_parent_id is None
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Parent consent is required before using the AI tutor.",
+            )
+        linked = db.scalar(
+            select(FamilyLink).where(
+                FamilyLink.parent_id == profile.consent_parent_id,
+                FamilyLink.student_id == student_id,
+            )
+        )
+        if linked is None:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "Recorded consent is not associated with a currently linked parent."
+                ),
+            )
+    return profile
 
 
 def get_storage() -> ObjectStorage:
@@ -849,7 +894,7 @@ def start_student_session(
     if avatar is None:
         raise HTTPException(status_code=404, detail="Active tutor avatar not found.")
 
-    profile = db.get(StudentProfile, student.id)
+    profile = require_tutor_consent(db, student.id)
     language = payload.language or (
         profile.preferred_language if profile else "English"
     )
@@ -914,7 +959,7 @@ def get_student_chat_history(
     )
     if session is None:
         raise HTTPException(status_code=404, detail="Learning session not found.")
-
+    require_tutor_consent(db, student.id)
     return db.scalars(
         select(AvatarMessage)
         .where(AvatarMessage.session_id == session_id)
@@ -945,6 +990,8 @@ def student_chat(
 
     if session.ended_at is not None:
         raise HTTPException(status_code=409, detail="Learning session has ended.")
+
+    require_tutor_consent(db, student.id)
 
     if session.model_config_id is None:
         raise HTTPException(
@@ -989,10 +1036,25 @@ def student_chat(
             f"Student question: {payload.message}"
         )
 
+    # Snapshot provider inputs and release the SQLAlchemy connection before inference.
+    session_id_value = session.id
+    session_language = session.language
+    model_snapshot = AIModelConfig(
+        provider=model_config.provider,
+        model_name=model_config.model_name,
+        model_type=model_config.model_type,
+        endpoint_url=model_config.endpoint_url,
+        api_key_env=model_config.api_key_env,
+        local_model_path=model_config.local_model_path,
+        download_status=model_config.download_status,
+        is_active=model_config.is_active,
+    )
+    persona_snapshot = avatar.persona
+    db.commit()
     raw_answer = run_model(
-        model_config,
-        persona=avatar.persona,
-        language=session.language,
+        model_snapshot,
+        persona=persona_snapshot,
+        language=session_language,
         message=model_message,
         conversation_history=conversation_history,
     )
@@ -1001,7 +1063,7 @@ def student_chat(
     message_time = datetime.now(UTC)
 
     assistant_message = AvatarMessage(
-        session_id=session.id,
+        session_id=session_id_value,
         role="assistant",
         content=answer,
         emotion=emotion,
@@ -1010,7 +1072,7 @@ def student_chat(
     db.add_all(
         [
             AvatarMessage(
-                session_id=session.id,
+                session_id=session_id_value,
                 role="user",
                 content=payload.message,
                 created_at=message_time,
@@ -1032,9 +1094,9 @@ def student_chat(
     )
 
     return StudentChatResponse(
-        session_id=session.id,
+        session_id=session_id_value,
         message_id=assistant_message.id,
-        language=session.language,
+        language=session_language,
         answer=answer,
         emotion=emotion,
         gesture=gesture,
@@ -1070,7 +1132,7 @@ def speak_tutor_message(
 
     if message is None:
         raise HTTPException(status_code=404, detail="Tutor message not found.")
-
+    require_tutor_consent(db, student.id)
     session = db.get(AvatarSession, session_id)
 
     return speech_response(message.content, session.language)

@@ -5,6 +5,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.core.rate_limit import SensitiveEndpointRateLimitMiddleware
 from app.routers import (
     ai_tutor,
     auth,
@@ -27,6 +28,9 @@ app = FastAPI(
     ),
     version="2.0.0",
 )
+
+rate_limit_middleware = SensitiveEndpointRateLimitMiddleware
+app.add_middleware(rate_limit_middleware)
 
 app.include_router(auth.router)
 app.include_router(ai_tutor.router)

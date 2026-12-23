@@ -176,3 +176,28 @@ def test_student_cannot_change_assigned_grade(client, db_session):
     )
 
     assert response.status_code == 403
+
+
+def test_family_link_rate_limit(client, db_session):
+    _, parent_token = create_parent_account(
+        client, db_session, "rate-limit-parent@example.com"
+    )
+
+    headers = auth(parent_token)
+
+    for _ in range(5):
+        response = client.post(
+            "/family/link",
+            headers=headers,
+            json={"code": "ABC234"},
+        )
+        assert response.status_code == 400
+
+    response = client.post(
+        "/family/link",
+        headers=headers,
+        json={"code": "ABC234"},
+    )
+
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "60"

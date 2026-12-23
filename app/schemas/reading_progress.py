@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ReadingProgressSave(BaseModel):
     page_no: int = Field(gt=0)
-    time_spent_seconds: int = Field(default=0, ge=0)
+    time_spent_seconds: int = Field(default=0, ge=0, le=86400)
 
 
 class ReadingProgressRead(BaseModel):

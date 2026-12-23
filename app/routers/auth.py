@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -57,7 +57,9 @@ def register(
     payload: RegisterRequest,
     db: Session = Depends(get_db),
 ) -> UserProfile:
-    existing_user = db.scalar(select(User).where(User.email == str(payload.email)))
+    existing_user = db.scalar(
+        select(User).where(func.lower(User.email) == str(payload.email).lower())
+    )
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -88,7 +90,9 @@ def login(
     payload: LoginRequest,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    user = db.scalar(select(User).where(User.email == str(payload.email)))
+    user = db.scalar(
+        select(User).where(func.lower(User.email) == str(payload.email).lower())
+    )
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

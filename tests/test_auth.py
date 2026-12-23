@@ -144,3 +144,64 @@ def test_public_registration_cannot_create_admin(client):
         },
     )
     assert response.status_code == 422
+
+
+def test_email_registration_and_login_are_case_insensitive(client):
+    response = client.post(
+        "/auth/register",
+        json={
+            "full_name": "Case Test",
+            "email": "CaseTest@example.com",
+            "password": "StrongPassword123!",
+            "role": "student",
+        },
+    )
+    assert response.status_code == 201
+
+    login = client.post(
+        "/auth/login",
+        json={
+            "email": "CASETEST@EXAMPLE.COM",
+            "password": "StrongPassword123!",
+        },
+    )
+    assert login.status_code == 200
+
+
+def test_duplicate_email_with_different_case_is_rejected(client):
+    register_user(client)
+
+    response = client.post(
+        "/auth/register",
+        json={
+            "full_name": "Duplicate Account",
+            "email": "STUDENT.ACCOUNT@EXAMPLE.COM",
+            "password": "StrongPassword123!",
+            "role": "student",
+        },
+    )
+    assert response.status_code == 409
+
+
+def test_login_rate_limit(client):
+    register_user(client)
+
+    for _ in range(5):
+        response = client.post(
+            "/auth/login",
+            json={
+                "email": "student.account@example.com",
+                "password": "IncorrectPassword123!",
+            },
+        )
+        assert response.status_code == 401
+
+    response = client.post(
+        "/auth/login",
+        json={
+            "email": "student.account@example.com",
+            "password": "IncorrectPassword123!",
+        },
+    )
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "60"

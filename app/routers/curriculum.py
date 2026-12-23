@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -387,7 +388,13 @@ def create_curriculum_record(
 
     record = model(**data)
     db.add(record)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409, detail="A conflicting curriculum record already exists."
+        ) from None
     db.refresh(record)
 
     return record
@@ -447,7 +454,13 @@ def update_curriculum_record(
     for field, value in data.items():
         setattr(record, field, value)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409, detail="A conflicting curriculum record already exists."
+        ) from None
     db.refresh(record)
 
     return record
@@ -466,7 +479,34 @@ def delete_curriculum_record(
     model, _, _ = get_resource(resource)
     record = get_record(db, model, record_id)
 
+    if resource == "grades":
+        in_use = db.scalar(
+            select(func.count())
+            .select_from(StudentProfile)
+            .where(StudentProfile.grade_id == record_id)
+        )
+        subject_count = db.scalar(
+            select(func.count())
+            .select_from(Subject)
+            .where(Subject.grade_id == record_id)
+        )
+        if in_use or subject_count:
+            raise HTTPException(
+                status_code=409,
+                detail="Grade is assigned to students or contains subjects.",
+            )
+
     db.delete(record)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This curriculum record is still in use or "
+                "conflicts with existing data."
+            ),
+        ) from None
 
     return None

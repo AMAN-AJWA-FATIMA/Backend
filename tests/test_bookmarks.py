@@ -3,6 +3,7 @@ from uuid import uuid4
 from app.dependencies.authentication import get_current_user
 from app.models.bookmark import Bookmark
 from app.models.curriculum import Book, Chapter, Grade, Page, Subject
+from app.models.family import StudentProfile
 from app.models.user import User
 
 
@@ -51,10 +52,10 @@ def create_book_with_page(db_session, page_no=1):
     db_session.add(page)
     db_session.commit()
 
-    return book, page
+    return book, page, grade.id
 
 
-def create_student(db_session, student_id):
+def create_student(db_session, student_id, grade_id):
     student = User(
         id=student_id,
         full_name=f"Student {student_id}",
@@ -62,13 +63,21 @@ def create_student(db_session, student_id):
         role="student",
     )
     db_session.add(student)
+    db_session.flush()
+
+    profile = StudentProfile(
+        user_id=student_id,
+        name=f"Student {student_id}",
+        grade_id=grade_id,
+    )
+    db_session.add(profile)
     db_session.commit()
     return student
 
 
 def test_student_can_add_bookmark(client, db_session):
-    book, page = create_book_with_page(db_session)
-    create_student(db_session, 1)
+    book, page, grade_id = create_book_with_page(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     response = client.post(
@@ -84,8 +93,8 @@ def test_student_can_add_bookmark(client, db_session):
 
 
 def test_duplicate_bookmark_does_not_create_duplicate(client, db_session):
-    book, page = create_book_with_page(db_session)
-    create_student(db_session, 1)
+    book, page, grade_id = create_book_with_page(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     first = client.post(
@@ -104,8 +113,8 @@ def test_duplicate_bookmark_does_not_create_duplicate(client, db_session):
 
 
 def test_student_can_list_own_bookmarks(client, db_session):
-    book, page = create_book_with_page(db_session)
-    create_student(db_session, 1)
+    book, page, grade_id = create_book_with_page(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     client.post(
@@ -121,8 +130,8 @@ def test_student_can_list_own_bookmarks(client, db_session):
 
 
 def test_student_can_remove_bookmark(client, db_session):
-    book, page = create_book_with_page(db_session)
-    create_student(db_session, 1)
+    book, page, grade_id = create_book_with_page(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     saved = client.post(
@@ -138,9 +147,9 @@ def test_student_can_remove_bookmark(client, db_session):
 
 
 def test_student_cannot_remove_another_students_bookmark(client, db_session):
-    book, page = create_book_with_page(db_session)
-    create_student(db_session, 1)
-    create_student(db_session, 2)
+    book, page, grade_id = create_book_with_page(db_session)
+    create_student(db_session, 1, grade_id)
+    create_student(db_session, 2, grade_id)
 
     set_student(client, 1)
     saved = client.post(
@@ -156,9 +165,9 @@ def test_student_cannot_remove_another_students_bookmark(client, db_session):
 
 
 def test_student_cannot_see_other_students_bookmarks(client, db_session):
-    book, page = create_book_with_page(db_session)
-    create_student(db_session, 1)
-    create_student(db_session, 2)
+    book, page, grade_id = create_book_with_page(db_session)
+    create_student(db_session, 1, grade_id)
+    create_student(db_session, 2, grade_id)
 
     set_student(client, 1)
     client.post(
@@ -174,7 +183,8 @@ def test_student_cannot_see_other_students_bookmarks(client, db_session):
 
 
 def test_bookmark_requires_existing_book_and_page(client, db_session):
-    create_student(db_session, 1)
+    book, page, grade_id = create_book_with_page(db_session)
+    create_student(db_session, 1, grade_id)
     set_student(client, 1)
 
     missing_book = client.post(
@@ -183,7 +193,6 @@ def test_bookmark_requires_existing_book_and_page(client, db_session):
     )
     assert missing_book.status_code == 404
 
-    book, _ = create_book_with_page(db_session)
     missing_page = client.post(
         "/bookmarks",
         json={"book_id": str(book.id), "page_no": 999},
@@ -192,7 +201,7 @@ def test_bookmark_requires_existing_book_and_page(client, db_session):
 
 
 def test_parent_cannot_use_bookmark_endpoints(client, db_session):
-    book, page = create_book_with_page(db_session)
+    book, page, grade_id = create_book_with_page(db_session)
 
     def override_parent():
         return User(
@@ -210,3 +219,59 @@ def test_parent_cannot_use_bookmark_endpoints(client, db_session):
     )
 
     assert response.status_code == 403
+
+
+def test_student_cannot_bookmark_unpublished_book(client, db_session):
+    book, page, grade_id = create_book_with_page(db_session)
+    book.published = False
+    db_session.commit()
+
+    create_student(db_session, 1, grade_id)
+    set_student(client, 1)
+
+    response = client.post(
+        "/bookmarks",
+        json={"book_id": str(book.id), "page_no": page.page_no},
+    )
+
+    assert response.status_code == 404
+
+
+def test_student_cannot_bookmark_another_grades_book(client, db_session):
+    book, page, _ = create_book_with_page(db_session)
+
+    other_grade = Grade(name=f"Other Grade {uuid4()}")
+    db_session.add(other_grade)
+    db_session.commit()
+
+    create_student(db_session, 1, other_grade.id)
+    set_student(client, 1)
+
+    response = client.post(
+        "/bookmarks",
+        json={"book_id": str(book.id), "page_no": page.page_no},
+    )
+
+    assert response.status_code == 404
+
+
+def test_student_without_profile_cannot_create_bookmark(client, db_session):
+    book, page, _ = create_book_with_page(db_session)
+
+    student = User(
+        id=1,
+        full_name="Student 1",
+        email="student1@example.com",
+        role="student",
+    )
+    db_session.add(student)
+    db_session.commit()
+
+    set_student(client, 1)
+
+    response = client.post(
+        "/bookmarks",
+        json={"book_id": str(book.id), "page_no": page.page_no},
+    )
+
+    assert response.status_code == 404

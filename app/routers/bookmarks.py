@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.dependencies.permissions import require_roles
 from app.models.bookmark import Bookmark
-from app.models.curriculum import Book, Page
+from app.models.curriculum import Book, Page, Subject
+from app.models.family import StudentProfile
 from app.models.user import User
 from app.schemas.bookmark import BookmarkCreate, BookmarkRead
 
@@ -31,10 +32,17 @@ def add_bookmark(
     book = db.get(Book, payload.book_id)
 
     if book is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Book not found.",
-        )
+        raise HTTPException(status_code=404, detail="Book not found.")
+
+    profile = db.get(StudentProfile, student.id)
+    subject = db.get(Subject, book.subject_id)
+    if (
+        not book.published
+        or profile is None
+        or subject is None
+        or subject.grade_id != profile.grade_id
+    ):
+        raise HTTPException(status_code=404, detail="Book not found.")
 
     page = db.scalar(
         select(Page).where(
@@ -78,9 +86,20 @@ def list_bookmarks(
     db: DB,
     student: Student,
 ):
+    profile = db.get(StudentProfile, student.id)
+
+    if profile is None:
+        return []
+
     return db.scalars(
         select(Bookmark)
-        .where(Bookmark.student_id == student.id)
+        .join(Book, Bookmark.book_id == Book.id)
+        .join(Subject, Book.subject_id == Subject.id)
+        .where(
+            Bookmark.student_id == student.id,
+            Book.published.is_(True),
+            Subject.grade_id == profile.grade_id,
+        )
         .order_by(Bookmark.created_at.desc())
     ).all()
 

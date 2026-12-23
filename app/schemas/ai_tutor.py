@@ -44,6 +44,14 @@ class MouthAnchor(BaseModel):
 
 
 class AvatarCreate(BaseModel):
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Avatar name cannot be empty.")
+        return value
+
     name: str = Field(min_length=1, max_length=100)
     persona: str = Field(min_length=1)
     gestures: dict[str, str]
@@ -65,6 +73,16 @@ class AvatarCreate(BaseModel):
 
 
 class AvatarUpdate(BaseModel):
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Avatar name cannot be empty.")
+        return value
+
     name: str | None = Field(default=None, min_length=1, max_length=100)
     persona: str | None = Field(default=None, min_length=1)
     gestures: dict[str, str] | None = None

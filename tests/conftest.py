@@ -14,6 +14,7 @@ os.environ.setdefault("DB_PASSWORD", "test_password")
 os.environ.setdefault("JWT_SECRET_KEY", "test-only-secret-key-not-for-production")
 
 from app.core.database import Base, get_db  # noqa: E402
+from app.core.rate_limit import SensitiveEndpointRateLimitMiddleware
 from app.main import app  # noqa: E402
 from app.models import RefreshToken, Task, User  # noqa: E402, F401
 
@@ -41,6 +42,7 @@ def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     try:
         with TestClient(app) as test_client:
+            SensitiveEndpointRateLimitMiddleware.reset_all()
             yield test_client
     finally:
         app.dependency_overrides.clear()

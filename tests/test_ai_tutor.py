@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import uuid4
 
 import pytest
@@ -416,7 +417,9 @@ def test_local_model_rejects_invalid_update(client):
     assert response.json()["local_model_path"] == "/models/tutor"
 
 
-def create_student_profile(db_session, user_id=1, language="Urdu"):
+def create_student_profile(
+    db_session, user_id=1, language="Urdu", date_of_birth=date(2000, 1, 1)
+):
     user = User(
         id=user_id,
         full_name="Test Student",
@@ -434,6 +437,7 @@ def create_student_profile(db_session, user_id=1, language="Urdu"):
         name="Test Student",
         grade_id=grade.id,
         preferred_language=language,
+        date_of_birth=date_of_birth,
     )
 
     db_session.add(profile)
@@ -768,3 +772,28 @@ def test_student_session_history_only_contains_own_sessions(client, db_session):
     assert first_session["id"] in session_ids
     assert second_session["id"] not in session_ids
     assert all(item["avatar_name"] for item in sessions)
+
+
+def test_minor_without_parental_consent_cannot_send_chat_message(
+    client, db_session, monkeypatch
+):
+    session = create_student_chat_session(client, db_session)
+
+    profile = db_session.get(StudentProfile, 1)
+    profile.date_of_birth = date.today().replace(year=date.today().year - 12)
+    db_session.commit()
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
+    monkeypatch.setattr(
+        ai_tutor_router,
+        "generate_ai_response",
+        lambda **kwargs: pytest.fail("AI provider must not be called"),
+    )
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Explain photosynthesis."},
+    )
+
+    assert response.status_code == 403
+    assert "Parent consent is required" in response.json()["detail"]
