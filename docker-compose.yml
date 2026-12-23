@@ -18,6 +18,9 @@ services:
       B2_ENDPOINT_URL: ${B2_ENDPOINT_URL}
       B2_ACCESS_KEY_ID: ${B2_ACCESS_KEY_ID}
       B2_SECRET_ACCESS_KEY: ${B2_SECRET_ACCESS_KEY}
+      B2_REGION: ${B2_REGION:-us-west-004}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

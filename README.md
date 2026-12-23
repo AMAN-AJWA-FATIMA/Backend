@@ -871,7 +871,7 @@ These instructions deploy the FastAPI application directly on an Ubuntu/Linux se
 
 ```bash
 sudo apt update
-sudo apt install -y git python3 python3-venv python3-pip postgresql
+sudo apt install -y git python3 python3-venv python3-pip postgresql espeak-ng
 ```
 
 Install Python 3.12 if it is not available through the distribution packages.
