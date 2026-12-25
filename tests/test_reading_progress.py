@@ -299,3 +299,30 @@ def test_student_without_profile_cannot_save_reading_progress(client, db_session
     )
 
     assert response.status_code == 404
+
+
+def test_progress_rejects_nonexistent_page(client, db_session):
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
+    set_student(client, 1)
+
+    response = client.put(
+        f"/reading-progress/{book.id}",
+        json={"page_no": 4, "time_spent_seconds": 30},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Page not found in this book."
+
+
+def test_progress_rejects_reading_time_over_one_day(client, db_session):
+    book, grade_id = create_book(db_session)
+    create_student(db_session, 1, grade_id)
+    set_student(client, 1)
+
+    response = client.put(
+        f"/reading-progress/{book.id}",
+        json={"page_no": 5, "time_spent_seconds": 86401},
+    )
+
+    assert response.status_code == 422

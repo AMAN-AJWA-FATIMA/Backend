@@ -1,0 +1,514 @@
+{
+  "info": {
+    "name": "AI Tutor - Admin and Student",
+    "description": "AI Tutor administrator and student API workflows. Set baseUrl, adminToken, and studentToken before use. No real credentials are included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "avatarId",
+      "value": ""
+    },
+    {
+      "key": "modelId",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    },
+    {
+      "key": "gesture",
+      "value": "smile"
+    }
+  ],
+  "item": [
+    {
+      "name": "Administrator",
+      "description": "Requires an administrator access token.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create avatar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example Tutor\",\n  \"persona\": \"A friendly learning assistant.\",\n  \"gestures\": {\n    \"smile\": \"gestures/smile.png\",\n    \"thinking\": \"gestures/thinking.png\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const data = pm.response.json();",
+                  "    const value = data.id;",
+                  "    if (value) pm.collectionVariables.set(\"avatarId\", value);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List avatars",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars",
+            "description": ""
+          }
+        },
+        {
+          "name": "Get avatar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Update avatar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Example Tutor\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete avatar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Upload avatar asset",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}/asset",
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get avatar asset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}/asset",
+            "description": ""
+          }
+        },
+        {
+          "name": "Upload gesture asset",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}/gestures/{{gesture}}/asset",
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete gesture asset",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}/gestures/{{gesture}}/asset",
+            "description": ""
+          }
+        },
+        {
+          "name": "Test avatar gesture",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}/gestures/test",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gesture\": \"smile\",\n  \"speaking\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preview speech",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/admin/speech/preview",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Hello, let's learn something new.\",\n  \"language\": \"English\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create external model",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/admin/models",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"ExampleProvider\",\n  \"model_name\": \"example-model\",\n  \"model_type\": \"external\",\n  \"endpoint_url\": \"https://example.com/api\",\n  \"api_key_env\": \"OPENROUTER_API_KEY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const data = pm.response.json();",
+                  "    const value = data.id;",
+                  "    if (value) pm.collectionVariables.set(\"modelId\", value);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/models",
+            "description": ""
+          }
+        },
+        {
+          "name": "Get model",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Update model",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model_name\": \"updated-example-model\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete model",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Start model download",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}/download",
+            "description": ""
+          }
+        },
+        {
+          "name": "Cancel model download",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}/download/cancel",
+            "description": ""
+          }
+        },
+        {
+          "name": "Delete model files",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}/files",
+            "description": ""
+          }
+        },
+        {
+          "name": "Test model",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}/test",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student",
+      "description": "Requires a student access token.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{studentToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "List available avatars",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/avatars",
+            "description": ""
+          }
+        },
+        {
+          "name": "Create tutor session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/sessions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"avatar_id\": \"{{avatarId}}\",\n  \"language\": \"English\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const data = pm.response.json();",
+                  "    const value = data.id;",
+                  "    if (value) pm.collectionVariables.set(\"sessionId\", value);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End tutor session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/sessions/{{sessionId}}/end",
+            "description": ""
+          }
+        },
+        {
+          "name": "Get session messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/sessions/{{sessionId}}/messages",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const messages = pm.response.json();",
+                  "    if (Array.isArray(messages) && messages.length) {",
+                  "        pm.collectionVariables.set(\"messageId\", messages[messages.length - 1].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send chat message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai-tutor/sessions/{{sessionId}}/chat",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Explain photosynthesis.\",\n  \"page_context\": {\n    \"text\": \"Plants use sunlight to make food.\",\n    \"page_no\": 1,\n    \"book_title\": \"Science\",\n    \"chapter_title\": \"Plants\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get message speech",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/sessions/{{sessionId}}/messages/{{messageId}}/speech",
+            "description": ""
+          }
+        },
+        {
+          "name": "List my sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ai-tutor/sessions",
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

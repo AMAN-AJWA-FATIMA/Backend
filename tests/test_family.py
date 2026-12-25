@@ -201,3 +201,16 @@ def test_family_link_rate_limit(client, db_session):
 
     assert response.status_code == 429
     assert response.headers["retry-after"] == "60"
+
+
+def test_student_profile_creation_rejects_null_name(client, db_session):
+    grade_id = create_grade(db_session)
+    token = register_and_login(client, "null-name-student@example.com")
+
+    response = client.post(
+        "/profiles/student",
+        headers=auth(token),
+        json={"name": None, "grade_id": str(grade_id)},
+    )
+
+    assert response.status_code == 422

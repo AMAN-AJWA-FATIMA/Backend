@@ -317,7 +317,7 @@ Authentication uses Argon2 password hashing and JWT access tokens.
 - Access-token lifetime: 15 minutes.
 - Refresh-token lifetime: 14 days.
 - Refresh tokens are stored as hashes and can be revoked.
-- Public registration does not allow users to assign themselves administrator or parent roles.
+- Public registration supports student and parent accounts; administrator accounts cannot be created through public registration.
 
 ### Users
 
@@ -736,7 +736,7 @@ Database schema changes should be managed through Alembic migrations rather than
 
 ## Administrator Setup
 
-Public registration is restricted to student accounts. Administrator accounts are provisioned using the administrator CLI script.
+Public registration supports student and parent accounts. Administrator accounts are provisioned separately using the administrator CLI script.
 
 For Docker:
 
@@ -781,7 +781,22 @@ The repository includes Postman collections for API testing.
 | `postman/C04-1-Storage-Progress-Bookmarks.postman_collection.json` | Storage, reading progress, and bookmarks |
 | `postman/AI-Tutor-Admin-and-Student.postman_collection.json` | AI Tutor administrator and student workflows |
 
-Import the required collection into Postman and configure the API base URL and the appropriate bearer tokens.
+Import the required collection into Postman.
+
+For the AI Tutor collection, configure these collection variables:
+
+| Variable | Purpose |
+|---|---|
+| `baseUrl` | Backend URL, for example `http://localhost:8000` |
+| `adminToken` | Administrator access token |
+| `studentToken` | Student access token |
+| `avatarId` | Avatar ID used when creating a tutor session |
+| `modelId` | AI model configuration ID |
+| `sessionId` | Student tutor session ID |
+| `messageId` | Message ID used by the speech endpoint |
+| `gesture` | Gesture name used by gesture asset requests |
+
+The collection separates administrator and student requests into folders with their own bearer-token variables. Create an avatar through the administrator folder before creating a student session. Upload requests use multipart form data; select the required file in Postman. No real tokens or API credentials are stored in the collection.
 
 The Swagger UI is also available at:
 
@@ -1203,12 +1218,14 @@ Run the Python test suite:
 pytest -q
 ```
 
-### Frontend Tests
+### Web Tests
 
-Run all web tests:
+Install the web test dependencies and run the complete web test suite:
 
 ```bash
-node --test tests/web/*.test.js
+cd tests/web
+npm ci
+npm test
 ```
 
 ### Validate Compose Configuration
@@ -1227,24 +1244,14 @@ Workflow:
 .github/workflows/ci.yml
 ```
 
-The CI workflow includes:
+The CI workflow contains four independent jobs:
 
-- Ruff linting.
-- Python automated tests.
+- **Ruff Linting:** checks Python code with Ruff.
+- **Pytest:** runs the Python automated test suite.
+- **PostgreSQL 16 Migrations:** starts a PostgreSQL 16 service, applies all Alembic migrations, and verifies the current migration revision.
+- **Web Tests:** installs the Node.js test dependencies with `npm ci` and runs the web test suite with `npm test`.
 
-Frontend JavaScript tests can be run locally using the Node.js test runner.
-
-### Latest Local Verification
-
-The latest reported verification for this implementation:
-
-| Check | Result |
-|---|---|
-| Ruff linting | Passed |
-| Ruff formatting | 59 files already formatted |
-| Pytest | 267 passed |
-| Frontend tests | 70 passed |
-| Git diff whitespace check | Passed |
+The Python tests use the test database fixture. The separate PostgreSQL job verifies the actual migration chain against PostgreSQL 16, catching database-specific migration and schema issues.
 
 ---
 
@@ -1260,7 +1267,7 @@ The latest reported verification for this implementation:
 - File types and file signatures are validated on upload.
 - Database credentials and JWT signing secrets are configured through environment variables.
 - External AI provider credentials are referenced through server-side environment variables.
-- Public registration cannot assign administrator or parent roles.
+- Public registration supports student and parent accounts; administrator accounts cannot be created through public registration.
 - `.env` files and production credentials must not be committed to version control.
 
 Production deployments should use strong unique secrets, restricted database access, appropriate storage permissions, HTTPS, and secure backup procedures.

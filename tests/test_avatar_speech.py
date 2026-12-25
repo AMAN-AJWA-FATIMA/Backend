@@ -4,6 +4,7 @@ import base64
 import io
 import wave
 from array import array
+from datetime import date
 from uuid import UUID
 
 import pytest
@@ -14,6 +15,7 @@ from test_ai_tutor import (
 )
 
 from app.models.ai_tutor import AvatarMessage
+from app.models.family import StudentProfile
 from app.routers import ai_tutor as ai_tutor_router
 from app.services import speech_synthesis
 from app.services.speech_synthesis import (
@@ -426,3 +428,28 @@ def test_speech_preview_validates_input(client):
     ):
         response = client.post("/ai-tutor/admin/speech/preview", json=payload)
         assert response.status_code == 422
+
+
+def test_minor_without_parental_consent_cannot_request_speech(
+    client, db_session, monkeypatch
+):
+    session, reply = chat_once(client, db_session, monkeypatch, "Hello there.")
+
+    profile = db_session.get(StudentProfile, 1)
+    profile.date_of_birth = date.today().replace(year=date.today().year - 12)
+    db_session.commit()
+
+    monkeypatch.setattr(
+        speech_synthesis,
+        "synthesize",
+        lambda *args, **kwargs: pytest.fail(
+            "Speech synthesis must not be called without parental consent"
+        ),
+    )
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/messages/{reply['message_id']}/speech"
+    )
+
+    assert response.status_code == 403
+    assert "Parent consent is required" in response.json()["detail"]

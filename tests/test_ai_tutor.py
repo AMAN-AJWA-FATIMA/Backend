@@ -814,3 +814,33 @@ def test_minor_without_parental_consent_cannot_start_tutor_session(client, db_se
 
     assert response.status_code == 403
     assert "Parent consent is required" in response.json()["detail"]
+
+
+def test_avatar_creation_rejects_null_name(client):
+    set_role(client, "admin")
+
+    response = client.post(
+        "/ai-tutor/admin/avatars",
+        json={
+            "name": None,
+            "persona": "A friendly learning assistant.",
+            "gestures": {"smile": "gestures/smile.png"},
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_minor_without_parental_consent_cannot_read_chat_history(client, db_session):
+    session = create_student_chat_session(client, db_session)
+
+    profile = db_session.get(StudentProfile, 1)
+    profile.date_of_birth = date.today().replace(year=date.today().year - 12)
+    db_session.commit()
+
+    set_role(client, "student")
+
+    response = client.get(f"/ai-tutor/sessions/{session['id']}/messages")
+
+    assert response.status_code == 403
+    assert "Parent consent is required" in response.json()["detail"]
