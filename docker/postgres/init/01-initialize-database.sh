@@ -10,6 +10,6 @@ psql \
     --file=/docker/postgres/sql/01-create-app-database.sql
 
 psql \
-    --username "$POSTGRES_USER" \
+    --username "$DB_USER" \
     --dbname "$DB_NAME" \
     --file=/docker/postgres/sql/02-create-tables.sql

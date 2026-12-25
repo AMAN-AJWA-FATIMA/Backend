@@ -1,9 +1,6 @@
 /**
- * Student tutor speech uses the browser's native SpeechSynthesis voices.
- * English and Urdu voice selection is device/browser-native. Since the Web
- * Speech API does not expose dependable phoneme timestamps, word-boundary
- * events realign an estimated multi-viseme timeline while it is interpolated
- * by LipSyncPlayer. Server-side eSpeak is deliberately not used for playback.
+ * Student tutor speech prefers server-generated audio and its measured viseme
+ * timeline. Browser-native speech remains the fallback when server TTS is unavailable.
  */
 (function () {
   "use strict";
@@ -104,11 +101,29 @@
     };
   }
 
-  // Browser-native speech is the only playback path. The server speech API
-  // remains available for other clients, but is intentionally not requested
-  // by this student interface.
+  // The server returns the exact audio and its viseme/energy timeline. Its audio
+  // element clock drives LipSyncPlayer, preventing estimated-time drift. If the
+  // server TTS service is unavailable, retain browser-native speech as fallback.
   async function prepare(message) {
-    return prepareBrowser(message);
+    try {
+      const clip = await api(
+        `/ai-tutor/sessions/${encodeURIComponent(message.sessionId)}/messages/${encodeURIComponent(message.id)}/speech`,
+        { method: "POST" }
+      );
+      if (!clip || !clip.audio_base64 || !Array.isArray(clip.visemes)) {
+        throw new Error("The server returned an incomplete speech clip.");
+      }
+      return {
+        clip,
+        source: L["audio-source"].createAudioSource(clip),
+        approximate: false,
+      };
+    } catch (error) {
+      note("Accurate server speech is unavailable; using this device's voice with approximate lip-sync.");
+      const fallback = await prepareBrowser(message);
+      if (!fallback) return null;
+      return fallback;
+    }
   }
 
   /** Speak a tutor message with lip-sync. Newer calls interrupt older ones. */

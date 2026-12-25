@@ -4,10 +4,11 @@ let refreshing=null;
 function refreshSession(){
   if(!refreshing){
     refreshing=(async()=>{
-      const res=await fetch("/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refreshToken})});
+      const res=await fetch("/auth/refresh",{method:"POST",credentials:"same-origin"});
       const d=await res.json().catch(()=>({}));
       if(!res.ok)throw new Error(d.detail||"Session expired.");
-      accessToken=d.access_token;refreshToken=d.refresh_token;
+      accessToken=d.access_token;
+      return d;
     })().finally(()=>{refreshing=null});
   }
   return refreshing;
@@ -16,10 +17,10 @@ async function api(path,opt={},auth=true,retry=true){
   const h={...(opt.body instanceof FormData?{}:{"Content-Type":"application/json"}),...(opt.headers||{})};
   if(auth&&accessToken)h.Authorization="Bearer "+accessToken;
   let res;
-  try{res=await fetch(path,{...opt,headers:h})}
+  try{res=await fetch(path,{credentials:"same-origin",...opt,headers:h})}
   catch(e){const err=new Error("Network error. Check your connection and try again.");err.status=0;throw err}
   if(res.status===204)return null;
-  if(res.status===401&&auth&&retry&&refreshToken){
+  if(res.status===401&&auth&&retry&&accessToken){
     try{await refreshSession()}
     catch{
       clearSession();

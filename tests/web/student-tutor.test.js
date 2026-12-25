@@ -12,7 +12,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadApp, tick } = require("./load-app.js");
 
-const { hasFixtures, speechPayload, installSpeechSynthesis } = require("./helpers.js");
+const { hasFixtures, speechPayload, installAudio, installSpeechSynthesis } = require("./helpers.js");
 const opts = { skip: hasFixtures ? false : "run make_speech_fixtures.py first" };
 
 function buildRoutes(overrides = {}, role = "student") {
@@ -205,20 +205,24 @@ async function ask(app, text) {
 async function setup(overrides = {}, behaviour = {}, role = "student") {
   const { routes, calls } = buildRoutes(overrides, role);
   let speech;
+  let audio;
 
   const app = await loadApp(routes, {
     beforeParse: (window) => {
       speech = installSpeechSynthesis(window, behaviour);
+      audio = installAudio(window, behaviour);
     },
   });
 
   app.calls = calls;
   app.speech = speech;
+  app.audio = audio;
 
   const closeWindow = app.window.close.bind(app.window);
 
   app.window.close = () => {
     speech.cleanup();
+    audio.forEach((item) => item.pause());
     closeWindow();
   };
 
@@ -396,7 +400,7 @@ test(
       "Concerned"
     );
 
-    assert.equal(app.speech.utterances.length, 1);
+    assert.equal(app.audio.length, 1);
 
     const bubble = app.document.querySelector(
       ".bubble.assistant:not(.typing-row)"
@@ -493,7 +497,7 @@ test(
 
     assert.equal(phaseOf(app), "speaking");
 
-    const utterance = app.speech.utterances[0];
+    const audio = app.audio[0];
 
     // Pause
     $("tutorPlayPause", app).click();
@@ -501,27 +505,10 @@ test(
 
     assert.equal(phaseOf(app), "paused");
 
-    assert.equal(
-      app.speech.active,
-      utterance,
-      "utterance remains active while paused"
-    );
-
-    assert.equal(
-      app.speech.paused,
-      true,
-      "speech is paused, not stopped"
-    );
-
-    const frozen = app.speech.speaking;
-
+    assert.equal(audio.paused, true, "server audio is paused");
+    const frozen = audio.currentTime;
     await tick(80);
-
-    assert.equal(
-      app.speech.speaking,
-      frozen,
-      "audio clock is frozen while paused"
-    );
+    assert.equal(audio.currentTime, frozen, "audio clock is frozen while paused");
 
     await tick(250);
 
@@ -546,7 +533,7 @@ test(
     assert.equal(phaseOf(app), "speaking");
 
     assert.ok(
-      app.speech.speaking > frozen,
+      audio.currentTime > frozen,
       "resumes from where it paused"
     );
 
@@ -556,23 +543,7 @@ test(
 
     assert.equal(phaseOf(app), "idle");
 
-    assert.equal(
-      app.speech.active,
-      null,
-      "speech source stopped"
-    );
-
-    assert.equal(
-      utterance.cancelled,
-      true,
-      "utterance cancelled"
-    );
-
-    assert.equal(
-      app.speech.paused,
-      false,
-      "speech is no longer paused"
-    );
+    assert.equal(audio.paused, true, "server audio source stopped");
 
     assert.ok(!svg.classList.contains("is-lipsync"));
     assert.deepEqual(app.errors, []);
@@ -598,18 +569,19 @@ test(
 
     assert.equal(phaseOf(app), "speaking");
 
-    const first = app.speech.utterances[0];
+    const first = app.audio[0];
 
     await ask(app, "Second question");
     await tick(10);
 
-    assert.equal(first.cancelled, true, "first reply stopped at once");
+    assert.equal(first.paused, true, "first server audio stopped at once");
     assert.equal(phaseOf(app), "thinking");
 
     await tick(200);
 
     assert.equal(app.calls.chat.length, 2);
-    assert.equal(app.speech.utterances.length, 2);
+    assert.equal(app.audio.length, 2);
+    assert.equal(app.calls.speech.length, 2);
     assert.equal(phaseOf(app), "speaking");
     assert.deepEqual(app.errors, []);
 
@@ -618,7 +590,7 @@ test(
 );
 
 test(
-  "student replies use browser-native speech without requesting server audio",
+  "student replies use server audio and its measured viseme timeline",
   opts,
   async () => {
     const app = await setup();
@@ -628,21 +600,9 @@ test(
     await ask(app, "Explain");
     await tick(250);
 
-    assert.equal(app.speech.utterances.length, 1);
-
-    assert.equal(
-      app.calls.speech.length,
-      0,
-      "server speech endpoint is not requested"
-    );
-
-    assert.equal(
-      app.document.querySelectorAll("#studentTutorPreview audio").length,
-      0,
-      "browser speech does not use an audio element"
-    );
-
-    assert.ok(!$("tutorApprox", app).classList.contains("hidden"));
+    assert.equal(app.audio.length, 1);
+    assert.equal(app.calls.speech.length, 1, "server speech endpoint is requested");
+    assert.ok($("tutorApprox", app).classList.contains("hidden"), "server lip-sync is measured, not approximate");
 
     await tick(1200);
 
@@ -651,8 +611,8 @@ test(
     await ask(app, "Another");
     await tick(250);
 
-    assert.equal(app.speech.utterances.length, 2);
-    assert.equal(app.calls.speech.length, 0);
+    assert.equal(app.audio.length, 2);
+    assert.equal(app.calls.speech.length, 2);
 
     app.window.close();
   }
@@ -692,6 +652,34 @@ test(
     );
 
     assert.equal(phaseOf(app), "idle");
+    assert.equal(app.audio.length, 0, "failed server TTS does not create audio");
+    assert.equal(app.speech.utterances.length, 0, "no Urdu browser voice was available");
+
+    app.window.close();
+  }
+);
+
+test(
+  "browser-native speech remains available when server TTS is unavailable",
+  opts,
+  async () => {
+    const app = await setup({
+      "POST /ai-tutor/sessions/s1/messages/m1/speech": () => ({
+        status: 503,
+        body: { detail: "server speech unavailable" },
+      }),
+    });
+
+    await openCurriculum(app);
+    await startSession(app, "English");
+    await ask(app, "Explain");
+    await tick(250);
+
+    assert.equal(app.requests.filter((request) => request.path.endsWith("/speech")).length, 1);
+    assert.equal(app.audio.length, 0);
+    assert.equal(app.speech.utterances.length, 1);
+    assert.ok(!$("tutorApprox", app).classList.contains("hidden"));
+    assert.match($("studentChatStatus", app).textContent, /Accurate server speech is unavailable/);
 
     app.window.close();
   }

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -29,7 +29,34 @@ from app.schemas.auth import (
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-def issue_tokens(db: Session, user: User) -> TokenResponse:
+REFRESH_COOKIE = "tutor_refresh"
+
+
+def set_refresh_cookie(response: Response, request: Request, token: str) -> None:
+    response.set_cookie(
+        key=REFRESH_COOKIE,
+        value=token,
+        max_age=settings.refresh_token_expire_days * 86400,
+        path="/auth",
+        secure=request.url.scheme == "https",
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def clear_refresh_cookie(response: Response, request: Request) -> None:
+    response.delete_cookie(
+        key=REFRESH_COOKIE,
+        path="/auth",
+        secure=request.url.scheme == "https",
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def issue_tokens(
+    db: Session, user: User, response: Response, request: Request
+) -> TokenResponse:
     access_token, access_expires = create_access_token(user.id)
     raw_refresh, refresh_digest, refresh_expires = create_refresh_token()
     db.add(
@@ -40,10 +67,10 @@ def issue_tokens(db: Session, user: User) -> TokenResponse:
         )
     )
     db.commit()
+    set_refresh_cookie(response, request, raw_refresh)
     return TokenResponse(
         access_token=access_token,
         expires_in=access_expires,
-        refresh_token=raw_refresh,
         refresh_expires_in=settings.refresh_token_expire_days * 86400,
     )
 
@@ -88,6 +115,8 @@ def register(
 @router.post("/login", response_model=TokenResponse)
 def login(
     payload: LoginRequest,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     user = db.scalar(
@@ -98,15 +127,26 @@ def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password.",
         )
-    return issue_tokens(db, user)
+    return issue_tokens(db, user, response, request)
 
 
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(
-    payload: RefreshRequest,
+    request: Request,
+    response: Response,
+    payload: RefreshRequest | None = None,
+    refresh_cookie: str | None = Cookie(default=None, alias=REFRESH_COOKIE),
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    digest = hash_refresh_token(payload.refresh_token)
+    # Retain JSON support for older clients; the web app uses only the cookie.
+    raw_token = (payload.refresh_token if payload else None) or refresh_cookie
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token is missing.",
+        )
+
+    digest = hash_refresh_token(raw_token)
     stored_token = db.scalar(
         select(RefreshToken).where(RefreshToken.token_hash == digest).with_for_update()
     )
@@ -134,7 +174,6 @@ def refresh(
             detail="Refresh token is invalid.",
         )
 
-    # Rotate: the old refresh token becomes unusable before a new one is issued.
     stored_token.revoked_at = now
     access_token, access_expires = create_access_token(user.id)
     raw_refresh, refresh_digest, refresh_expires = create_refresh_token()
@@ -146,28 +185,35 @@ def refresh(
         )
     )
     db.commit()
+    set_refresh_cookie(response, request, raw_refresh)
 
     return TokenResponse(
         access_token=access_token,
         expires_in=access_expires,
-        refresh_token=raw_refresh,
         refresh_expires_in=settings.refresh_token_expire_days * 86400,
     )
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
-    payload: LogoutRequest,
+    request: Request,
+    response: Response,
+    payload: LogoutRequest | None = None,
+    refresh_cookie: str | None = Cookie(default=None, alias=REFRESH_COOKIE),
     db: Session = Depends(get_db),
 ) -> Response:
-    digest = hash_refresh_token(payload.refresh_token)
-    stored_token = db.scalar(
-        select(RefreshToken).where(RefreshToken.token_hash == digest)
-    )
-    if stored_token is not None and stored_token.revoked_at is None:
-        stored_token.revoked_at = datetime.now(UTC)
-        db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    raw_token = (payload.refresh_token if payload else None) or refresh_cookie
+    if raw_token:
+        digest = hash_refresh_token(raw_token)
+        stored_token = db.scalar(
+            select(RefreshToken).where(RefreshToken.token_hash == digest)
+        )
+        if stored_token is not None and stored_token.revoked_at is None:
+            stored_token.revoked_at = datetime.now(UTC)
+            db.commit()
+    clear_refresh_cookie(response, request)
+    response.status_code = status.HTTP_204_NO_CONTENT
+    return response
 
 
 @router.get("/me", response_model=UserProfile)

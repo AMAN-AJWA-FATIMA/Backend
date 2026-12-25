@@ -1,7 +1,8 @@
 /* Sign-in, role-based layout, session clearing and logout. */
 /* ---------- login / initial loads ---------- */
+let loginAttempted=false;
 async function postLogin(data){
-  accessToken=data.access_token;refreshToken=data.refresh_token;
+  accessToken=data.access_token;
   currentUser=await api("/auth/me");
   $("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
   $("welcome").textContent=`Welcome, ${currentUser.full_name.split(" ")[0]}`;
@@ -61,11 +62,12 @@ $("registerForm").onsubmit=async e=>{
 };
 $("loginForm").onsubmit=async e=>{
   e.preventDefault();
+  loginAttempted=true;
   try{
     const d=await api("/auth/login",method("POST",{email:$("loginEmail").value,password:$("loginPassword").value}),false);
     e.target.reset();await postLogin(d);
   }catch(err){
-    if(!currentUser){accessToken=null;refreshToken=null}
+    if(!currentUser){accessToken=null}
     setStatus(err.message,true);
   }
 };
@@ -74,7 +76,7 @@ $("loginForm").onsubmit=async e=>{
 function clearSession(){
   window.clearStudentTutorSession?.();
   resetTimerState();
-  accessToken=null;refreshToken=null;currentUser=null;parentChildren=[];selectedCurriculumStudentId=null;
+  accessToken=null;currentUser=null;parentChildren=[];selectedCurriculumStudentId=null;
   adminRecordCache={};managedBooks=[];studentProfileExists=false;readingProgress=null;readingBookmarks=[];
   currPage=1;currState={level:"grades",grade:null,subject:null,book:null,chapter:null};
   ["studentName","studentSchool","studentExam","studentDob","parentName","parentPhone","inviteCode","taskTitle","taskDescription",
@@ -109,12 +111,30 @@ function clearSession(){
 async function logout(){
   if(!(await stopActiveTimer(" Logout cancelled.")))return;
   let warn="";
-  if(refreshToken){
-    try{await api("/auth/logout",method("POST",{refresh_token:refreshToken}),false)}
-    catch(e){warn=" The server could not revoke the token: "+e.message}
-  }
+  try{await api("/auth/logout",{method:"POST"},false)}
+  catch(e){warn=" The server could not revoke the session: "+e.message}
   clearSession();
   setStatus("Logged out."+(warn||" Refresh token revoked."),!!warn);
 }
 $("logoutBtn").addEventListener("click",logout);
 $("logoutInline").addEventListener("click",logout);
+
+
+// Restore a still-valid login after all application modules have loaded.
+async function restoreSession(){
+  try{
+    const data=await refreshSession();
+    if(loginAttempted)return;
+    accessToken=data.access_token;
+    await postLogin(data);
+  }catch(error){
+    if(loginAttempted)return;
+    accessToken=null;
+    currentUser=null;
+  }
+}
+if (document.readyState === "complete") {
+  restoreSession();
+} else {
+  window.addEventListener("load", restoreSession, { once: true });
+}

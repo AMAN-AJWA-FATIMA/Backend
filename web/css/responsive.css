@@ -8,7 +8,12 @@
   .hero-tag { white-space: normal; }
 }
 @media (max-width: 600px) {
-  .shell { padding: 64px 12px 36px; }
+  .theme-toggle {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    right: 12px;
+  }
+  .shell { padding: 76px 12px 36px; }
   .topbar { padding-right: 0; align-items: flex-start; }
   .brand-sub { display: none; }
   .auth-grid, .field-grid { grid-template-columns: 1fr; }

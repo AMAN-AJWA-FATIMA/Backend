@@ -1,8 +1,10 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from fastapi.testclient import TestClient
 
 from app.core.config import settings
+from app.main import app
 
 
 def register_user(client, role="student"):
@@ -35,7 +37,12 @@ def test_register_and_login(client):
     assert data["expires_in"] == 900
     assert data["refresh_expires_in"] == 14 * 86400
     assert data["access_token"]
-    assert data["refresh_token"]
+    assert "refresh_token" not in data
+    cookie = response.headers["set-cookie"]
+    assert "tutor_refresh=" in cookie
+    assert "httponly" in cookie.lower()
+    assert "samesite=lax" in cookie.lower()
+    assert "path=/auth" in cookie.lower()
 
 
 def test_wrong_password_is_rejected(client):
@@ -82,31 +89,31 @@ def test_expired_access_token_is_rejected(client):
 
 def test_refresh_rotation_and_logout_revoke_token(client):
     register_user(client)
-    initial = login_user(client).json()
+    login_response = login_user(client)
+    assert login_response.status_code == 200
+    initial_cookie = client.cookies.get("tutor_refresh")
+    assert initial_cookie
 
-    refreshed_response = client.post(
-        "/auth/refresh",
-        json={"refresh_token": initial["refresh_token"]},
-    )
+    refreshed_response = client.post("/auth/refresh")
     assert refreshed_response.status_code == 200
     rotated = refreshed_response.json()
-    assert rotated["refresh_token"] != initial["refresh_token"]
+    rotated_cookie = client.cookies.get("tutor_refresh")
+    assert rotated_cookie and rotated_cookie != initial_cookie
+    assert "refresh_token" not in rotated
 
     old_token_response = client.post(
         "/auth/refresh",
-        json={"refresh_token": initial["refresh_token"]},
+        json={"refresh_token": initial_cookie},
     )
     assert old_token_response.status_code == 401
 
-    logout_response = client.post(
-        "/auth/logout",
-        json={"refresh_token": rotated["refresh_token"]},
-    )
+    logout_response = client.post("/auth/logout")
     assert logout_response.status_code == 204
+    assert client.cookies.get("tutor_refresh") is None
 
     revoked_response = client.post(
         "/auth/refresh",
-        json={"refresh_token": rotated["refresh_token"]},
+        json={"refresh_token": rotated_cookie},
     )
     assert revoked_response.status_code == 401
 
@@ -205,3 +212,26 @@ def test_login_rate_limit(client):
     )
     assert response.status_code == 429
     assert response.headers["retry-after"] == "60"
+
+
+def test_refresh_cookie_is_secure_over_https(client):
+    with TestClient(app, base_url="https://testserver") as https_client:
+        register_user(https_client)
+        login_response = login_user(https_client)
+
+        assert login_response.status_code == 200
+        cookie = login_response.headers["set-cookie"].lower()
+
+        assert "tutor_refresh=" in cookie
+        assert "; secure" in cookie
+        assert "httponly" in cookie
+        assert "samesite=lax" in cookie
+        assert "path=/auth" in cookie
+
+        logout_response = https_client.post("/auth/logout")
+        assert logout_response.status_code == 204
+
+        clear_cookie = logout_response.headers["set-cookie"].lower()
+        assert "tutor_refresh=" in clear_cookie
+        assert "; secure" in clear_cookie
+        assert "path=/auth" in clear_cookie

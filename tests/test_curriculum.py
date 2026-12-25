@@ -613,3 +613,63 @@ def test_parent_can_browse_only_linked_child_curriculum(client, db_session):
 
     assert allowed.status_code == 200, allowed.text
     assert denied.status_code == 403
+
+
+def test_duplicate_grade_creation_returns_conflict(client):
+    set_role(client, "admin")
+    name = f"Duplicate Grade {uuid4()}"
+
+    create_record(client, "grades", {"name": name})
+
+    response = client.post(
+        "/curriculum/admin/grades",
+        json={"name": name},
+    )
+
+    assert response.status_code == 409
+
+
+def test_duplicate_page_creation_returns_conflict(client):
+    hierarchy = create_hierarchy(client)
+
+    response = client.post(
+        "/curriculum/admin/pages",
+        json={
+            "book_id": hierarchy["book"]["id"],
+            "chapter_id": hierarchy["chapter"]["id"],
+            "page_no": hierarchy["page"]["page_no"],
+            "text": "Duplicate page",
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_grade_deletion_returns_conflict_when_subjects_exist(client):
+    hierarchy = create_hierarchy(client)
+
+    response = client.delete(f"/curriculum/admin/grades/{hierarchy['grade']['id']}")
+
+    assert response.status_code == 409
+
+
+def test_grade_deletion_returns_conflict_when_student_is_assigned(client, db_session):
+    set_role(client, "admin")
+    grade = create_record(
+        client,
+        "grades",
+        {"name": f"Assigned Grade {uuid4()}"},
+    )
+
+    db_session.add(
+        StudentProfile(
+            user_id=1,
+            name="Assigned Student",
+            grade_id=UUID(grade["id"]),
+        )
+    )
+    db_session.commit()
+
+    response = client.delete(f"/curriculum/admin/grades/{grade['id']}")
+
+    assert response.status_code == 409

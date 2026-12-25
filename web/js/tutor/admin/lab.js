@@ -305,6 +305,11 @@
     }
     el("labAnchorSave").disabled = !hasImage;
     el("labAnchorClear").disabled = !hasImage || !(current && current.mouth_anchor);
+    el("labAnchorStatus").textContent = !hasImage
+      ? "Built-in SVG avatars already have an animated mouth."
+      : current && current.mouth_anchor
+        ? "A saved mouth position is active. Student lip-sync will animate this uploaded image."
+        : "This uploaded image has no mouth position yet. Set the sliders and save it to enable student lip-sync.";
   }
 
   for (const id of Object.values(sliders)) {

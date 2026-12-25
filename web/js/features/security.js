@@ -1,7 +1,6 @@
 /* Security tab: role checks against protected endpoints. */
 /* ---------- security tab ---------- */
 $("refreshTokenBtn").onclick=async()=>{
-  if(!refreshToken){setStatus("No active refresh token. Please sign in again.",true);return}
   try{
     await refreshSession();
     showJSON($("apiOutput"),{message:"Refresh successful. Both tokens have been rotated. Token values intentionally hidden."});
