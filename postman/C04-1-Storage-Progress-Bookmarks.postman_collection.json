@@ -5,15 +5,51 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {"key": "baseUrl", "value": "http://localhost:8000"},
-    {"key": "adminToken", "value": ""},
-    {"key": "studentToken", "value": ""},
-    {"key": "bookId", "value": ""},
-    {"key": "pageId", "value": ""},
-    {"key": "pageNo", "value": "1"},
-    {"key": "bookmarkId", "value": ""}
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "bookId",
+      "value": ""
+    },
+    {
+      "key": "pageId",
+      "value": ""
+    },
+    {
+      "key": "pageNo",
+      "value": "1"
+    },
+    {
+      "key": "bookmarkId",
+      "value": ""
+    }
   ],
   "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Check API Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Public health check. Expected response: HTTP 200."
+          },
+          "response": []
+        }
+      ]
+    },
     {
       "name": "Private Book PDF",
       "item": [
@@ -22,12 +58,19 @@
           "request": {
             "method": "POST",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
             ],
             "body": {
               "mode": "formdata",
               "formdata": [
-                {"key": "file", "type": "file", "src": ""}
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
               ]
             },
             "url": "{{baseUrl}}/storage/books/{{bookId}}/pdf"
@@ -38,7 +81,10 @@
           "request": {
             "method": "GET",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
             ],
             "url": "{{baseUrl}}/storage/books/{{bookId}}/pdf"
           }
@@ -48,7 +94,10 @@
           "request": {
             "method": "DELETE",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
             ],
             "url": "{{baseUrl}}/storage/books/{{bookId}}/pdf"
           }
@@ -63,12 +112,19 @@
           "request": {
             "method": "POST",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
             ],
             "body": {
               "mode": "formdata",
               "formdata": [
-                {"key": "file", "type": "file", "src": ""}
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
               ]
             },
             "url": "{{baseUrl}}/storage/pages/{{pageId}}/image"
@@ -79,7 +135,10 @@
           "request": {
             "method": "GET",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
             ],
             "url": "{{baseUrl}}/storage/pages/{{pageId}}/image"
           }
@@ -89,7 +148,10 @@
           "request": {
             "method": "DELETE",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{adminToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
             ],
             "url": "{{baseUrl}}/storage/pages/{{pageId}}/image"
           }
@@ -104,13 +166,23 @@
           "request": {
             "method": "PUT",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{studentToken}}"},
-              {"key": "Content-Type", "value": "application/json"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\"page_no\": {{pageNo}}}",
-              "options": {"raw": {"language": "json"}}
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/reading-progress/{{bookId}}"
           }
@@ -120,7 +192,10 @@
           "request": {
             "method": "GET",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
             ],
             "url": "{{baseUrl}}/reading-progress/{{bookId}}"
           }
@@ -135,13 +210,23 @@
           "request": {
             "method": "POST",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{studentToken}}"},
-              {"key": "Content-Type", "value": "application/json"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\"book_id\": \"{{bookId}}\", \"page_no\": {{pageNo}}}",
-              "options": {"raw": {"language": "json"}}
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/bookmarks"
           },
@@ -165,7 +250,10 @@
           "request": {
             "method": "GET",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
             ],
             "url": "{{baseUrl}}/bookmarks"
           }
@@ -175,7 +263,10 @@
           "request": {
             "method": "DELETE",
             "header": [
-              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
             ],
             "url": "{{baseUrl}}/bookmarks/{{bookmarkId}}"
           }

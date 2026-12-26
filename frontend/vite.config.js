@@ -17,6 +17,7 @@ export default defineConfig({
       '/reading': { target: backend, changeOrigin: true },
       '/reading-progress': { target: backend, changeOrigin: true },
       '/bookmarks': { target: backend, changeOrigin: true },
+      '/storage': { target: backend, changeOrigin: true },
       '/profiles': { target: backend, changeOrigin: true },
       '/users': { target: backend, changeOrigin: true },
     },

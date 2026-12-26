@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, Bookmark, BookmarkCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Bookmark,
+  BookmarkCheck,
+  FileText,
+} from 'lucide-react';
 import { api } from '../lib/api';
 import Loading from '../components/Loading';
 
@@ -12,7 +18,7 @@ function title(item, fallback = 'Untitled') {
 }
 
 function getPageText(page) {
-  const fields = ['content', 'text', 'body', 'content_text', 'description'];
+  const fields = ['text', 'content', 'body', 'content_text', 'description'];
   for (const field of fields) {
     if (typeof page?.[field] === 'string' && page[field].trim()) {
       return page[field];
@@ -29,6 +35,7 @@ export default function CurriculumPage() {
   const [pages, setPages] = useState([]);
   const [bookmarks, setBookmarks] = useState([]);
   const [progress, setProgress] = useState(null);
+  const [pageImageUrl, setPageImageUrl] = useState('');
 
   const [grade, setGrade] = useState(null);
   const [subject, setSubject] = useState(null);
@@ -40,14 +47,19 @@ export default function CurriculumPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const progressSecondsRef = useRef(0);
+  const imageRetryRef = useRef({ pageId: null, attempted: false });
+
   const loadGrades = useCallback(async () => {
     setLoading(true);
     setError('');
+
     try {
       const [gradeData, bookmarkData] = await Promise.all([
         api('/curriculum/grades'),
         api('/bookmarks').catch(() => []),
       ]);
+
       setGrades(items(gradeData));
       setBookmarks(items(bookmarkData));
     } catch (err) {
@@ -64,6 +76,7 @@ export default function CurriculumPage() {
   async function selectGrade(value) {
     setLoading(true);
     setError('');
+
     try {
       const data = await api(`/curriculum/grades/${value.id}/subjects`);
       setGrade(value);
@@ -82,6 +95,7 @@ export default function CurriculumPage() {
   async function selectSubject(value) {
     setLoading(true);
     setError('');
+
     try {
       const data = await api(`/curriculum/subjects/${value.id}/books`);
       setSubject(value);
@@ -99,16 +113,19 @@ export default function CurriculumPage() {
   async function selectBook(value) {
     setLoading(true);
     setError('');
+
     try {
       const [chapterData, progressData] = await Promise.all([
         api(`/curriculum/books/${value.id}/chapters`),
         api(`/reading-progress/${value.id}`).catch(() => null),
       ]);
+
       setBook(value);
       setChapter(null);
       setPage(null);
       setChapters(items(chapterData));
       setProgress(progressData);
+      progressSecondsRef.current = progressData?.time_spent_seconds || 0;
     } catch (err) {
       setError(err.message);
     } finally {
@@ -119,6 +136,7 @@ export default function CurriculumPage() {
   async function selectChapter(value) {
     setLoading(true);
     setError('');
+
     try {
       const data = await api(`/curriculum/chapters/${value.id}/pages`);
       setChapter(value);
@@ -131,29 +149,180 @@ export default function CurriculumPage() {
     }
   }
 
-  async function selectPage(value) {
+  function selectPage(value) {
     setPage(value);
-    if (!book) return;
+    setPageImageUrl('');
+  }
+
+  async function resumeReading() {
+    if (!book || !progress?.page_no) return;
+
+    setLoading(true);
+    setError('');
 
     try {
-      await api(`/reading-progress/${book.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          page_no: value.page_no ?? value.page_number ?? value.number,
-          time_spent_seconds: 0,
-        }),
-      });
+      const chapterPages = await Promise.all(
+        chapters.map(async (item) => ({
+          chapter: item,
+          pages: items(
+            await api(`/curriculum/chapters/${item.id}/pages`),
+          ),
+        })),
+      );
+
+      const match = chapterPages.find(({ pages: chapterPageList }) =>
+        chapterPageList.some(
+          (item) => Number(item.page_no) === Number(progress.page_no),
+        ),
+      );
+
+      if (!match) {
+        setError('The last-read page is no longer available.');
+        return;
+      }
+
+      setChapter(match.chapter);
+      setPages(match.pages);
+      setPage(
+        match.pages.find(
+          (item) => Number(item.page_no) === Number(progress.page_no),
+        ),
+      );
     } catch (err) {
-      setError(`Page opened, but progress could not be saved: ${err.message}`);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const currentPageNo = page?.page_no;
+
+
+  useEffect(() => {
+    if (!book || !page || !currentPageNo) return undefined;
+
+    let active = true;
+    let inFlight = false;
+    let pendingSave = false;
+    let sessionStartedAt = Date.now();
+    let pendingElapsedMs = 0;
+
+    async function saveProgress() {
+      const now = Date.now();
+      pendingElapsedMs += now - sessionStartedAt;
+      sessionStartedAt = now;
+
+      if (inFlight) {
+        pendingSave = true;
+        return;
+      }
+
+      inFlight = true;
+
+      const elapsedSeconds = Math.floor(pendingElapsedMs / 1000);
+      const totalSeconds = progressSecondsRef.current + elapsedSeconds;
+      const savedElapsedMs = pendingElapsedMs;
+
+      try {
+        const result = await api(`/reading-progress/${book.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            page_no: currentPageNo,
+            time_spent_seconds: totalSeconds,
+          }),
+        });
+
+        progressSecondsRef.current = totalSeconds;
+        pendingElapsedMs = Math.max(
+          0,
+          pendingElapsedMs - savedElapsedMs,
+        );
+
+        if (active) {
+          setProgress(result);
+        }
+      } catch (err) {
+        if (active) {
+          setError(`Reading progress could not be saved: ${err.message}`);
+        }
+      } finally {
+        inFlight = false;
+
+        if (pendingSave) {
+          pendingSave = false;
+          void saveProgress();
+        }
+      }
+    }
+
+    void saveProgress();
+
+    const interval = window.setInterval(saveProgress, 30_000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      void saveProgress();
+    };
+  }, [book, page, currentPageNo]);
+
+
+  useEffect(() => {
+    if (!page?.id) {
+      setPageImageUrl('');
+      return undefined;
+    }
+
+    let active = true;
+    imageRetryRef.current = { pageId: page.id, attempted: false };
+
+    async function loadPageImage() {
+      setPageImageUrl('');
+
+      try {
+        const result = await api(`/storage/pages/${page.id}/image`);
+        if (active) setPageImageUrl(result.url);
+      } catch {
+        if (active) {
+          setPageImageUrl(
+            typeof page.image_url === 'string' ? page.image_url : '',
+          );
+        }
+      }
+    }
+
+    loadPageImage();
+
+    return () => {
+      active = false;
+    };
+  }, [page]);
+
+  async function openBookPdf() {
+    if (!book) return;
+
+    setError('');
+
+    try {
+      const result = await api(`/storage/books/${book.id}/pdf`);
+      if (result?.url) {
+        window.location.assign(result.url);
+      } else {
+        setError('The server did not return a PDF link.');
+      }
+    } catch (err) {
+      setError(err.message);
     }
   }
 
   async function toggleBookmark() {
     if (!book || !page) return;
 
-    const pageNo = page.page_no ?? page.page_number ?? page.number;
+    const pageNo = page.page_no;
     const existing = bookmarks.find(
-      (item) => item.book_id === book.id && item.page_no === pageNo,
+      (item) =>
+        item.book_id === book.id &&
+        Number(item.page_no) === Number(pageNo),
     );
 
     setSaving(true);
@@ -162,7 +331,9 @@ export default function CurriculumPage() {
     try {
       if (existing) {
         await api(`/bookmarks/${existing.id}`, { method: 'DELETE' });
-        setBookmarks((current) => current.filter((item) => item.id !== existing.id));
+        setBookmarks((current) =>
+          current.filter((item) => item.id !== existing.id),
+        );
       } else {
         const created = await api('/bookmarks', {
           method: 'POST',
@@ -185,11 +356,14 @@ export default function CurriculumPage() {
     else if (grade) setGrade(null);
   }
 
-  const pageNo = page?.page_no ?? page?.page_number ?? page?.number;
+  const pageNo = page?.page_no;
   const isBookmarked = Boolean(
-    page && bookmarks.some(
-      (item) => item.book_id === book?.id && item.page_no === pageNo,
-    ),
+    page &&
+      bookmarks.some(
+        (item) =>
+          item.book_id === book?.id &&
+          Number(item.page_no) === Number(pageNo),
+      ),
   );
 
   if (loading && grades.length === 0) {
@@ -202,7 +376,11 @@ export default function CurriculumPage() {
       <h2>Your curriculum</h2>
       <p className="muted">Browse your assigned learning material.</p>
 
-      {error && <p className="error-message" role="alert">{error}</p>}
+      {error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
 
       {(grade || subject || book || chapter || page) && (
         <button className="secondary-button" onClick={back}>
@@ -211,7 +389,10 @@ export default function CurriculumPage() {
       )}
 
       <div className="curriculum-breadcrumb">
-        {[grade, subject, book, chapter].filter(Boolean).map((item) => title(item)).join(' / ')}
+        {[grade, subject, book, chapter]
+          .filter(Boolean)
+          .map((item) => title(item))
+          .join(' / ')}
       </div>
 
       {loading && <Loading label="Loading learning material…" />}
@@ -219,7 +400,11 @@ export default function CurriculumPage() {
       {!loading && !grade && (
         <div className="data-grid">
           {grades.map((item) => (
-            <button className="data-card curriculum-item" key={item.id} onClick={() => selectGrade(item)}>
+            <button
+              className="data-card curriculum-item"
+              key={item.id}
+              onClick={() => selectGrade(item)}
+            >
               <BookOpen size={23} />
               <h3>{title(item, `Grade ${item.grade_number ?? ''}`)}</h3>
               <span className="card-link">Explore subjects →</span>
@@ -231,7 +416,11 @@ export default function CurriculumPage() {
       {!loading && grade && !subject && (
         <div className="data-grid">
           {subjects.map((item) => (
-            <button className="data-card curriculum-item" key={item.id} onClick={() => selectSubject(item)}>
+            <button
+              className="data-card curriculum-item"
+              key={item.id}
+              onClick={() => selectSubject(item)}
+            >
               <BookOpen size={23} />
               <h3>{title(item)}</h3>
               <span className="card-link">Explore books →</span>
@@ -243,7 +432,11 @@ export default function CurriculumPage() {
       {!loading && subject && !book && (
         <div className="data-grid">
           {books.map((item) => (
-            <button className="data-card curriculum-item" key={item.id} onClick={() => selectBook(item)}>
+            <button
+              className="data-card curriculum-item"
+              key={item.id}
+              onClick={() => selectBook(item)}
+            >
               <BookOpen size={23} />
               <h3>{title(item)}</h3>
               <span className="card-link">Open book →</span>
@@ -255,13 +448,35 @@ export default function CurriculumPage() {
       {!loading && book && !chapter && (
         <>
           {progress && (
-            <p className="empty-state">
-              Last read page: {progress.page_no}
-            </p>
+            <div className="reader-resume">
+              <p className="empty-state">
+                Last read page: {progress.page_no}
+              </p>
+              <button
+                className="secondary-button"
+                onClick={resumeReading}
+                disabled={loading}
+              >
+                Resume reading
+              </button>
+            </div>
           )}
+
+          <button
+            className="secondary-button"
+            onClick={openBookPdf}
+            style={{ marginBottom: 16 }}
+          >
+            <FileText size={17} /> Open book PDF
+          </button>
+
           <div className="data-grid">
             {chapters.map((item) => (
-              <button className="data-card curriculum-item" key={item.id} onClick={() => selectChapter(item)}>
+              <button
+                className="data-card curriculum-item"
+                key={item.id}
+                onClick={() => selectChapter(item)}
+              >
                 <BookOpen size={23} />
                 <h3>{title(item)}</h3>
                 <span className="card-link">Read chapter →</span>
@@ -274,9 +489,13 @@ export default function CurriculumPage() {
       {!loading && chapter && !page && (
         <div className="data-grid">
           {pages.map((item, index) => (
-            <button className="data-card curriculum-item" key={item.id} onClick={() => selectPage(item)}>
+            <button
+              className="data-card curriculum-item"
+              key={item.id}
+              onClick={() => selectPage(item)}
+            >
               <BookOpen size={23} />
-              <h3>Page {item.page_no ?? item.page_number ?? item.number ?? index + 1}</h3>
+              <h3>Page {item.page_no ?? index + 1}</h3>
               <span className="card-link">Open page →</span>
             </button>
           ))}
@@ -290,11 +509,65 @@ export default function CurriculumPage() {
               <span className="eyebrow">{title(chapter, 'CHAPTER')}</span>
               <h3>Page {pageNo ?? ''}</h3>
             </div>
-            <button className="secondary-button" onClick={toggleBookmark} disabled={saving}>
-              {isBookmarked ? <BookmarkCheck size={17} /> : <Bookmark size={17} />}
+            <button
+              className="secondary-button"
+              onClick={toggleBookmark}
+              disabled={saving}
+            >
+              {isBookmarked ? (
+                <BookmarkCheck size={17} />
+              ) : (
+                <Bookmark size={17} />
+              )}
               {isBookmarked ? 'Saved' : 'Bookmark'}
             </button>
           </div>
+
+          {pageImageUrl && (
+            <div className="reader-image">
+              <img
+                src={pageImageUrl}
+                alt={`Book page ${pageNo}`}
+                onError={async () => {
+                  if (
+                    imageRetryRef.current.pageId !== page.id ||
+                    imageRetryRef.current.attempted
+                  ) {
+                    setPageImageUrl('');
+                    return;
+                  }
+
+                  imageRetryRef.current.attempted = true;
+
+                  try {
+                    const result = await api(
+                      `/storage/pages/${page.id}/image`,
+                    );
+
+                    if (
+                      imageRetryRef.current.pageId === page.id &&
+                      result?.url
+                    ) {
+                      setPageImageUrl(result.url);
+                    } else {
+                      setPageImageUrl('');
+                    }
+                  } catch {
+                    if (imageRetryRef.current.pageId === page.id) {
+                      setPageImageUrl('');
+                    }
+                  }
+                }}
+                style={{
+                  display: 'block',
+                  maxWidth: '100%',
+                  height: 'auto',
+                  margin: '20px auto',
+                }}
+              />
+            </div>
+          )}
+
           <div className="reader-content">
             {getPageText(page) || 'No readable text is available for this page.'}
           </div>
