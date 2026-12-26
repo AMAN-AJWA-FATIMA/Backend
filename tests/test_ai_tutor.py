@@ -583,7 +583,8 @@ def test_student_cannot_start_session_with_inactive_avatar(client):
 
 def create_student_chat_session(client, db_session, user_id=1):
     avatar = create_avatar(client)
-    create_student_profile(db_session, user_id=user_id, language="Urdu")
+    if db_session.get(StudentProfile, user_id) is None:
+        create_student_profile(db_session, user_id=user_id, language="Urdu")
 
     set_role(client, "admin")
     model_response = client.post(
@@ -772,6 +773,29 @@ def test_student_session_history_only_contains_own_sessions(client, db_session):
     assert first_session["id"] in session_ids
     assert second_session["id"] not in session_ids
     assert all(item["avatar_name"] for item in sessions)
+
+
+def test_student_session_history_supports_pagination(client, db_session):
+    created = [
+        create_student_chat_session(client, db_session, user_id=1) for _ in range(5)
+    ]
+
+    set_role(client, "student", user_id=1)
+
+    first = client.get("/ai-tutor/sessions?limit=3&offset=0")
+    second = client.get("/ai-tutor/sessions?limit=3&offset=3")
+
+    assert first.status_code == 200, first.text
+    assert second.status_code == 200, second.text
+
+    first_ids = {item["id"] for item in first.json()}
+    second_ids = {item["id"] for item in second.json()}
+    expected_ids = {item["id"] for item in created}
+
+    assert len(first.json()) == 3
+    assert len(second.json()) == 2
+    assert first_ids.isdisjoint(second_ids)
+    assert first_ids | second_ids == expected_ids
 
 
 def test_minor_without_parental_consent_cannot_send_chat_message(

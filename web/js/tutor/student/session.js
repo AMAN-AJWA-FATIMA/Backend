@@ -15,6 +15,10 @@
   const S = {};
   T.sessions = S;
   let pendingLanguage = null;
+  let historySessions = [];
+  let historyOffset = 0;
+  let historyHasMore = false;
+  let historyLoading = false;
 
   function note(text) {
     $el("studentTutorStatus").textContent = text || "";
@@ -196,17 +200,16 @@
 
   // ---------- history ----------
 
-  S.loadHistory = async function loadHistory() {
+  function renderHistory() {
     const box = $el("studentTutorHistory");
-    try {
-      const sessions = await api("/ai-tutor/sessions");
-      if (!sessions.length) {
-        box.innerHTML = '<p class="empty">No previous conversations yet. Start a learning session to see it here.</p>';
-        return;
-      }
-      box.innerHTML = sessions.map((session) => {
+
+    if (!historySessions.length && !historyLoading) {
+      box.innerHTML = '<p class="empty">No previous conversations yet. Start a learning session to see it here.</p>';
+    } else {
+      box.innerHTML = historySessions.map((session) => {
         const date = new Date(session.started_at).toLocaleString();
         const status = session.ended_at ? "Ended" : "Active";
+
         return `
           <div class="student-history-item">
             <div class="student-history-details">
@@ -218,16 +221,54 @@
             </div>
           </div>`;
       }).join("");
+    }
 
-      box.querySelectorAll(".view-tutor-history").forEach((button) => {
-        button.addEventListener("click", () => {
-          const session = sessions.find((item) => item.id === button.dataset.sessionId);
-          if (session) S.openHistory(session);
-        });
+    box.querySelectorAll(".view-tutor-history").forEach((button) => {
+      button.addEventListener("click", () => {
+        const session = historySessions.find(
+          (item) => item.id === button.dataset.sessionId
+        );
+        if (session) S.openHistory(session);
       });
+    });
+
+    const loadMore = $el("loadMoreTutorHistory");
+    if (loadMore) {
+      loadMore.classList.toggle("hidden", !historyHasMore);
+      loadMore.disabled = historyLoading;
+      loadMore.textContent = historyLoading
+        ? "Loading..."
+        : "Load more conversations";
+    }
+  }
+
+  S.loadHistory = async function loadHistory(reset = true) {
+    if (historyLoading) return;
+
+    historyLoading = true;
+    renderHistory();
+
+    try {
+      const offset = reset ? 0 : historyOffset;
+      const page = await api(
+        `/ai-tutor/sessions?limit=3&offset=${offset}`
+      );
+      const records = Array.isArray(page) ? page : [];
+      const combined = reset
+        ? records
+        : [...historySessions, ...records];
+
+      historySessions = [
+        ...new Map(combined.map((item) => [item.id, item])).values()
+      ];
+
+      historyOffset = offset + records.length;
+      historyHasMore = records.length === 3;
     } catch (error) {
-      box.innerHTML = '<p class="empty">Could not load conversation history.</p>';
       note(error.message);
+    } finally {
+      historyLoading = false;
+      renderHistory();
     }
   };
 
@@ -320,6 +361,9 @@
 
   S.clear = function clear() {
     if (T.voice) T.voice.stop();
+    historySessions = [];
+    historyOffset = 0;
+    historyHasMore = false;
     forget();
     T.avatars = [];
     T.avatarId = "";

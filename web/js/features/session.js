@@ -41,6 +41,7 @@ function roleConfig(){
     el.classList.toggle("hidden",r!=="admin");
   });
   $("dashboardNav").classList.toggle("hidden",r!=="student");
+  $("studentTutorNav").classList.toggle("hidden",r!=="student");
   $("studentProfileCard").classList.toggle("hidden",r!=="student");
   $("familyNav").classList.toggle("hidden",r==="admin");
   $("tasksNav").classList.toggle("hidden",r==="parent");

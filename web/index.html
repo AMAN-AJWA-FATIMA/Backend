@@ -58,6 +58,7 @@
       <button class="nav-btn" data-section="profile"><span class="nav-icon">◉</span><span class="nav-label">My profile</span></button>
       <button class="nav-btn" id="familyNav" data-section="family"><span class="nav-icon">♧</span><span class="nav-label">Family linking</span></button>
       <button class="nav-btn" data-section="curriculum"><span class="nav-icon">▤</span><span class="nav-label">My Books &amp; Curriculum</span></button>
+      <button class="nav-btn" id="studentTutorNav" data-section="ai-tutor"><span class="nav-icon">✦</span><span class="nav-label">AI Tutor</span></button>
       <button class="nav-btn" id="tasksNav" data-section="tasks"><span class="nav-icon">✓</span><span class="nav-label">Tasks</span></button>
       <button class="nav-btn hidden" id="adminNav" data-section="admin"><span class="nav-icon">⚙</span><span class="nav-label">Admin tools</span></button>
       <button class="nav-btn" data-section="security"><span class="nav-icon">⌑</span><span class="nav-label">Security &amp; API</span></button>
@@ -116,7 +117,7 @@
   <div class="section-head">
     <div>
       <h2>Student Learning View</h2>
-      <p>Explore your curriculum and start a learning session with your AI tutor.</p>
+      <p>Explore grades, books, chapters and pages. Open the AI Tutor section whenever you want help with your learning.</p>
     </div>
     <div class="field hidden" id="curriculumChildWrap" style="min-width:240px">
       <label for="curriculumStudentSelect">View linked child curriculum</label>
@@ -140,7 +141,16 @@
       </div>
     </div>
 
-    <aside class="studio-tutor" aria-label="AI tutor">
+
+  </div>
+</section>
+      <section class="section" id="section-ai-tutor">
+        <div class="section-head ai-tutor-heading">
+          <div><h2>AI Tutor Studio</h2><p>Learn through a dedicated conversation space with your selected tutor. Your curriculum and reading progress remain available in their own sections.</p></div>
+          <span class="pill">English · اردو</span>
+        </div>
+        <div class="ai-tutor-layout">
+    <div class="ai-tutor-workspace" aria-label="AI tutor workspace">
       <article class="tutor-dock hidden" id="studentTutorPanel" data-phase="idle">
         <div class="tutor-top">
           <h3>Your AI tutor</h3>
@@ -207,13 +217,13 @@
             <div class="body">
               <div class="actions"><button type="button" class="btn small" id="refreshTutorHistory">Refresh</button></div>
               <div id="studentTutorHistory"></div>
+              <div class="actions"><button type="button" class="btn small hidden" id="loadMoreTutorHistory">Load more conversations</button></div>
             </div>
           </details>
         </div>
       </article>
-    </aside>
-  </div>
-</section>
+    </div>        </div>
+      </section>
       <section class="section" id="section-tasks">
         <div class="section-head"><div><h2>Tasks</h2><p>Create, list, update and delete your tasks. Administrators can view tasks for accounts.</p></div></div>
         <div class="cards"><article class="card full"><h3>Create task</h3><form id="taskForm" class="stack"><div class="field-grid"><div class="field"><label for="taskTitle">Title</label><input id="taskTitle" maxlength="200" required></div><div class="field"><label for="taskDescription">Description</label><input id="taskDescription"></div></div><button class="btn primary" type="submit">Add task</button></form></article><article class="card full"><div class="section-head"><div><h3>Task list</h3><p id="taskHint">Tasks belonging to your account.</p></div><button class="btn" id="refreshTasks">Refresh</button></div><div id="taskList" class="list"><div class="empty">Refresh to load tasks.</div></div></article></div>

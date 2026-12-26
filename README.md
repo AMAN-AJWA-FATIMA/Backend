@@ -1317,3 +1317,11 @@ Backend/
 ---
 
 **Repository:** https://github.com/AMAN-AJWA-FATIMA/Backend
+
+## Optional Ditto TalkingHead renderer
+
+The student AI Tutor now has a dedicated, wide navigation section rather than being embedded beside the curriculum reader. The existing FastAPI chat, stored messages, English/Urdu speech synthesis, viseme timeline, gesture handling, and browser fallback remain in place.
+
+Ditto is included under `services/ditto/upstream` as an optional **audio-to-talking-head video** renderer. It is not a text-to-speech model and is not required by the main backend. Its GPU-oriented dependencies and model checkpoints must be installed separately; see [`services/ditto/README.md`](services/ditto/README.md). The guarded launcher is `scripts/run_ditto_animation.sh`. No model weights or private user media are included.
+
+The optional Ditto inference path has not been runtime-tested because its model checkpoints and compatible inference runtime are not part of the source archive. The standard AI Tutor path remains independent of it.

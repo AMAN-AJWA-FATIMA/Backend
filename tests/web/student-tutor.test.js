@@ -161,6 +161,14 @@ async function openCurriculum(app) {
   await tick(80);
 }
 
+async function openTutor(app) {
+  app.document
+    .querySelector('.nav-btn[data-section="ai-tutor"]')
+    .click();
+
+  await tick(120);
+}
+
 const $ = (first, second) => {
   const app = typeof first === "string" ? second : first;
   const id = typeof first === "string" ? first : second;
@@ -248,6 +256,44 @@ test(
 );
 
 test(
+  "opening AI Tutor from the curriculum loads the tutor picker",
+  opts,
+  async () => {
+    const app = await setup();
+
+    await openCurriculum(app);
+
+    assert.ok(
+      !$("section-ai-tutor", app).classList.contains("active"),
+      "curriculum navigation does not activate the tutor section"
+    );
+
+    await openTutor(app);
+
+    assert.ok(
+      $("section-ai-tutor", app).classList.contains("active"),
+      "AI Tutor section becomes active"
+    );
+
+    assert.deepEqual(
+      [...app.document.querySelectorAll("#tutorPicker .tutor-pick .nm")]
+        .map((element) => element.textContent),
+      ["Ustani Noor", "Bhaiya Ali"]
+    );
+
+    assert.equal(
+      app.requests.filter((request) => request.path === "/ai-tutor/avatars").length,
+      1,
+      "tutor avatars are loaded when entering the tutor section"
+    );
+
+    assert.deepEqual(app.errors, []);
+
+    app.window.close();
+  }
+);
+
+test(
   "student sees the tutor picker with admin-named avatars and the built-in face",
   opts,
   async () => {
@@ -258,7 +304,7 @@ test(
       "tutor visible to students"
     );
 
-    await openCurriculum(app);
+    await openTutor(app);
 
     const cards = [
       ...app.document.querySelectorAll("#tutorPicker .tutor-pick"),
@@ -297,7 +343,7 @@ test(
 test("choosing another tutor changes the stage", opts, async () => {
   const app = await setup();
 
-  await openCurriculum(app);
+  await openTutor(app);
 
   app.document.querySelectorAll("#tutorPicker .tutor-pick")[1].click();
   await tick(40);
@@ -326,7 +372,7 @@ test(
   async () => {
     const app = await setup();
 
-    await openCurriculum(app);
+    await openTutor(app);
 
     const phases = recordPhases(app);
 
@@ -490,7 +536,7 @@ test(
   async () => {
     const app = await setup({}, { durationSec: 40 });
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "Explain");
     await tick(150);
@@ -562,7 +608,7 @@ test(
   async () => {
     const app = await setup({}, { durationSec: 60 });
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "First question");
     await tick(150);
@@ -595,7 +641,7 @@ test(
   async () => {
     const app = await setup();
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "Explain");
     await tick(250);
@@ -641,7 +687,7 @@ test(
 
     app.window.SpeechSynthesisUtterance = class {};
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "Urdu");
     await ask(app, "سمجھائیں");
     await tick(300);
@@ -670,7 +716,7 @@ test(
       }),
     });
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "Explain");
     await tick(250);
@@ -694,7 +740,7 @@ test(
       durationSec: 20,
     });
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "Explain");
     await tick(150);
@@ -732,7 +778,7 @@ test(
       }),
     });
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "Will this work?");
     await tick(120);
@@ -764,7 +810,7 @@ test(
   async () => {
     const app = await setup();
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
 
     [
@@ -809,7 +855,7 @@ test(
   async () => {
     const app = await setup({}, { durationSec: 60 });
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "Explain");
     await tick(150);
@@ -835,7 +881,7 @@ test(
   async () => {
     const app = await setup({}, { durationSec: 60 });
 
-    await openCurriculum(app);
+    await openTutor(app);
     await startSession(app, "English");
     await ask(app, "Explain");
     await tick(150);

@@ -13,6 +13,7 @@
   $el("endTutorSession").addEventListener("click", () => T.sessions.end().catch(report));
   $el("refreshStudentTutors").addEventListener("click", () => T.sessions.load().catch(report));
   $el("refreshTutorHistory").addEventListener("click", () => T.sessions.loadHistory());
+  $el("loadMoreTutorHistory").addEventListener("click", () => T.sessions.loadHistory(false));
   $el("returnActiveTutorSession").addEventListener("click", () => T.sessions.returnToActive());
   $el("tutorSwitchConfirm").addEventListener("click", () => T.sessions.confirmLanguage().catch(report));
   $el("tutorSwitchCancel").addEventListener("click", T.sessions.cancelLanguage);

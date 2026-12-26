@@ -254,3 +254,47 @@
   .tutor-svg, .tutor-svg .eye, .tutor-halo, .tutor-chip::before, .bubble, .typing i, .round-btn.mic,
   .tutor-photo-wrap img.tutor-photo, .tutor-dock .tutor-figure svg.tutor-svg { animation: none !important; transition: none !important; }
 }
+
+/* Dedicated, wide AI Tutor workspace. The existing DOM and API wiring stay intact. */
+.ai-tutor-heading { align-items: center; }
+.ai-tutor-layout { width: 100%; min-width: 0; }
+.ai-tutor-workspace { width: 100%; min-width: 0; }
+.ai-tutor-workspace .tutor-dock {
+  width: 100%; min-height: min(78vh, 900px); max-height: none;
+  border-radius: 24px;
+}
+.ai-tutor-workspace .tutor-scroll { min-height: 0; }
+@media (min-width: 1080px) {
+  .ai-tutor-workspace .tutor-scroll {
+    display: grid;
+    grid-template-columns: minmax(300px, .82fr) minmax(0, 1.18fr);
+    grid-template-areas:
+      "avatar chat"
+      "voice chat"
+      "approx chat"
+      "setup chat"
+      "status chat"
+      "history history";
+    align-items: start;
+    gap: 12px 22px;
+    padding: 12px 18px 18px;
+  }
+  .ai-tutor-workspace #studentTutorPreview { grid-area: avatar; min-width: 0; }
+  .ai-tutor-workspace #tutorVoice { grid-area: voice; padding-top: 0; }
+  .ai-tutor-workspace #tutorApprox { grid-area: approx; margin: 0; }
+  .ai-tutor-workspace #tutorSetup { grid-area: setup; padding: 0; }
+  .ai-tutor-workspace #studentTutorStatus { grid-area: status; margin: 0; }
+  .ai-tutor-workspace #studentChat {
+    grid-area: chat; min-width: 0; min-height: 620px; height: 100%;
+    display: flex; flex-direction: column; border: 1px solid var(--line);
+    border-radius: 18px; padding: 16px; background: var(--field);
+  }
+  .ai-tutor-workspace #studentChat.hidden { display: none; }
+  .ai-tutor-workspace .student-chat-messages { flex: 1; min-height: 320px; max-height: 58vh; }
+  .ai-tutor-workspace .tutor-history { grid-area: history; }
+}
+@media (max-width: 1079px) {
+  .ai-tutor-workspace .tutor-dock { min-height: 0; }
+  .ai-tutor-workspace .tutor-scroll { max-height: none; }
+  .ai-tutor-workspace #studentChat { min-height: 420px; }
+}

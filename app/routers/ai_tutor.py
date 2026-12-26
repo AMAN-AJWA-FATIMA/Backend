@@ -11,6 +11,7 @@ from fastapi import (
     Depends,
     File,
     HTTPException,
+    Query,
     Request,
     UploadFile,
 )
@@ -1143,6 +1144,8 @@ def speak_tutor_message(
     response_model=list[StudentSessionHistoryRead],
 )
 def list_student_sessions(
+    limit: int = Query(default=3, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
     db: Session = DB,
     student: User = Student,
 ):
@@ -1150,7 +1153,9 @@ def list_student_sessions(
         select(AvatarSession, Avatar.name)
         .join(Avatar, Avatar.id == AvatarSession.avatar_id)
         .where(AvatarSession.user_id == student.id)
-        .order_by(AvatarSession.started_at.desc())
+        .order_by(AvatarSession.started_at.desc(), AvatarSession.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
 
     return [

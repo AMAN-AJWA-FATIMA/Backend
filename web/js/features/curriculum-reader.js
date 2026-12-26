@@ -37,7 +37,7 @@ async function renderPages(items){
         }
       }));
 
-      $("studentTutorPanel").scrollIntoView({behavior:"smooth",block:"center"});
+      activate("ai-tutor").then(switched=>{if(switched)$("studentTutorPanel").scrollIntoView({behavior:"smooth",block:"start"});});
     };
   });
 
