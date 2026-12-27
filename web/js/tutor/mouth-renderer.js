@@ -30,7 +30,8 @@
      */
     function createMouthRenderer(svg, options) {
       const doc = svg.ownerDocument;
-      const restLine = svg.querySelector("#mouth-smile");
+      const restLine = Array.from(svg.querySelectorAll("[id]"))
+        .find((element) => element.id === "mouth-smile");
       if (!restLine) throw new Error("The tutor SVG has no #mouth-smile element.");
 
       counter += 1;
