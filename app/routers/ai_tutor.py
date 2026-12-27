@@ -1,7 +1,7 @@
 import base64
 import os
 import uuid
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -72,46 +72,31 @@ ALLOWED_AVATAR_IMAGES = {
 
 def require_tutor_consent(db: Session, student_id: int) -> StudentProfile:
     profile = db.get(StudentProfile, student_id)
-    if profile is None or profile.date_of_birth is None:
+    if profile is None:
+        raise HTTPException(status_code=403, detail="Student profile is required.")
+
+    if (
+        not profile.parent_consent_given
+        or profile.parent_consent_date is None
+        or profile.consent_parent_id is None
+    ):
         raise HTTPException(
             status_code=403,
-            detail=(
-                "Complete your student profile and date of birth "
-                "before using the AI tutor."
-            ),
+            detail="Parent consent is required before using the AI tutor.",
         )
-    today = date.today()
-    age = (
-        today.year
-        - profile.date_of_birth.year
-        - (
-            (today.month, today.day)
-            < (profile.date_of_birth.month, profile.date_of_birth.day)
+
+    linked = db.scalar(
+        select(FamilyLink).where(
+            FamilyLink.parent_id == profile.consent_parent_id,
+            FamilyLink.student_id == student_id,
         )
     )
-    if age < 18:
-        if (
-            not profile.parent_consent_given
-            or profile.parent_consent_date is None
-            or profile.consent_parent_id is None
-        ):
-            raise HTTPException(
-                status_code=403,
-                detail="Parent consent is required before using the AI tutor.",
-            )
-        linked = db.scalar(
-            select(FamilyLink).where(
-                FamilyLink.parent_id == profile.consent_parent_id,
-                FamilyLink.student_id == student_id,
-            )
+    if linked is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Recorded consent is not associated with a currently linked parent.",
         )
-        if linked is None:
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "Recorded consent is not associated with a currently linked parent."
-                ),
-            )
+
     return profile
 
 

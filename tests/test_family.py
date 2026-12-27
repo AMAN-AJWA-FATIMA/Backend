@@ -47,7 +47,7 @@ def create_student_profile(client, db_session, email, grade_id, dob=date(2012, 1
             "school": "Test School",
             "exam_date": "2027-03-01",
             "preferred_language": "Urdu",
-            "date_of_birth": dob.isoformat(),
+            "date_of_birth": dob.isoformat() if dob else None,
         },
     )
     assert response.status_code == 201, response.text
@@ -214,3 +214,134 @@ def test_student_profile_creation_rejects_null_name(client, db_session):
     )
 
     assert response.status_code == 422
+
+
+def test_parent_consent_is_not_age_gated(client, db_session):
+    grade_id = create_grade(db_session)
+    student_id, _ = create_student_profile(
+        client,
+        db_session,
+        "adult-student@example.com",
+        grade_id,
+        dob=date(2000, 1, 1),
+    )
+    parent_id, parent_token = create_parent_account(
+        client, db_session, "adult-student-parent@example.com"
+    )
+
+    invite = client.post(
+        "/family/invites",
+        headers=auth(
+            client.post(
+                "/auth/login",
+                json={
+                    "email": "adult-student@example.com",
+                    "password": "StrongPass123!",
+                },
+            ).json()["access_token"]
+        ),
+    )
+    assert invite.status_code == 201, invite.text
+
+    linked = client.post(
+        "/family/link",
+        headers=auth(parent_token),
+        json={"code": invite.json()["code"]},
+    )
+    assert linked.status_code == 201, linked.text
+
+    response = client.post(
+        f"/family/children/{student_id}/consent",
+        headers=auth(parent_token),
+        json={"consent_given": True},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["consent_given"] is True
+    assert response.json()["consent_parent_id"] == parent_id
+
+
+def test_parent_can_grant_consent_without_student_date_of_birth(client, db_session):
+    grade_id = create_grade(db_session)
+    student_id, _ = create_student_profile(
+        client, db_session, "no-dob-student@example.com", grade_id, dob=None
+    )
+    _, parent_token = create_parent_account(
+        client, db_session, "no-dob-parent@example.com"
+    )
+
+    student_token = client.post(
+        "/auth/login",
+        json={
+            "email": "no-dob-student@example.com",
+            "password": "StrongPass123!",
+        },
+    ).json()["access_token"]
+
+    invite = client.post("/family/invites", headers=auth(student_token))
+    assert invite.status_code == 201, invite.text
+
+    linked = client.post(
+        "/family/link",
+        headers=auth(parent_token),
+        json={"code": invite.json()["code"]},
+    )
+    assert linked.status_code == 201, linked.text
+
+    response = client.post(
+        f"/family/children/{student_id}/consent",
+        headers=auth(parent_token),
+        json={"consent_given": True},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["consent_given"] is True
+
+
+def test_parent_can_revoke_consent_and_cannot_revoke_another_parents_consent(
+    client, db_session
+):
+    grade_id = create_grade(db_session)
+    student_id, student_token = create_student_profile(
+        client, db_session, "revoke-student@example.com", grade_id
+    )
+    parent_id, parent_token = create_parent_account(
+        client, db_session, "revoke-parent@example.com"
+    )
+    _, other_parent_token = create_parent_account(
+        client, db_session, "other-revoke-parent@example.com"
+    )
+
+    invite = client.post("/family/invites", headers=auth(student_token))
+    assert invite.status_code == 201, invite.text
+
+    linked = client.post(
+        "/family/link",
+        headers=auth(parent_token),
+        json={"code": invite.json()["code"]},
+    )
+    assert linked.status_code == 201, linked.text
+
+    granted = client.post(
+        f"/family/children/{student_id}/consent",
+        headers=auth(parent_token),
+        json={"consent_given": True},
+    )
+    assert granted.status_code == 200, granted.text
+    assert granted.json()["consent_parent_id"] == parent_id
+
+    denied = client.post(
+        f"/family/children/{student_id}/consent/revoke",
+        headers=auth(other_parent_token),
+    )
+    assert denied.status_code == 403
+
+    revoked = client.post(
+        f"/family/children/{student_id}/consent/revoke",
+        headers=auth(parent_token),
+    )
+    assert revoked.status_code == 200, revoked.text
+    assert revoked.json()["consent_given"] is False
+
+    profile = db_session.get(StudentProfile, student_id)
+    assert profile.parent_consent_given is False
+    assert profile.parent_consent_date is None
+    assert profile.consent_parent_id is None

@@ -14,6 +14,7 @@ COPY ./alembic ./alembic
 COPY ./alembic.ini ./alembic.ini
 COPY ./web ./web
 COPY ./scripts ./scripts
+COPY ./frontend/dist ./frontend/dist
 
 EXPOSE 8000
 

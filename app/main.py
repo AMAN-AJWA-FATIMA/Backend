@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +33,15 @@ app = FastAPI(
 rate_limit_middleware = SensitiveEndpointRateLimitMiddleware
 app.add_middleware(rate_limit_middleware)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(auth.router)
 app.include_router(ai_tutor.router)
 app.include_router(authorization_demo.router)
@@ -54,6 +64,26 @@ if WEB_DIRECTORY.is_dir():
 @app.get("/", include_in_schema=False)
 def web_application():
     return FileResponse(WEB_DIRECTORY / "index.html")
+
+
+REACT_DIRECTORY = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+if REACT_DIRECTORY.is_dir():
+    REACT_ASSETS = REACT_DIRECTORY / "assets"
+    if REACT_ASSETS.is_dir():
+        app.mount(
+            "/app/assets",
+            StaticFiles(directory=REACT_ASSETS),
+            name="react-assets",
+        )
+
+    @app.get("/app", include_in_schema=False)
+    def react_application():
+        return FileResponse(REACT_DIRECTORY / "index.html")
+
+    @app.get("/app/{path:path}", include_in_schema=False)
+    def react_application_routes(path: str):
+        return FileResponse(REACT_DIRECTORY / "index.html")
 
 
 @app.get("/health", tags=["Health"])

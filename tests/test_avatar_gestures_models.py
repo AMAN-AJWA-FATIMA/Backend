@@ -15,6 +15,7 @@ from test_ai_tutor import (
     create_avatar,
     create_student_chat_session,
     create_student_profile,
+    grant_test_tutor_consent,
     set_role,
 )
 
@@ -753,6 +754,7 @@ def test_student_chats_through_a_downloaded_local_model(
     serve(monkeypatch, lambda request: httpx.Response(200, content=GGUF))
     avatar = create_avatar(client)
     create_student_profile(db_session, user_id=1, language="English")
+    grant_test_tutor_consent(db_session, 1)
 
     model = create_local_model(client, is_active=False)
     client.post(f"/ai-tutor/admin/models/{model['id']}/download")
@@ -781,6 +783,7 @@ def test_session_ignores_a_local_model_that_is_not_ready(
 ):
     avatar = create_avatar(client)
     create_student_profile(db_session, user_id=1)
+    grant_test_tutor_consent(db_session, 1)
     create_local_model(client, is_active=True)  # status stays "pending"
 
     set_role(client, "student")

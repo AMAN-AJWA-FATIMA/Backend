@@ -4,7 +4,6 @@ import base64
 import io
 import wave
 from array import array
-from datetime import date
 from uuid import UUID
 
 import pytest
@@ -436,7 +435,9 @@ def test_minor_without_parental_consent_cannot_request_speech(
     session, reply = chat_once(client, db_session, monkeypatch, "Hello there.")
 
     profile = db_session.get(StudentProfile, 1)
-    profile.date_of_birth = date.today().replace(year=date.today().year - 12)
+    profile.parent_consent_given = False
+    profile.parent_consent_date = None
+    profile.consent_parent_id = None
     db_session.commit()
 
     monkeypatch.setattr(

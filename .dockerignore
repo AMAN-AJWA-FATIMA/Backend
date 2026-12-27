@@ -12,3 +12,14 @@ htmlcov
 .env.*
 !.env.example
 *.log
+frontend/node_modules/
+mobile/.dart_tool/
+mobile/build/
+mobile/coverage/
+frontend/coverage/
+coverage/
+htmlcov/
+files/
+models/
+.completion-backups/
+.react-scaffold-backup/

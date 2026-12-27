@@ -1,11 +1,11 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from uuid import uuid4
 
 import pytest
 
 from app.dependencies.authentication import get_current_user
 from app.models.curriculum import Grade
-from app.models.family import StudentProfile
+from app.models.family import FamilyLink, ParentProfile, StudentProfile
 from app.models.user import User
 from app.routers import ai_tutor as ai_tutor_router
 
@@ -485,6 +485,7 @@ def test_non_students_cannot_access_student_tutor_endpoints(client, role):
 def test_student_session_uses_profile_language(client, db_session):
     avatar = create_avatar(client)
     create_student_profile(db_session, user_id=1, language="Urdu")
+    grant_test_tutor_consent(db_session, 1)
 
     set_role(client, "student")
 
@@ -513,6 +514,7 @@ def test_student_session_uses_profile_language(client, db_session):
 def test_explicit_session_language_overrides_profile(client, db_session):
     avatar = create_avatar(client)
     create_student_profile(db_session, user_id=1, language="Urdu")
+    grant_test_tutor_consent(db_session, 1)
 
     set_role(client, "student")
 
@@ -531,6 +533,7 @@ def test_explicit_session_language_overrides_profile(client, db_session):
 def test_student_cannot_end_another_students_session(client, db_session):
     avatar = create_avatar(client)
     create_student_profile(db_session, user_id=1)
+    grant_test_tutor_consent(db_session, 1)
 
     set_role(client, "student", user_id=1)
 
@@ -581,10 +584,52 @@ def test_student_cannot_start_session_with_inactive_avatar(client):
     assert response.status_code == 404
 
 
+def grant_test_tutor_consent(db_session, user_id):
+    profile = db_session.get(StudentProfile, user_id)
+    if profile is None:
+        raise AssertionError(f"Student profile {user_id} does not exist.")
+
+    parent_id = profile.consent_parent_id
+    parent = db_session.get(User, parent_id) if parent_id else None
+
+    if parent is None:
+        parent_id = 900000 + user_id
+        parent = db_session.get(User, parent_id)
+
+        if parent is None:
+            parent = User(
+                id=parent_id,
+                full_name="Test Parent",
+                email=f"parent-{user_id}@example.com",
+                password_hash=None,
+                role="parent",
+            )
+            db_session.add(parent)
+            db_session.flush()
+
+    if db_session.get(ParentProfile, parent_id) is None:
+        db_session.add(ParentProfile(user_id=parent_id, name="Test Parent"))
+
+    link = (
+        db_session.query(FamilyLink)
+        .filter_by(parent_id=parent_id, student_id=user_id)
+        .first()
+    )
+    if link is None:
+        db_session.add(FamilyLink(parent_id=parent_id, student_id=user_id))
+
+    profile.parent_consent_given = True
+    profile.parent_consent_date = datetime.now(timezone.utc)
+    profile.consent_parent_id = parent_id
+    db_session.commit()
+
+
 def create_student_chat_session(client, db_session, user_id=1):
     avatar = create_avatar(client)
     if db_session.get(StudentProfile, user_id) is None:
         create_student_profile(db_session, user_id=user_id, language="Urdu")
+
+    grant_test_tutor_consent(db_session, user_id)
 
     set_role(client, "admin")
     model_response = client.post(
@@ -804,7 +849,9 @@ def test_minor_without_parental_consent_cannot_send_chat_message(
     session = create_student_chat_session(client, db_session)
 
     profile = db_session.get(StudentProfile, 1)
-    profile.date_of_birth = date.today().replace(year=date.today().year - 12)
+    profile.parent_consent_given = False
+    profile.parent_consent_date = None
+    profile.consent_parent_id = None
     db_session.commit()
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
@@ -859,7 +906,9 @@ def test_minor_without_parental_consent_cannot_read_chat_history(client, db_sess
     session = create_student_chat_session(client, db_session)
 
     profile = db_session.get(StudentProfile, 1)
-    profile.date_of_birth = date.today().replace(year=date.today().year - 12)
+    profile.parent_consent_given = False
+    profile.parent_consent_date = None
+    profile.consent_parent_id = None
     db_session.commit()
 
     set_role(client, "student")

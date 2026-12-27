@@ -230,31 +230,40 @@ def record_parent_consent(
     require_parent_profile(db, parent.id)
     verify_parent_student_access(db, parent.id, student_id)
     profile = require_student_profile(db, student_id)
-    if profile.date_of_birth is None:
-        raise HTTPException(
-            status_code=422,
-            detail="Student date of birth is required to determine age.",
-        )
-    today = now_utc().date()
-    age = (
-        today.year
-        - profile.date_of_birth.year
-        - (
-            (today.month, today.day)
-            < (profile.date_of_birth.month, profile.date_of_birth.day)
-        )
-    )
-    if age >= 18:
-        raise HTTPException(
-            status_code=400, detail="Consent is only required for students under 18."
-        )
+
     profile.parent_consent_given = True
     profile.parent_consent_date = now_utc()
     profile.consent_parent_id = parent.id
     db.commit()
+    db.refresh(profile)
+
     return {
         "student_id": student_id,
         "consent_given": profile.parent_consent_given,
         "consent_date": profile.parent_consent_date,
         "consent_parent_id": profile.consent_parent_id,
+    }
+
+
+@router.post("/family/children/{student_id}/consent/revoke")
+def revoke_parent_consent(student_id: int, db: DB, parent: Parent):
+    require_parent_profile(db, parent.id)
+    verify_parent_student_access(db, parent.id, student_id)
+    profile = require_student_profile(db, student_id)
+
+    if profile.consent_parent_id != parent.id or not profile.parent_consent_given:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the parent who granted the active consent can revoke it.",
+        )
+
+    profile.parent_consent_given = False
+    profile.parent_consent_date = None
+    profile.consent_parent_id = None
+    db.commit()
+
+    return {
+        "student_id": student_id,
+        "consent_given": False,
+        "detail": "Parental consent revoked. AI tutor access is now blocked.",
     }

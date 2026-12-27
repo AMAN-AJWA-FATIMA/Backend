@@ -1,0 +1,67 @@
+name: Flutter Client CI
+
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/flutter-mobile.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/flutter-mobile.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+          cache: true
+
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
+
+      - name: Resolve dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Check formatting
+        working-directory: mobile
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        working-directory: mobile
+        run: flutter analyze
+
+      - name: Test
+        working-directory: mobile
+        run: flutter test
+
+      - name: Build Android APK
+        working-directory: mobile
+        run: flutter build apk --release
+
+      - name: Build Web
+        working-directory: mobile
+        run: flutter build web --release
+
+      - name: Build Linux desktop
+        working-directory: mobile
+        run: flutter build linux --release
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutor-flutter-builds
+          path: |
+            mobile/build/app/outputs/flutter-apk/app-release.apk
+            mobile/build/web/
+            mobile/build/linux/x64/release/bundle/
+          if-no-files-found: error
