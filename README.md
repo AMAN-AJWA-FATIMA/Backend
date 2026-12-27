@@ -1,706 +1,594 @@
-# Backend API
+# Backend — AI Tutor & Learning Management Platform
 
-A RESTful API built with FastAPI and PostgreSQL for authentication, role-based access, educational curriculum, parent–student profiles, secure file storage, reading progress, and an interactive AI Tutor.
+[![Backend CI](https://github.com/AMAN-AJWA-FATIMA/Backend/actions/workflows/ci.yml/badge.svg)](https://github.com/AMAN-AJWA-FATIMA/Backend/actions/workflows/ci.yml)
 
-<p align="center">
-  <a href="https://github.com/AMAN-AJWA-FATIMA/Backend/actions/workflows/ci.yml">
-    <img src="https://github.com/AMAN-AJWA-FATIMA/Backend/actions/workflows/ci.yml/badge.svg" alt="Backend CI">
-  </a>
-  <img src="https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white" alt="FastAPI">
-  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
-</p>
+A Python-based backend and web application providing authentication, role-based access control, curriculum management, parent–student relationships, file storage, reading progress, and an AI Tutor with avatar, speech, and lip-sync capabilities.
+
+The repository includes two web interfaces:
+
+- **Legacy interface:** served at `/`.
+- **React application:** served at `/app` when the React production build exists.
+
+The application supports Docker-based development and a native Linux deployment using systemd.
 
 ---
 
 ## Contents
 
-- [Overview](#overview)
 - [Features](#features)
-- [Architecture](#architecture)
 - [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
 - [Getting Started](#getting-started)
-- [Configuration](#configuration)
-- [API Reference](#api-reference)
-- [File Storage and Reading](#file-storage-and-reading)
+- [Environment Configuration](#environment-configuration)
+- [Frontend Applications](#frontend-applications)
+- [Authentication and Authorization](#authentication-and-authorization)
+- [Curriculum and Reading](#curriculum-and-reading)
+- [File Storage](#file-storage)
 - [AI Tutor](#ai-tutor)
 - [Database and Migrations](#database-and-migrations)
 - [Administrator Setup](#administrator-setup)
-- [Curriculum Seed Data](#curriculum-seed-data)
-- [Postman Collections](#postman-collections)
-- [Production Deployment](#production-deployment)
-- [Native Linux Deployment](#native-linux-deployment)
-- [Windows Local Setup](#windows-local-setup)
 - [Testing and CI](#testing-and-ci)
+- [Postman Collections](#postman-collections)
+- [Deployment](#deployment)
 - [Security](#security)
 - [Project Structure](#project-structure)
+- [Optional Ditto Integration](#optional-ditto-integration)
 
 ---
 
-## Overview
-
-Backend API is a RESTful application built with FastAPI and PostgreSQL. It provides authentication, role-based authorization, task management, educational curriculum management, parent–student relationships, file storage, reading progress, bookmarks, and an interactive AI Tutor.
-
-The application uses SQLAlchemy 2.x for database operations and Alembic for database migrations.
-
-It supports local server-side file storage and S3-compatible object storage through Backblaze B2 and Cloudflare R2. Files are accessed through time-limited signed URLs.
-
-The project includes a responsive web interface, an AI Tutor experience, automated tests, CI configuration, deployment files, and Postman collections.
-
-Three deployment approaches are supported:
-
-- **Docker:** Containerized application and database services.
-- **Native Linux:** Python virtual environment, PostgreSQL, and systemd.
-- **Windows:** Python virtual environment, PostgreSQL, and PowerShell.
-
 ## Features
 
-| Module | Capabilities |
-|---|---|
-| Authentication | Registration, login, token refresh, logout, current-user retrieval |
-| Authorization | Student, parent, and administrator roles |
-| Users | User creation, retrieval, listing, and deletion |
-| Tasks | Task creation, retrieval, filtering, updating, and deletion |
-| Curriculum | Grades, subjects, books, chapters, pages, and topics |
-| Profiles | Student and parent profiles |
-| Family | Invitation codes, parent–student linking, and consent records |
-| File storage | PDF and page-image upload, retrieval, and deletion |
-| Reading | Reading progress, periodic updates, and bookmarks |
-| AI Tutor | Interactive student tutoring sessions and conversation history |
-| Avatar Studio | Avatar management, custom gestures, facial expressions, and mouth positioning |
-| Lip-sync | Viseme-based mouth animation and speech-timeline playback |
-| AI Model Management | External model configuration and local model lifecycle management |
-| API documentation | OpenAPI, Swagger UI, and ReDoc |
-| Development | Docker Compose, Alembic, Ruff, Pytest, and GitHub Actions |
+### Backend
 
-## Architecture
+- User registration and authentication.
+- JWT access and refresh-token authentication.
+- Argon2 password hashing.
+- Student, parent, and administrator roles.
+- Task management.
+- Curriculum management with grades, subjects, books, chapters, and pages.
+- Student profiles and parent–student relationships.
+- Parent invitation and consent workflows.
+- Private file storage and signed URLs.
+- Reading progress tracking.
+- Bookmarks.
+- AI Tutor sessions and persisted conversations.
+- AI model configuration and local model management.
+- Sensitive-endpoint rate limiting.
 
-```mermaid
-flowchart TD
-    Client["Web Client / API Client"]
-    API["FastAPI Application"]
+### Web applications
 
-    Auth["Authentication & Authorization"]
-    Users["Users & Tasks"]
-    Curriculum["Curriculum Module"]
-    Family["Profiles & Family"]
-    Reading["Reading Progress & Bookmarks"]
-    Storage["Storage Service"]
-    Tutor["AI Tutor API"]
-    Avatar["Avatar & Lip-sync Services"]
-    Models["AI Model Management"]
+- Responsive legacy web interface.
+- React application built with Vite.
+- Protected frontend routes.
+- Administrator and student workspaces.
+- Curriculum and reading interfaces.
+- AI Tutor student interface.
+- AI Tutor administration and avatar management.
 
-    DB[("PostgreSQL 16")]
-    LocalStore[("Local File Storage")]
-    CloudStore[("S3-Compatible Storage")]
-    Migrations["Alembic Migrations"]
-
-    Client --> API
-    API --> Auth
-    API --> Users
-    API --> Curriculum
-    API --> Family
-    API --> Reading
-    API --> Storage
-    API --> Tutor
-
-    Tutor --> Avatar
-    Tutor --> Models
-
-    Auth --> DB
-    Users --> DB
-    Curriculum --> DB
-    Family --> DB
-    Reading --> DB
-    Storage --> DB
-    Tutor --> DB
-    Models --> DB
-
-    Storage --> LocalStore
-    Storage --> CloudStore
-    Avatar --> Storage
-    Migrations --> DB
-```
+---
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Area | Technologies |
 |---|---|
-| Python 3.12 | Backend runtime |
-| FastAPI | REST API framework |
-| Pydantic | Request and response validation |
-| SQLAlchemy 2.x | ORM and database interaction |
-| PostgreSQL 16 | Relational database |
-| Alembic | Database migrations |
-| PyJWT | JWT authentication |
-| Argon2 | Password hashing |
-| boto3 | S3-compatible object storage |
-| Docker Compose | Optional container orchestration |
-| Caddy | Reverse proxy and HTTPS |
-| JavaScript | Web application and tutor interactions |
-| Web Speech API | Browser-native speech synthesis |
-| SVG | Avatar facial rendering and mouth animation |
-| Pytest | Python automated tests |
-| Node.js test runner | Frontend JavaScript tests |
-| Ruff | Python linting and formatting |
-| GitHub Actions | Continuous integration |
+| Backend | Python 3.12, FastAPI |
+| Validation | Pydantic |
+| ORM | SQLAlchemy 2 |
+| Database | PostgreSQL 16 |
+| Migrations | Alembic |
+| Authentication | JWT, Argon2 |
+| Storage | Local filesystem, S3-compatible storage |
+| Containers | Docker, Docker Compose |
+| Reverse proxy | Caddy |
+| Legacy frontend | HTML, CSS, JavaScript |
+| React frontend | React, React Router, Vite |
+| Frontend icons | Lucide React |
+| Speech | eSpeak NG, browser Web Speech API |
+| Avatar rendering | SVG, JavaScript, viseme animation |
+| Backend testing | Pytest |
+| Frontend testing | Vitest, Node.js test runner |
+| Code quality | Ruff, ESLint |
+| CI | GitHub Actions |
+
+---
+
+## Architecture
+
+```text
+                         Browser
+                            |
+                            v
+                    Caddy / HTTPS
+                            |
+                            v
+                     FastAPI Backend
+                            |
+             +--------------+--------------+
+             |              |              |
+             v              v              v
+        PostgreSQL       Storage       AI Providers
+             |              |              |
+             |              |         OpenRouter /
+             |              |         Local Models
+             |
+             v
+       SQLAlchemy + Alembic
+
+       Frontend applications
+       ---------------------
+       /       -> Legacy web/
+       /app    -> React frontend/dist/
+```
+
+The React application and legacy interface are separate frontend applications served by the same FastAPI backend.
 
 ---
 
 ## Getting Started
 
-The following quick-start instructions use Docker Compose.
-
-For native Linux setup, see [Native Linux Deployment](#native-linux-deployment).
-
-For Windows setup, see [Windows Local Setup](#windows-local-setup).
-
 ### Prerequisites
 
-**Docker deployment**
-- Git
-- Docker Engine or Docker Desktop
-- Docker Compose
-
-**Native Linux deployment**
-- Git
 - Python 3.12
 - PostgreSQL 16
-
-**Windows local setup**
 - Git
-- Python 3.12
-- PostgreSQL 16
-- PowerShell
+- Node.js 20 or compatible version
+- npm
+- Docker Engine and Docker Compose (for containerized development)
 
-### 1. Clone the repository
+For native speech synthesis, install eSpeak NG on Linux.
+
+### Clone the repository
 
 ```bash
 git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git
 cd Backend
 ```
 
-### 2. Configure environment variables
+### Create a Python environment
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+If Python 3.12 is available as `python3`, use:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### Install backend dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Configure environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and provide the required database credentials, JWT signing secret, and storage configuration.
+Edit `.env` and configure the database, authentication, storage, and AI provider settings.
 
-Do not commit `.env` or share its secret values.
+Do not commit `.env` or expose its values.
 
-### 3. Start the development environment
-
-```bash
-docker compose up --build
-```
-
-Docker Compose starts the API and PostgreSQL services.
-
-### 4. Access the application
-
-| Resource | URL |
-|---|---|
-| Web interface | http://localhost:8000/ |
-| API health | http://localhost:8000/health |
-| Swagger UI | http://localhost:8000/docs |
-| ReDoc | http://localhost:8000/redoc |
-| OpenAPI schema | http://localhost:8000/openapi.json |
-
-Expected health response:
-
-```json
-{
-  "status": "healthy"
-}
-```
-
-### 5. Stop the services
-
-```bash
-docker compose down
-```
-
-To remove the database volume as well:
-
-```bash
-docker compose down -v
-```
-
-**Warning:** `docker compose down -v` permanently removes persisted database data.
-
----
-
-## Configuration
-
-The application reads its configuration from environment variables.
-
-### Database and authentication
-
-| Variable | Description |
-|---|---|
-| `POSTGRES_USER` | PostgreSQL container user |
-| `POSTGRES_PASSWORD` | PostgreSQL container password |
-| `POSTGRES_DB` | PostgreSQL database |
-| `DB_HOST` | Database hostname |
-| `DB_PORT` | Database port |
-| `DB_NAME` | Application database name |
-| `DB_USER` | Application database user |
-| `DB_PASSWORD` | Application database password |
-| `JWT_SECRET_KEY` | JWT signing secret |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access-token lifetime |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh-token lifetime |
-
-### Object storage
-
-Supported providers:
-
-- `local`: Server-side local file storage.
-- `b2`: Backblaze B2 through its S3-compatible API.
-- `r2`: Cloudflare R2 through its S3-compatible API.
-
-| Variable | Description |
-|---|---|
-| `STORAGE_PROVIDER` | `local`, `b2`, or `r2` |
-| `FILES_DIRECTORY` | Local file storage directory |
-| `STORAGE_BUCKET_NAME` | Configured storage bucket |
-| `STORAGE_SIGNED_URL_EXPIRE_SECONDS` | Signed URL validity |
-| `R2_ACCOUNT_ID` | Cloudflare R2 account identifier |
-| `R2_ACCESS_KEY_ID` | Cloudflare R2 access key |
-| `R2_SECRET_ACCESS_KEY` | Cloudflare R2 secret key |
-| `R2_BUCKET_NAME` | Cloudflare R2 bucket |
-| `R2_ENDPOINT_URL` | Cloudflare R2 endpoint |
-| `B2_ENDPOINT_URL` | Backblaze B2 endpoint |
-| `B2_REGION` | Backblaze B2 region |
-| `B2_ACCESS_KEY_ID` | Backblaze B2 access key |
-| `B2_SECRET_ACCESS_KEY` | Backblaze B2 secret key |
-| `B2_BUCKET_NAME` | Backblaze B2 bucket |
-
-Example local storage configuration:
-
-```env
-STORAGE_PROVIDER=local
-FILES_DIRECTORY=files
-STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
-```
-
-Local files are stored relative to the application working directory when `FILES_DIRECTORY` is a relative path.
-
-Local signed URLs use HMAC validation and expiration timestamps.
-
-The development Compose configuration exposes PostgreSQL on host port `5433` and uses port `5432` inside the container network.
-
-The `.env.example` file contains environment variable names only. Supply actual credentials through the deployment environment.
-
----
-
-## API Reference
-
-Interactive API documentation is available through Swagger UI at `/docs`.
-
-Protected endpoints require a valid bearer access token unless otherwise specified.
-
-### Authentication
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/auth/register` | Register a student account |
-| POST | `/auth/login` | Authenticate and obtain tokens |
-| POST | `/auth/refresh` | Refresh access and refresh tokens |
-| POST | `/auth/logout` | Revoke refresh token |
-| GET | `/auth/me` | Retrieve authenticated user |
-
-Authentication uses Argon2 password hashing and JWT access tokens.
-
-- Access-token lifetime: 15 minutes.
-- Refresh-token lifetime: 14 days.
-- Refresh tokens are stored as hashes and can be revoked.
-- Public registration supports student and parent accounts; administrator accounts cannot be created through public registration.
-
-### Users
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/users/` | Create user |
-| GET | `/users/` | List users |
-| GET | `/users/{user_id}` | Retrieve user |
-| DELETE | `/users/{user_id}` | Delete user |
-
-### Tasks
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/tasks/` | Create task |
-| GET | `/tasks/` | List and filter tasks |
-| GET | `/tasks/{task_id}` | Retrieve task |
-| PATCH | `/tasks/{task_id}` | Update task |
-| DELETE | `/tasks/{task_id}` | Delete task |
-
-### Curriculum: Public Read Operations
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/curriculum/grades` | List grades |
-| GET | `/curriculum/grades/{grade_id}/subjects` | List subjects for a grade |
-| GET | `/curriculum/subjects/{subject_id}/books` | List published books |
-| GET | `/curriculum/books/{book_id}/chapters` | List chapters |
-| GET | `/curriculum/chapters/{chapter_id}/pages` | List pages |
-
-Public curriculum list endpoints use pagination.
-
-Paginated responses contain:
-
-```json
-{
-  "items": [],
-  "total": 0,
-  "page": 1,
-  "page_size": 20,
-  "pages": 0
-}
-```
-
-### Curriculum: Administrator Operations
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/curriculum/admin/{resource}` | Create curriculum record |
-| PATCH | `/curriculum/admin/{resource}/{record_id}` | Update curriculum record |
-| DELETE | `/curriculum/admin/{resource}/{record_id}` | Delete curriculum record |
-
-Supported resources:
-
-- `grades`
-- `subjects`
-- `books`
-- `chapters`
-- `pages`
-- `topics`
-
-These operations require administrator authorization.
-
-### Student Profiles
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/profiles/student` | Create student profile |
-| GET | `/profiles/student/me` | Retrieve own profile |
-| PATCH | `/profiles/student/me` | Update own profile |
-| POST | `/family/invites` | Generate parent invitation code |
-
-Student profile information includes name, grade, optional school, exam date, date of birth, and preferred language.
-
-### Parent Profiles and Family Linking
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/profiles/parent` | Create parent profile |
-| GET | `/profiles/parent/me` | Retrieve own profile |
-| PATCH | `/profiles/parent/me` | Update own profile |
-| POST | `/family/link` | Link a student using an invitation code |
-| GET | `/family/children` | List linked children |
-| GET | `/family/children/{student_id}` | Retrieve a linked student's profile |
-| POST | `/family/children/{student_id}/consent` | Record parental consent |
-
-Family invitation codes are six characters long, expire after 48 hours, and are single-use. A parent can link multiple students.
-
-Parent access to student information is restricted to linked children.
-
-### Role-Based Access
-
-| Role | Access |
-|---|---|
-| Student | Own profile, assigned curriculum, reading features, and own AI Tutor sessions |
-| Parent | Own profile and linked children's permitted information |
-| Administrator | Administrative operations, curriculum management, AI Tutor Studio, and model management |
-
-Role restrictions are enforced by backend authorization dependencies, not only by frontend navigation.
-
----
-
-## File Storage and Reading
-
-### Object Storage
-
-The application supports local storage, Backblaze B2, and Cloudflare R2.
-
-The application stores object keys in PostgreSQL rather than storing file contents in database records.
-
-Files are retrieved through signed URLs. Local signed links are validated using HMAC signatures and expiration timestamps.
-
-### Storage Endpoints
-
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/storage/books/{book_id}/pdf` | Admin | Upload a book PDF |
-| GET | `/storage/books/{book_id}/pdf` | Authenticated | Generate a signed PDF URL |
-| DELETE | `/storage/books/{book_id}/pdf` | Admin | Delete a book PDF |
-| POST | `/storage/pages/{page_id}/image` | Admin | Upload a page image |
-| GET | `/storage/pages/{page_id}/image` | Authenticated | Generate a signed image URL |
-| DELETE | `/storage/pages/{page_id}/image` | Admin | Delete a page image |
-
-Upload requirements:
-
-- Book PDFs: `application/pdf`, maximum 50 MB.
-- Page images: JPEG, PNG, or WebP, maximum 10 MB.
-- Upload requests use multipart form data with the field name `file`.
-- File type and file signature validation are performed by the API.
-- Access to unpublished book content is restricted to administrators.
-
-Clients should request a new signed URL after expiration.
-
-### Reading Progress
-
-| Method | Endpoint | Description |
-|---|---|---|
-| PUT | `/reading-progress/{book_id}` | Create or update reading progress |
-| GET | `/reading-progress/{book_id}` | Retrieve saved reading progress |
-
-Reading progress is associated with a student and a book.
-
-The save operation uses an upsert based on the student/book relationship. Repeated saves update the existing record rather than creating duplicates.
-
-Example request:
-
-```http
-PUT /reading-progress/{book_id}
-Authorization: Bearer <access_token>
-Content-Type: application/json
-```
-
-```json
-{
-  "page_no": 12,
-  "time_spent_seconds": 1800
-}
-```
-
-`time_spent_seconds` represents the cumulative reading time for that student and book. Clients send the updated cumulative total when saving progress periodically, including every 30 seconds.
-
-### Bookmarks
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/bookmarks` | Add a bookmark |
-| GET | `/bookmarks` | List the student's bookmarks |
-| DELETE | `/bookmarks/{bookmark_id}` | Remove a bookmark |
-
-Example:
-
-```json
-{
-  "book_id": "<book-uuid>",
-  "page_no": 12
-}
-```
-
-Bookmarks and reading progress are associated with the authenticated student.
-
----
-
-## AI Tutor
-
-The AI Tutor extends the existing FastAPI application and web interface. It integrates with the existing authentication system, curriculum, student profiles, storage abstraction, and English/Urdu language preferences.
-
-The implementation includes an administrator-facing AI Tutor Studio and a student-facing interactive tutoring experience.
-
-### 1. AI Tutor Studio
-
-The administrator interface provides tools for managing tutor avatars, gestures, facial expressions, mouth positioning, speech playback, and AI model configurations.
-
-Administrator capabilities include:
-
-- Create, edit, activate, deactivate, and delete tutor avatars.
-- Configure avatar names and personas.
-- Upload and manage avatar images.
-- Configure individual gesture images.
-- Preview avatar expressions and speech animation.
-- Configure and test mouth positioning on uploaded image avatars.
-- Inspect the supported mouth shapes in the Lip-sync Lab.
-- Manage external and local AI model configurations.
-- Monitor supported local-model download operations.
-
-The five supported avatar gestures are:
-
-| Gesture | Purpose |
-|---|---|
-| `smile` | Positive or encouraging response |
-| `worry` | Concern or difficulty |
-| `angry` | Frustration or emphasis |
-| `thinking` | Processing or explaining |
-| `listening` | Waiting for the student's response |
-
-### 2. Avatar Rendering
-
-The avatar rendering system supports:
-
-- Built-in and administrator-managed avatars.
-- SVG-based facial rendering.
-- Expression changes for the supported gestures.
-- Custom avatar images.
-- Configurable mouth positioning for uploaded image avatars.
-- Independent rendering instances for multiple avatars.
-- Mouth animation during speech playback.
-
-### 3. Lip-sync and Viseme Engine
-
-The lip-sync implementation uses a set of 14 mouth shapes, called visemes, to represent different speech sounds.
-
-The rendering system includes:
-
-- Viseme-to-mouth-shape mapping.
-- Smooth transitions between mouth shapes.
-- Mouth cavity, teeth, tongue, and clipping geometry.
-- Expression-aware mouth rendering.
-- Speech-timeline sampling.
-- Pause, resume, interruption, and completion handling.
-- Audio-clock-based playback where an audio source is available.
-- Speech-energy analysis for mouth-opening behavior.
-- English and Urdu test coverage.
-
-The Lip-sync Lab provides an administrator interface for testing speech animation and inspecting the supported mouth shapes.
-
-**Synchronization limitation:** Browser-native speech synthesis does not consistently expose phoneme-level timing across browsers and operating systems. Its word-boundary and speech-progress events are therefore not equivalent to exact phoneme timestamps. Accurate phoneme-level synchronization requires a speech source that provides reliable timing information.
-
-### 4. Speech and Language Support
-
-The student tutor supports English and Urdu interaction.
-
-Speech playback uses browser-native Web Speech API voices for the student experience.
-
-Voice availability, pronunciation, and quality depend on the browser and operating system. Urdu playback requires a suitable Urdu voice to be installed and available.
-
-The application handles unavailable voices and browser-blocked autoplay by providing an appropriate user-facing fallback rather than silently failing.
-
-### 5. Student Learning Experience
-
-The student-facing tutor provides:
-
-- Tutor selection from available active avatars.
-- English and Urdu session selection.
-- Interactive questions and responses.
-- Curriculum page context passed from the learning interface.
-- Conversation history.
-- Avatar expressions during tutoring.
-- Speech playback controls.
-- Pause, resume, and stop behavior.
-- Session lifecycle management.
-- Handling of interrupted speech and playback errors.
-
-The tutor panel is restricted to students. Parents do not receive access to the student tutor interface.
-
-### 6. AI Model Management
-
-The administrator interface supports external model configurations and local model management.
-
-External model configuration uses environment-variable references for provider credentials rather than storing API secrets in PostgreSQL.
-
-Example server configuration:
-
-```env
-OPENAI_API_KEY=
-OPENROUTER_API_KEY=
-```
-
-Only supported environment-variable names should be referenced by model configurations. Actual secret values must remain on the server.
-
-Local model management includes supported model download operations, progress reporting, cancellation, file removal, and model testing.
-
-Local model availability and inference depend on the configured model, available storage, runtime dependencies, and the supported provider integration. A configured model should not be assumed to be available for student inference until it has been downloaded, validated, and successfully tested.
-
-### 7. AI Tutor API
-
-AI Tutor routes are mounted under `/ai-tutor`.
-
-Administrator operations require an administrator bearer token. Student operations require a student bearer token.
-
-The API includes the following functional areas:
-
-| Area | Capabilities |
-|---|---|
-| Avatar management | Avatar creation, retrieval, updates, activation, and deletion |
-| Avatar assets | Image upload and signed asset retrieval |
-| Gesture management | Gesture image management |
-| Mouth positioning | Saving and clearing custom mouth anchors |
-| Model management | External and local model configuration |
-| Local model operations | Supported download, progress, cancellation, removal, and testing |
-| Student avatars | Listing active tutor avatars |
-| Tutor sessions | Session creation, listing, and ending |
-| Chat | Sending messages and persisting conversation history |
-| Session ownership | Restricting access to the authenticated student's sessions |
-
-For exact request and response schemas, use the running OpenAPI documentation at `/docs`.
-
-### 8. Database and Migrations
-
-AI Tutor database changes are managed through Alembic.
-
-The schema includes avatar, AI model configuration, session, and persisted conversation-message records, along with the additional fields and relationships required by the implemented avatar and model workflows.
-
-Apply migrations using:
+### Run database migrations
 
 ```bash
 alembic upgrade head
 ```
 
-Do not manually modify production database schemas.
-
-### 9. AI Tutor Tests
-
-Run the AI Tutor backend tests:
+### Start the backend
 
 ```bash
-pytest -q tests/test_ai_tutor.py
+uvicorn app.main:app --reload
 ```
 
-Run the additional avatar, gesture, and speech tests:
+The development server is available at:
+
+| Resource | URL |
+|---|---|
+| Legacy interface | http://127.0.0.1:8000/ |
+| React application | http://127.0.0.1:8000/app |
+| API documentation | http://127.0.0.1:8000/docs |
+| ReDoc | http://127.0.0.1:8000/redoc |
+| Health check | http://127.0.0.1:8000/health |
+
+The React route requires a built `frontend/dist` directory.
+
+---
+
+## Environment Configuration
+
+The `.env.example` file documents the environment-variable names used by the application and Docker configuration. It lists variable names without assigning values. Create and configure your `.env` file separately.
+
+### Configuration variables
+
+| Category | Variables |
+|---|---|
+| PostgreSQL container | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` |
+| Database connection | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` |
+| Authentication | `JWT_SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS` |
+| API | `API_PORT` |
+| Storage | `STORAGE_PROVIDER`, `FILES_DIRECTORY`, `STORAGE_BUCKET_NAME`, `STORAGE_SIGNED_URL_EXPIRE_SECONDS` |
+| Cloudflare R2 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT_URL` |
+| Backblaze B2 | `B2_ENDPOINT_URL`, `B2_REGION`, `B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `B2_BUCKET_NAME` |
+| AI providers | `OPENAI_API_KEY`, `OPENROUTER_API_KEY` |
+
+Configure only the variables required by your selected deployment, database, storage provider, and AI provider.
+
+Generate a strong JWT signing secret:
 
 ```bash
-pytest -q tests/test_avatar_gestures_models.py tests/test_avatar_speech.py
+openssl rand -hex 32
 ```
 
-Run the complete frontend test suite:
+Keep actual credentials in the private `.env` file. Never commit secrets or expose them in screenshots, logs, Postman collections, or source code.
 
-```bash
-node --test tests/web/*.test.js
-```
+---
 
-The frontend tests cover:
+## Frontend Applications
 
-- Administrator avatar and model workflows.
-- Gesture upload and removal.
-- Mouth-position configuration.
-- Local model operations.
-- Viseme rendering.
-- Speech timeline behavior.
-- Lip-sync playback.
-- Audio-clock behavior.
-- English and Urdu speech behavior.
-- Student tutor interactions.
-- Session lifecycle and access restrictions.
-- Parent access restrictions.
+The repository contains two frontend applications.
 
-### 10. AI Tutor Postman Collection
+### Frontend separation and development ports
 
-The repository includes:
+The repository contains two independent frontend applications. They have separate source code, development workflows, and development servers.
+
+| Application | Technology | Development URL | Production URL |
+|---|---|---|---|
+| Legacy frontend | HTML, CSS, JavaScript | `http://127.0.0.1:8000/` | `/` |
+| React frontend | React, Vite | `http://127.0.0.1:5173/app/` | `/app` |
+
+**Legacy frontend**
+- Source: `web/`
+- Served directly by FastAPI.
+- Does not require a separate frontend development server.
+
+**React frontend**
+- Source: `frontend/`
+- Uses Vite as its independent development server.
+- Start it with `cd frontend && npm run dev`.
+- Uses port `5173` with `strictPort: true`.
+- Its configured API proxy target is `http://127.0.0.1:8000`.
+
+**Backend development ports**
+
+| Environment | API host port | PostgreSQL host port |
+|---|---:|---:|
+| Native development | 8000 | Depends on PostgreSQL configuration |
+| Docker development | 8001 | 5433 |
+| Docker API container | 8000 | 5432 |
+
+When using Docker development with the React Vite server, ensure its API proxy target matches the Docker API host port (`8001`). The current Vite configuration targets port `8000`, which is suitable when the native backend is running on that port.
+
+**Production architecture**
+
+Both frontends are served through the same FastAPI application and public domain. They do not require separate public ports:
+
+- `/` serves the legacy frontend.
+- `/app` serves the React frontend.
+- `/api` routes and other backend endpoints are handled by FastAPI as configured.
+
+The React development server is not required in production. Build React using `npm run build` and deploy the generated `frontend/dist/` directory.
+
+### Legacy frontend
+
+Location:
 
 ```text
-postman/AI-Tutor-Admin-and-Student.postman_collection.json
+web/
 ```
 
-Import the collection into Postman and configure the collection variables for the API base URL and the required administrator and student tokens.
+The legacy application uses HTML, CSS, and JavaScript.
 
-Use the collection to test the available AI Tutor API workflows.
+FastAPI serves it at:
+
+```text
+/
+```
+
+Its static assets are available under:
+
+```text
+/web/
+```
+
+### React frontend
+
+Location:
+
+```text
+frontend/
+```
+
+The React application uses:
+
+- React
+- React Router
+- Vite
+- Lucide React
+- Vitest
+- ESLint
+
+Build and development commands:
+
+```bash
+cd frontend
+
+npm ci
+npm run dev
+npm run lint
+npm test
+npm run build
+```
+
+Available scripts:
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start Vite development server |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run frontend tests |
+| `npm run build` | Generate production build |
+| `npm run preview` | Preview production build |
+
+The production build is generated in:
+
+```text
+frontend/dist/
+```
+
+FastAPI conditionally serves the build:
+
+| Route | Purpose |
+|---|---|
+| `/app` | React application |
+| `/app/{path}` | React client-side routes |
+| `/app/assets/` | React static assets |
+
+Build the React application before packaging or deploying it if the React interface is required.
+
+---
+
+## Authentication and Authorization
+
+The application uses JWT-based authentication and role-based authorization.
+
+### Roles
+
+| Role | Capabilities |
+|---|---|
+| Student | Student workspace, curriculum, reading, AI Tutor |
+| Parent | Linked-child access and parental workflows |
+| Administrator | Administrative operations and management |
+
+Public registration supports student and parent accounts.
+
+Administrator accounts are created separately using the administrator CLI script.
+
+### Authentication behavior
+
+- Passwords are hashed using Argon2id.
+- Access tokens have a 15-minute lifetime.
+- Refresh tokens have a 14-day lifetime.
+- Refresh tokens are hashed before database storage.
+- Refresh tokens can be revoked.
+- Protected endpoints enforce authorization through backend dependencies.
+
+Frontend navigation is not a substitute for backend authorization.
+
+---
+
+## Curriculum and Reading
+
+The curriculum hierarchy is:
+
+```text
+Grade
+  └── Subject
+       └── Book
+            └── Chapter
+                 └── Page
+```
+
+The backend provides operations for managing and retrieving curriculum data.
+
+### Reading progress
+
+- Progress is associated with the authenticated student and book.
+- A page must belong to the specified book.
+- Books must be published and available to the student's grade.
+- Progress updates use an upsert operation.
+- Reading-time values are validated.
+- Progress records are isolated by student ownership.
+
+### Bookmarks
+
+- Students can bookmark pages in eligible books.
+- Duplicate bookmarks are prevented.
+- Bookmark retrieval is restricted to the authenticated student.
+- Unpublished or out-of-grade books are excluded from normal student listings.
+
+---
+
+## File Storage
+
+The application supports local storage and S3-compatible object storage.
+
+Backblaze B2 can be configured through the S3-compatible storage settings.
+
+### File handling
+
+| File category | Maximum size |
+|---|---:|
+| PDF | 50 MB |
+| Images | 10 MB |
+
+Supported image formats include JPEG, PNG, and WebP.
+
+The storage implementation includes:
+
+- File type and signature validation.
+- Private object storage.
+- Expiring signed URLs.
+- HMAC-protected local signed URLs.
+- Configurable storage providers.
+
+Production storage credentials must remain server-side.
+
+---
+
+## AI Tutor
+
+The AI Tutor provides an interactive tutoring experience for students and administrative tools for managing avatars and AI models.
+
+### Administrator capabilities
+
+The AI Tutor administration interface supports:
+
+- Avatar creation and management.
+- Avatar image uploads.
+- Gesture-specific image management.
+- Facial expression configuration.
+- Custom mouth-anchor positioning.
+- Speech preview.
+- External AI model configuration.
+- Local model configuration.
+- Model download and management operations.
+- Model testing.
+
+### Student capabilities
+
+The student interface supports:
+
+- Available tutor avatar listing.
+- Tutor session creation and management.
+- Chat messages.
+- Persisted conversation history.
+- Speech playback for tutor responses.
+- Gesture and expression changes.
+
+Student sessions and messages are protected by ownership checks.
+
+### Parental consent
+
+AI Tutor access requires parental consent.
+
+The backend verifies that:
+
+- Consent has been granted.
+- The consent record identifies a parent.
+- The parent is currently linked to the student.
+
+Revoking consent clears the recorded consent state and blocks further access to protected AI Tutor operations.
+
+### Avatar gestures
+
+The implemented gesture set includes:
+
+- Smile
+- Worry
+- Angry
+- Thinking
+- Listening
+
+### Speech and lip-sync
+
+The application supports English and Urdu speech workflows.
+
+The speech pipeline includes:
+
+1. Speech generation through the configured speech service.
+2. Phoneme-to-viseme mapping.
+3. Viseme timeline construction.
+4. Browser-side mouth-shape rendering.
+5. Timeline playback synchronized with the available audio clock.
+
+The shared viseme contract contains **14 visemes**:
+
+| Viseme | Description |
+|---|---|
+| REST | Neutral or closed mouth |
+| MBP | Pressed lips |
+| FV | Lower lip against upper teeth |
+| TH | Tongue between teeth |
+| AA | Wide-open vowel |
+| EH | Mid-open vowel |
+| IH | Narrow spread vowel |
+| OH | Rounded open vowel |
+| UW | Small rounded vowel |
+| SH | Pursed mouth |
+| SZ | Teeth together |
+| TDN | Tongue-tip contact |
+| KG | Back-of-mouth consonants |
+| NEUT | Relaxed neutral vowel |
+
+The SVG renderer blends mouth-shape parameters to produce transitions between visemes.
+
+### Custom avatar limitations
+
+Custom uploaded images support actual viseme mouth animation when a valid `mouth_anchor` has been configured.
+
+The anchor defines the mouth position and width relative to the source image.
+
+Without a configured mouth anchor, an uploaded image can show a speaking pulse but does not receive the full animated viseme mouth overlay.
+
+Gesture-specific images should use compatible dimensions and mouth positioning for consistent animation.
+
+### Browser speech fallback
+
+Browser-native speech synthesis is available as a fallback.
+
+Browser speech synthesis does not reliably expose phoneme-level timestamps. Consequently, its estimated viseme timeline is approximate and should not be treated as exact phoneme synchronization.
+
+Voice availability and pronunciation depend on the browser and operating system. Urdu playback requires a suitable Urdu voice to be available.
+
+### AI providers and local models
+
+The backend supports configured external and local AI model workflows.
+
+Model availability depends on:
+
+- Provider configuration.
+- Model download and validation.
+- Available storage.
+- Runtime dependencies.
+- Hardware resources.
+- Successful model testing.
+
+A configured model should not be assumed to be ready for student inference until it has been downloaded, validated, and tested.
 
 ---
 
 ## Database and Migrations
 
-The application uses PostgreSQL, SQLAlchemy models, and Alembic migrations.
+The application uses SQLAlchemy models and Alembic migrations.
 
-### Apply Migrations
+### Migration commands
+
+```bash
+# Current database revision
+alembic current
+
+# Migration history
+alembic history
+
+# Apply migrations
+alembic upgrade head
+
+# Generate a development migration
+alembic revision --autogenerate -m "describe schema change"
+```
+
+For native deployment, use the active virtual environment's Alembic executable:
+
+```bash
+/opt/backend/.venv/bin/alembic upgrade head
+```
 
 For Docker:
 
@@ -708,35 +596,30 @@ For Docker:
 docker compose exec api alembic upgrade head
 ```
 
-For native Linux:
-
-```bash
-alembic upgrade head
-```
-
-### Migration Commands
-
-```bash
-# View current revision
-alembic current
-
-# View migration history
-alembic history
-
-# Generate a migration during development
-alembic revision --autogenerate -m "describe schema change"
-
-# Apply migrations
-alembic upgrade head
-```
-
-Database schema changes should be managed through Alembic migrations rather than manual production database modifications.
+Database schema changes must be managed through Alembic rather than manual production schema modifications.
 
 ---
 
 ## Administrator Setup
 
-Public registration supports student and parent accounts. Administrator accounts are provisioned separately using the administrator CLI script.
+Public registration does not create administrator accounts.
+
+Use the administrator CLI script:
+
+```bash
+python scripts/create_admin.py
+```
+
+The script prompts for:
+
+- Administrator name.
+- Email address.
+- Password.
+- Password confirmation.
+
+The password must contain at least 12 characters.
+
+The script checks for duplicate email addresses and stores the password as a secure hash.
 
 For Docker:
 
@@ -744,17 +627,19 @@ For Docker:
 docker compose exec api python scripts/create_admin.py
 ```
 
-For native Linux:
-
-```bash
-python scripts/create_admin.py
-```
-
-The script prompts for administrator details and requires a password of at least 12 characters.
+---
 
 ## Curriculum Seed Data
 
-A development seed script is available.
+A development seed script is available:
+
+```bash
+python scripts/seed_curriculum.py
+```
+
+It uses get-or-create operations to avoid unnecessarily duplicating existing sample records.
+
+The included sample data covers grades, subjects, books, and chapters.
 
 For Docker:
 
@@ -762,443 +647,13 @@ For Docker:
 docker compose exec api python scripts/seed_curriculum.py
 ```
 
-For native Linux:
-
-```bash
-python scripts/seed_curriculum.py
-```
-
-The script creates sample grades, subjects, books, and chapters using get-or-create operations.
-
----
-
-## Postman Collections
-
-The repository includes Postman collections for API testing.
-
-| Collection | Purpose |
-|---|---|
-| `postman/C04-1-Storage-Progress-Bookmarks.postman_collection.json` | Storage, reading progress, and bookmarks |
-| `postman/AI-Tutor-Admin-and-Student.postman_collection.json` | AI Tutor administrator and student workflows |
-
-Import the required collection into Postman.
-
-For the AI Tutor collection, configure these collection variables:
-
-| Variable | Purpose |
-|---|---|
-| `baseUrl` | Backend URL, for example `http://localhost:8000` |
-| `adminToken` | Administrator access token |
-| `studentToken` | Student access token |
-| `avatarId` | Avatar ID used when creating a tutor session |
-| `modelId` | AI model configuration ID |
-| `sessionId` | Student tutor session ID |
-| `messageId` | Message ID used by the speech endpoint |
-| `gesture` | Gesture name used by gesture asset requests |
-
-The collection separates administrator and student requests into folders with their own bearer-token variables. Create an avatar through the administrator folder before creating a student session. Upload requests use multipart form data; select the required file in Postman. No real tokens or API credentials are stored in the collection.
-
-The Swagger UI is also available at:
-
-```text
-http://localhost:8000/docs
-```
-
----
-
-## Production Deployment
-
-The repository provides production-oriented Docker and Compose configuration, an environment-variable template, and a Caddy reverse-proxy configuration.
-
-### Deployment Prerequisites
-
-- Docker Engine with Docker Compose.
-- A server or staging environment.
-- A configured PostgreSQL database.
-- A configured storage provider.
-- A domain name if public HTTPS access is required.
-- Production environment variables and unique secrets.
-
-### Production Configuration
-
-1. Clone the repository on the deployment server.
-2. Create the production environment file from `.env.example`.
-3. Configure database credentials and a strong JWT signing secret.
-4. Configure the selected storage provider.
-5. Set the production domain.
-6. Confirm that secrets are supplied through the deployment environment and are not committed to Git.
-
-### Run Database Migrations
-
-```bash
-docker compose -f docker-compose.prod.yml run --rm api alembic upgrade head
-```
-
-### Start Production Services
-
-```bash
-docker compose -f docker-compose.prod.yml up --build -d
-```
-
-### Verify Deployment
-
-```bash
-docker compose -f docker-compose.prod.yml ps
-```
-
-View application logs:
-
-```bash
-docker compose -f docker-compose.prod.yml logs -f api
-```
-
-Check the health endpoint:
-
-```bash
-curl -f http://localhost/health
-```
-
-For a domain-based deployment:
-
-```bash
-curl -f https://your-domain/health
-```
-
-### Reverse Proxy and HTTPS
-
-The Caddy configuration is located at:
-
-```text
-docker/caddy/Caddyfile
-```
-
-The production Compose configuration mounts this file into the Caddy container. The `DOMAIN` environment variable controls the configured domain.
-
-For public deployment, configure DNS and allow the required inbound HTTP/HTTPS traffic so Caddy can provision and renew certificates.
-
----
-
-## Native Linux Deployment
-
-These instructions deploy the FastAPI application directly on an Ubuntu/Linux server using Python, PostgreSQL, and systemd. Docker is not required.
-
-### 1. Install Prerequisites
-
-```bash
-sudo apt update
-sudo apt install -y git python3 python3-venv python3-pip postgresql espeak-ng
-```
-
-Install Python 3.12 if it is not available through the distribution packages.
-
-### 2. Create the Application Service Account
-
-```bash
-sudo useradd --system --create-home --home-dir /var/lib/backend --shell /usr/sbin/nologin backend
-```
-
-Create the application directory:
-
-```bash
-sudo mkdir -p /opt/backend
-sudo chown "$USER":"$USER" /opt/backend
-```
-
-### 3. Clone the Repository
-
-```bash
-git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git /opt/backend
-```
-
-Set application ownership:
-
-```bash
-sudo chown -R backend:backend /opt/backend
-cd /opt/backend
-```
-
-### 4. Create the Python Environment
-
-```bash
-sudo -u backend python3 -m venv /opt/backend/.venv
-sudo -u backend /opt/backend/.venv/bin/pip install --upgrade pip
-sudo -u backend /opt/backend/.venv/bin/pip install -r /opt/backend/requirements.txt
-```
-
-### 5. Configure Environment Variables
-
-Create the environment file:
-
-```bash
-sudo nano /opt/backend/.env
-```
-
-Example configuration:
-
-```env
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=task_management_db
-DB_USER=task_management_app
-DB_PASSWORD=YOUR_DATABASE_PASSWORD
-
-JWT_SECRET_KEY=YOUR_LONG_RANDOM_SECRET
-
-STORAGE_PROVIDER=local
-FILES_DIRECTORY=files
-STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
-```
-
-Generate a secure JWT secret:
-
-```bash
-openssl rand -hex 32
-```
-
-Replace the placeholders with actual values. Never commit `.env` or share its secrets.
-
-Set file ownership and permissions:
-
-```bash
-sudo chown backend:backend /opt/backend/.env
-sudo chmod 600 /opt/backend/.env
-sudo -u backend mkdir -p /opt/backend/files
-```
-
-The `files` directory is relative to `/opt/backend`, because that is the application working directory.
-
-### 6. Configure PostgreSQL
-
-```bash
-sudo -u postgres createuser --pwprompt task_management_app
-sudo -u postgres createdb -O task_management_app task_management_db
-```
-
-Use the same database credentials in `.env`.
-
-### 7. Apply Database Migrations
-
-```bash
-sudo -u backend /opt/backend/.venv/bin/alembic upgrade head
-```
-
-### 8. Test the Application
-
-```bash
-sudo -u backend /opt/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-Verify:
-
-| Resource | URL |
-|---|---|
-| API | http://127.0.0.1:8000 |
-| Web interface | http://127.0.0.1:8000/ |
-| Swagger UI | http://127.0.0.1:8000/docs |
-| ReDoc | http://127.0.0.1:8000/redoc |
-| Health check | http://127.0.0.1:8000/health |
-
-Stop the temporary server using `Ctrl + C`.
-
-### 9. Configure systemd
-
-Create the service file:
-
-```bash
-sudo nano /etc/systemd/system/backend.service
-```
-
-Configuration:
-
-```ini
-[Unit]
-Description=Backend FastAPI Application
-After=network.target postgresql.service
-
-[Service]
-User=backend
-Group=backend
-WorkingDirectory=/opt/backend
-EnvironmentFile=/opt/backend/.env
-ExecStart=/opt/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Enable and start the service:
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable backend
-sudo systemctl start backend
-```
-
-Check service status:
-
-```bash
-sudo systemctl status backend
-```
-
-View application logs:
-
-```bash
-sudo journalctl -u backend -f
-```
-
-Restart after application updates:
-
-```bash
-sudo systemctl restart backend
-```
-
-### 10. Production Networking and HTTPS
-
-The application listens on `127.0.0.1:8000`.
-
-For public deployment, configure a reverse proxy such as Caddy or Nginx in front of FastAPI.
-
-Use HTTPS for external access and keep the application bound to localhost unless a different secure network configuration is required.
-
----
-
-## Windows Local Setup
-
-These instructions run the FastAPI application locally on Windows using Python, PostgreSQL, and PowerShell. Docker is not required.
-
-### 1. Install Prerequisites
-
-Install:
-
-- Git
-- Python 3.12
-- PostgreSQL 16
-
-Verify in PowerShell:
-
-```powershell
-git --version
-py -3.12 --version
-psql --version
-```
-
-### 2. Clone the Repository
-
-```powershell
-git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git
-cd Backend
-```
-
-### 3. Create and Activate the Virtual Environment
-
-```powershell
-py -3.12 -m venv .venv
-```
-
-Activate:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-If PowerShell blocks script execution:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-```
-
-Activate the environment again.
-
-### 4. Install Dependencies
-
-```powershell
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### 5. Configure PostgreSQL
-
-Open PostgreSQL:
-
-```powershell
-psql -U postgres
-```
-
-Create the application user and database:
-
-```sql
-CREATE USER task_management_app WITH PASSWORD 'YOUR_DATABASE_PASSWORD';
-CREATE DATABASE task_management_db OWNER task_management_app;
-```
-
-Exit PostgreSQL:
-
-```text
-\q
-```
-
-### 6. Configure Environment Variables
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Configure the required values:
-
-```env
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=task_management_db
-DB_USER=task_management_app
-DB_PASSWORD=YOUR_DATABASE_PASSWORD
-
-JWT_SECRET_KEY=YOUR_LONG_RANDOM_SECRET
-
-STORAGE_PROVIDER=local
-FILES_DIRECTORY=files
-STORAGE_SIGNED_URL_EXPIRE_SECONDS=900
-```
-
-Do not commit `.env` or share its secret values.
-
-### 7. Apply Database Migrations
-
-```powershell
-alembic upgrade head
-```
-
-### 8. Start the Application
-
-```powershell
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-### 9. Verify the Application
-
-| Resource | URL |
-|---|---|
-| Web interface | http://127.0.0.1:8000/ |
-| Health check | http://127.0.0.1:8000/health |
-| Swagger UI | http://127.0.0.1:8000/docs |
-| ReDoc | http://127.0.0.1:8000/redoc |
-
-### 10. Run Tests and Code Checks
-
-```powershell
-pytest -v
-ruff check .
-node --test tests/web/*.test.js
-```
-
-Stop the development server using `Ctrl + C`.
+Use seed data appropriately; it is not a substitute for production curriculum management.
 
 ---
 
 ## Testing and CI
 
-### Python Checks
+### Python checks
 
 Run Ruff:
 
@@ -1212,15 +667,23 @@ Check formatting:
 ruff format --check app tests
 ```
 
-Run the Python test suite:
+Run the backend test suite:
 
 ```bash
 pytest -q
 ```
 
-### Web Tests
+### React frontend tests
 
-Install the web test dependencies and run the complete web test suite:
+```bash
+cd frontend
+npm ci
+npm run lint
+npm test
+npm run build
+```
+
+### Legacy web tests
 
 ```bash
 cd tests/web
@@ -1228,15 +691,15 @@ npm ci
 npm test
 ```
 
-### Validate Compose Configuration
+### Docker Compose validation
 
 ```bash
 docker compose config -q
 ```
 
-### Continuous Integration
+This validates the Compose configuration without printing the fully resolved configuration and its environment values.
 
-GitHub Actions runs checks on pushes and pull requests targeting `main`.
+### GitHub Actions
 
 Workflow:
 
@@ -1244,33 +707,484 @@ Workflow:
 .github/workflows/ci.yml
 ```
 
-The CI workflow contains four independent jobs:
+The CI workflow contains five independent jobs:
 
-- **Ruff Linting:** checks Python code with Ruff.
-- **Pytest:** runs the Python automated test suite.
-- **PostgreSQL 16 Migrations:** starts a PostgreSQL 16 service, applies all Alembic migrations, and verifies the current migration revision.
-- **Web Tests:** installs the Node.js test dependencies with `npm ci` and runs the web test suite with `npm test`.
+| Job | Responsibility |
+|---|---|
+| Ruff lint | Python linting |
+| Pytest | Backend automated tests |
+| PostgreSQL migrations | PostgreSQL 16 migration verification |
+| React frontend | React linting, tests, and production build |
+| Legacy web tests | JavaScript frontend tests |
 
-The Python tests use the test database fixture. The separate PostgreSQL job verifies the actual migration chain against PostgreSQL 16, catching database-specific migration and schema issues.
+The migration job starts PostgreSQL 16, applies the Alembic migration chain, and checks the resulting database revision.
+
+The workflow runs on pushes and pull requests targeting `main`.
+
+---
+
+## Postman Collections
+
+The repository includes the following collections:
+
+| Collection | Purpose |
+|---|---|
+| `postman/C04-1-Storage-Progress-Bookmarks.postman_collection.json` | Storage, reading progress, and bookmarks |
+| `postman/AI-Tutor-Admin-and-Student.postman_collection.json` | AI Tutor administrator and student workflows |
+
+### AI Tutor collection variables
+
+Configure the required collection variables:
+
+| Variable | Purpose |
+|---|---|
+| `baseUrl` | Backend API base URL |
+| `adminToken` | Administrator access token |
+| `studentToken` | Student access token |
+| `avatarId` | Tutor avatar ID |
+| `modelId` | AI model configuration ID |
+| `sessionId` | Student tutor session ID |
+| `messageId` | Tutor message ID |
+| `gesture` | Gesture name |
+
+The AI Tutor collection separates administrator and student requests into folders.
+
+Create an avatar through the administrator workflow before creating a student tutor session.
+
+Upload requests use multipart form data. Select the required file in Postman.
+
+No real API credentials or access tokens should be stored in the collection.
+
+---
+
+## Deployment
+
+The repository contains both Docker-based deployment configuration and instructions for native Linux deployment.
+
+**These are separate deployment approaches. Do not run both production configurations on the same host without deliberately reconciling their ports, reverse proxies, databases, and storage volumes.**
+
+### Docker development deployment
+
+The development Compose configuration is:
+
+```text
+docker-compose.yml
+```
+
+Start the services:
+
+```bash
+docker compose up --build -d
+```
+
+Inspect the services:
+
+```bash
+docker compose ps
+```
+
+View application logs:
+
+```bash
+docker compose logs -f api
+```
+
+The development Compose configuration uses PostgreSQL 16 and persistent named volumes for database, uploaded files, and model data.
+
+The API is exposed on the configured host development port.
+
+Stop the containers:
+
+```bash
+docker compose down
+```
+
+Do not use `docker compose down -v` unless you deliberately intend to delete the associated named volumes and their data.
+
+### Docker production configuration
+
+The separate production Compose configuration is:
+
+```text
+docker-compose.prod.yml
+```
+
+It defines production-oriented API, PostgreSQL, storage-volume, and Caddy services.
+
+Before using it, configure:
+
+- Production environment variables.
+- Database credentials.
+- Storage credentials.
+- JWT signing secrets.
+- Domain and DNS settings.
+- Persistent volume backups.
+- Reverse-proxy and firewall configuration.
+
+For this deployment method, the migration command is:
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm api alembic upgrade head
+```
+
+Start the services:
+
+```bash
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+Verify:
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+```
+
+View API logs:
+
+```bash
+docker compose -f docker-compose.prod.yml logs -f api
+```
+
+The production Caddy configuration is located at:
+
+```text
+docker/caddy/Caddyfile
+```
+
+The Compose deployment mounts this configuration into its Caddy container.
+
+The `DOMAIN` environment setting controls the configured domain. Public HTTPS requires appropriate DNS records and inbound HTTP/HTTPS connectivity.
+
+**Deployment warning:** This Compose production configuration uses its own database volume and binds host HTTP/HTTPS ports through a Caddy container. It is not the same as the native systemd deployment described below. In particular, do not start its Caddy service on a host already using Caddy on ports 80 and 443. Do not assume that its database or volumes contain the data used by an existing native deployment.
+
+### Native Linux deployment
+
+The native deployment runs FastAPI directly through a Python virtual environment and systemd.
+
+It does not require Docker.
+
+The following instructions describe a fresh installation. They are not an in-place update procedure for an existing production installation.
+
+#### 1. Install prerequisites
+
+On Ubuntu:
+
+```bash
+sudo apt update
+sudo apt install -y git python3 python3-venv python3-pip postgresql espeak-ng
+```
+
+Install Python 3.12 if it is not available through the distribution packages.
+
+#### 2. Create the service account and application directory
+
+```bash
+sudo useradd --system --create-home --home-dir /var/lib/backend --shell /usr/sbin/nologin backend
+```
+
+Create the application directory:
+
+```bash
+sudo mkdir -p /opt/backend
+```
+
+#### 3. Clone the repository
+
+For a fresh installation:
+
+```bash
+sudo git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git /opt/backend
+```
+
+Set ownership:
+
+```bash
+sudo chown -R backend:backend /opt/backend
+```
+
+#### 4. Create the Python environment
+
+```bash
+sudo -u backend python3 -m venv /opt/backend/.venv
+
+sudo -u backend /opt/backend/.venv/bin/pip install --upgrade pip
+
+sudo -u backend /opt/backend/.venv/bin/pip install -r /opt/backend/requirements.txt
+```
+
+#### 5. Configure environment variables
+
+Create:
+
+```bash
+sudo nano /opt/backend/.env
+```
+
+Configure the database, JWT, storage, and required provider settings.
+
+For local storage, configure the appropriate local storage directory. If using local AI models, configure a separate model directory with suitable permissions.
+
+Generate a secure JWT secret:
+
+```bash
+openssl rand -hex 32
+```
+
+Set permissions:
+
+```bash
+sudo chown backend:backend /opt/backend/.env
+sudo chmod 600 /opt/backend/.env
+```
+
+Create the local files directory if required:
+
+```bash
+sudo -u backend mkdir -p /opt/backend/files
+```
+
+#### 6. Configure PostgreSQL
+
+Create the application database user and database:
+
+```bash
+sudo -u postgres createuser --pwprompt task_management_app
+
+sudo -u postgres createdb -O task_management_app task_management_db
+```
+
+Use the same database credentials in the application's environment configuration.
+
+#### 7. Apply database migrations
+
+```bash
+sudo -u backend /opt/backend/.venv/bin/alembic upgrade head
+```
+
+#### 8. Configure systemd
+
+Create:
+
+```bash
+sudo nano /etc/systemd/system/backend.service
+```
+
+Use:
+
+```ini
+[Unit]
+Description=Backend FastAPI Application
+After=network.target postgresql.service
+
+[Service]
+User=backend
+Group=backend
+WorkingDirectory=/opt/backend
+EnvironmentFile=/opt/backend/.env
+ExecStart=/opt/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+The forwarded-header trust setting is restricted to the local proxy address. If the reverse-proxy topology changes, review the trusted proxy configuration rather than trusting arbitrary forwarded headers.
+
+Enable and start the service:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable backend
+sudo systemctl start backend
+```
+
+Check status:
+
+```bash
+sudo systemctl status backend
+```
+
+View logs:
+
+```bash
+sudo journalctl -u backend -f
+```
+
+Restart after a verified application update:
+
+```bash
+sudo systemctl restart backend
+```
+
+#### 9. Configure reverse proxy and HTTPS
+
+Keep FastAPI bound to:
+
+```text
+127.0.0.1:8000
+```
+
+Use a reverse proxy such as Caddy or Nginx for external access.
+
+The native Caddy configuration is managed separately from the repository's Docker Caddy configuration.
+
+For public access, configure DNS, HTTPS certificates, and firewall rules appropriately.
+
+#### 10. Verify deployment
+
+```bash
+curl -f http://127.0.0.1:8000/health
+```
+
+For a configured HTTPS domain:
+
+```bash
+curl -f https://your-domain/health
+```
+
+Also verify the web interface and API documentation through the configured reverse proxy.
+
+### Existing production installations
+
+An existing native deployment may contain:
+
+- A production `.env` file.
+- PostgreSQL data.
+- Uploaded files.
+- Downloaded AI models.
+- systemd service overrides.
+- Host-level Caddy configuration.
+
+Do not overwrite or delete these resources during application updates.
+
+Back up the database and important application data, inspect migration requirements, and use a controlled deployment process.
+
+Do not use destructive synchronization options such as `rsync --delete` without a separately reviewed recovery plan.
+
+---
+
+## Windows Local Setup
+
+The backend can also be run locally on Windows.
+
+### Prerequisites
+
+Install:
+
+- Git
+- Python 3.12
+- PostgreSQL 16
+- Node.js and npm
+
+Verify:
+
+```powershell
+git --version
+py -3.12 --version
+psql --version
+node --version
+npm --version
+```
+
+### Clone the repository
+
+```powershell
+git clone https://github.com/AMAN-AJWA-FATIMA/Backend.git
+cd Backend
+```
+
+### Create the virtual environment
+
+```powershell
+py -3.12 -m venv .venv
+```
+
+Activate:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Activate the environment again.
+
+### Install dependencies
+
+```powershell
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Configure PostgreSQL and environment
+
+Create the application database and user using PostgreSQL.
+
+Copy the environment template:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure the required environment values.
+
+### Apply migrations
+
+```powershell
+alembic upgrade head
+```
+
+### Start the application
+
+```powershell
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+### Run checks
+
+```powershell
+pytest -v
+ruff check . --exclude .venv
+```
+
+Run the frontend test suites using the appropriate Node.js commands documented above.
+
+The default browser speech fallback depends on available operating-system voices. Linux eSpeak NG installation instructions do not automatically apply to Windows.
 
 ---
 
 ## Security
 
-- Passwords are hashed using Argon2.
-- JWT access tokens have a limited lifetime.
-- Refresh tokens are hashed before database storage and can be revoked.
-- Role-based dependencies restrict protected operations.
-- Parent access to student information is limited to linked children.
-- Storage objects are accessed through expiring signed URLs.
-- Local signed URLs are protected using HMAC signatures.
-- File types and file signatures are validated on upload.
-- Database credentials and JWT signing secrets are configured through environment variables.
-- External AI provider credentials are referenced through server-side environment variables.
-- Public registration supports student and parent accounts; administrator accounts cannot be created through public registration.
-- `.env` files and production credentials must not be committed to version control.
+The application includes the following security controls:
 
-Production deployments should use strong unique secrets, restricted database access, appropriate storage permissions, HTTPS, and secure backup procedures.
+- Argon2id password hashing.
+- Short-lived JWT access tokens.
+- Hashed refresh-token storage and revocation.
+- Role-based backend authorization.
+- Parent–student relationship checks.
+- Parental consent enforcement for AI Tutor access.
+- Student ownership checks for sessions and reading records.
+- Private file storage and expiring signed URLs.
+- File type and signature validation.
+- Sensitive-endpoint rate limiting.
+- Environment-based secret configuration.
+
+Production deployments should also use:
+
+- Strong, unique secrets.
+- Restricted database access.
+- HTTPS.
+- Appropriate file and model directory permissions.
+- Secure database and file backups.
+- Restricted reverse-proxy trust settings.
+- Regular dependency and operating-system updates.
+
+Never commit production credentials, private keys, access tokens, database passwords, or real `.env` files.
 
 ---
 
@@ -1279,33 +1193,58 @@ Production deployments should use strong unique secrets, restricted database acc
 ```text
 Backend/
 ├── app/
-│   ├── core/                  # Configuration, database, security
-│   ├── dependencies/          # Authentication and permissions
-│   ├── models/                # SQLAlchemy models
-│   ├── routers/               # API endpoints
-│   ├── schemas/               # Pydantic schemas
-│   ├── services/              # Application services
-│   └── main.py                # FastAPI application
+│   ├── core/
+│   ├── dependencies/
+│   ├── models/
+│   ├── routers/
+│   ├── schemas/
+│   ├── services/
+│   └── main.py
+│
 ├── alembic/
-│   └── versions/              # Database migrations
+│   └── versions/
+│
 ├── docker/
 │   ├── caddy/
-│   │   └── Caddyfile          # Reverse proxy configuration
-│   └── postgres/              # Database initialization
+│   │   └── Caddyfile
+│   └── postgres/
+│
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   ├── layouts/
+│   │   ├── lib/
+│   │   └── pages/
+│   ├── package.json
+│   └── vite.config.js
+│
 ├── postman/
 │   ├── C04-1-Storage-Progress-Bookmarks.postman_collection.json
 │   └── AI-Tutor-Admin-and-Student.postman_collection.json
-├── scripts/                   # Admin and seed utilities
+│
+├── scripts/
+│   ├── create_admin.py
+│   ├── seed_curriculum.py
+│   └── run_ditto_animation.sh
+│
+├── services/
+│   └── ditto/
+│       ├── README.md
+│       └── upstream/
+│
 ├── tests/
-│   ├── web/                   # Frontend JavaScript tests
-│   └── ...                    # Python tests
+│   └── web/
+│
 ├── web/
-│   ├── css/                   # Web application stylesheets
-│   ├── js/                    # Web application JavaScript
-│   └── index.html             # Main web interface
+│   ├── css/
+│   ├── js/
+│   └── index.html
+│
 ├── .github/
 │   └── workflows/
-│       └── ci.yml             # GitHub Actions CI
+│       └── ci.yml
+│
 ├── Dockerfile
 ├── docker-compose.yml
 ├── docker-compose.prod.yml
@@ -1314,14 +1253,62 @@ Backend/
 └── README.md
 ```
 
+The React production build is generated in `frontend/dist/` and is not the React source directory.
+
 ---
 
-**Repository:** https://github.com/AMAN-AJWA-FATIMA/Backend
+## Optional Ditto Integration
 
-## Optional Ditto TalkingHead renderer
+The repository includes an optional Ditto TalkingHead integration under:
 
-The student AI Tutor now has a dedicated, wide navigation section rather than being embedded beside the curriculum reader. The existing FastAPI chat, stored messages, English/Urdu speech synthesis, viseme timeline, gesture handling, and browser fallback remain in place.
+```text
+services/ditto/
+```
 
-Ditto is included under `services/ditto/upstream` as an optional **audio-to-talking-head video** renderer. It is not a text-to-speech model and is not required by the main backend. Its GPU-oriented dependencies and model checkpoints must be installed separately; see [`services/ditto/README.md`](services/ditto/README.md). The guarded launcher is `scripts/run_ditto_animation.sh`. No model weights or private user media are included.
+Ditto is an audio-driven avatar renderer. It accepts an audio file and a source portrait or video and produces an MP4.
 
-The optional Ditto inference path has not been runtime-tested because its model checkpoints and compatible inference runtime are not part of the source archive. The standard AI Tutor path remains independent of it.
+It is **not** a text-to-speech engine.
+
+The primary AI Tutor workflow remains independent of Ditto and uses the existing FastAPI chat, speech, viseme, gesture, and avatar-rendering functionality.
+
+### Included
+
+- Upstream Ditto inference source.
+- Separate dependency configuration.
+- Guarded inference launcher:
+
+```text
+scripts/run_ditto_animation.sh
+```
+
+- Integration documentation:
+
+```text
+services/ditto/README.md
+```
+
+### Requirements
+
+Ditto requires a separate compatible runtime, model checkpoints, and hardware dependencies.
+
+Its GPU-oriented packages must not be installed into the main Backend Python virtual environment.
+
+No model checkpoints, generated videos, or private user portraits are included in the repository.
+
+### Runtime status
+
+Actual Ditto inference has not been verified in the Backend test suite because compatible checkpoints and runtime dependencies are not bundled.
+
+Ditto is optional and is not called by the normal chat or speech endpoints.
+
+A production integration must use authenticated, consent-checked backend jobs with appropriate ownership checks, upload limits, timeouts, concurrency controls, and private output storage.
+
+Review the upstream Apache-2.0 license and model/checkpoint terms before redistribution.
+
+---
+
+## Repository
+
+[AMAN-AJWA-FATIMA/Backend](https://github.com/AMAN-AJWA-FATIMA/Backend)
+
+For API schemas and interactive endpoint testing, use the running application's `/docs` endpoint.
