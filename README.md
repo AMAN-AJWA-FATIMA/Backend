@@ -255,6 +255,78 @@ The repository contains two independent frontend applications. They have separat
 - Uses port `5173` with `strictPort: true`.
 - Its configured API proxy target is `http://127.0.0.1:8000`.
 
+## Flutter Client
+
+The project includes a Flutter client that is being developed alongside the existing React frontend. Both interfaces use the existing FastAPI backend and are being designed to provide a consistent user experience across platforms.
+
+### Development Environment
+
+- **Flutter:** 3.50.4
+- **Dart:** 3.14.4
+- **Development platform:** Linux
+- **Current testing target:** Google Chrome
+- **Backend:** Existing FastAPI application
+
+### Setup
+
+Install Flutter and ensure that the Flutter SDK's `bin` directory is included in your `PATH`.
+
+For the current Linux development environment:
+
+```bash
+export PATH="$HOME/development/flutter/bin:$PATH"
+flutter --version
+flutter doctor
+```
+
+Navigate to the Flutter project directory:
+
+```bash
+cd mobile
+flutter pub get
+```
+
+### Run in Chrome
+
+Flutter is currently being tested through Chrome:
+
+```bash
+flutter devices
+flutter run -d chrome
+```
+
+To build the Flutter web application:
+
+```bash
+flutter build web
+```
+
+### Code Analysis and Tests
+
+Run static analysis:
+
+```bash
+flutter analyze
+```
+
+Run Flutter tests:
+
+```bash
+flutter test
+```
+
+### Android Emulator Testing
+
+Android emulator testing is currently deferred because the emulator causes significant system hangs and resource consumption on the development laptop.
+
+Chrome is being used as the current Flutter development and testing target to maintain development productivity. Android-specific testing and verification remain pending.
+
+### Interface Consistency
+
+The Flutter and React interfaces are being developed with a consistent visual design approach. The objective is to maintain similar layouts, navigation patterns, colors, typography, and user interactions across both frontends while respecting the platform-specific behavior of Flutter.
+
+The Flutter client is intended to use the existing FastAPI APIs rather than introduce a separate backend.
+
 **Backend development ports**
 
 | Environment | API host port | PostgreSQL host port |
