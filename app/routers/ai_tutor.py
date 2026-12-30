@@ -789,9 +789,22 @@ def test_model_configuration(
     """Send a short prompt to confirm the model really answers."""
     model_config = get_model_or_404(db, model_id)
 
+    model_snapshot = AIModelConfig(
+        provider=model_config.provider,
+        model_name=model_config.model_name,
+        model_type=model_config.model_type,
+        endpoint_url=model_config.endpoint_url,
+        api_key_env=model_config.api_key_env,
+        local_model_path=model_config.local_model_path,
+        download_status=model_config.download_status,
+        is_active=model_config.is_active,
+    )
+
+    db.commit()
+
     prompt = "Greet the student in one short, friendly sentence."
     answer = run_model(
-        model_config,
+        model_snapshot,
         persona="A warm, encouraging tutor.",
         language="English",
         message=prompt,

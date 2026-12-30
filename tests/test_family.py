@@ -1,4 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
+from uuid import uuid4
+
+import pytest
 
 from app.models.curriculum import Grade
 from app.models.family import FamilyInvite, ParentProfile, StudentProfile
@@ -211,6 +214,23 @@ def test_student_profile_creation_rejects_null_name(client, db_session):
         "/profiles/student",
         headers=auth(token),
         json={"name": None, "grade_id": str(grade_id)},
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("name", ["", "   "])
+def test_student_profile_creation_rejects_empty_name(client, db_session, name):
+    grade_id = create_grade(db_session)
+    token = register_and_login(
+        client,
+        f"empty-name-{uuid4()}@example.com",
+    )
+
+    response = client.post(
+        "/profiles/student",
+        headers=auth(token),
+        json={"name": name, "grade_id": str(grade_id)},
     )
 
     assert response.status_code == 422

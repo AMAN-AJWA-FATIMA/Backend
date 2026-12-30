@@ -73,14 +73,15 @@ class AvatarCreate(BaseModel):
 
 
 class AvatarUpdate(BaseModel):
-    @field_validator("name")
+    @field_validator("name", mode="before")
     @classmethod
-    def clean_name(cls, value: str | None) -> str | None:
+    def clean_name(cls, value):
         if value is None:
-            return value
-        value = value.strip()
-        if not value:
-            raise ValueError("Avatar name cannot be empty.")
+            raise ValueError("Avatar name cannot be null.")
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("Avatar name cannot be empty.")
         return value
 
     name: str | None = Field(default=None, min_length=1, max_length=100)

@@ -902,6 +902,35 @@ def test_avatar_creation_rejects_null_name(client):
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize("name", ["", "   "])
+def test_avatar_creation_rejects_empty_name(client, name):
+    set_role(client, "admin")
+
+    response = client.post(
+        "/ai-tutor/admin/avatars",
+        json={
+            "name": name,
+            "persona": "A friendly learning assistant.",
+            "gestures": {"smile": "gestures/smile.png"},
+        },
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("name", [None, "", "   "])
+def test_avatar_update_rejects_invalid_name(client, name):
+    avatar = create_avatar(client)
+    set_role(client, "admin")
+
+    response = client.patch(
+        f"/ai-tutor/admin/avatars/{avatar['id']}",
+        json={"name": name},
+    )
+
+    assert response.status_code == 422
+
+
 def test_minor_without_parental_consent_cannot_read_chat_history(client, db_session):
     session = create_student_chat_session(client, db_session)
 
