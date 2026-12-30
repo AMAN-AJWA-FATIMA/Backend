@@ -315,6 +315,35 @@ def test_student_can_get_signed_url_for_published_book(
     assert fake_storage.signed_urls == ["books/test/pdf/book.pdf"]
 
 
+def test_local_pdf_signed_url_uses_https_base_url(
+    client,
+    db_session,
+    fake_storage,
+    monkeypatch,
+):
+    hierarchy = create_hierarchy(client, published=True)
+    book_id = hierarchy["book"]["id"]
+
+    book = db_session.query(Book).filter(Book.id == UUID(book_id)).first()
+    book.pdf_storage_key = "books/test/pdf/book.pdf"
+    db_session.commit()
+
+    assign_student_grade(db_session, hierarchy)
+    set_role(client, "student")
+
+    client.base_url = "https://localhost"
+    monkeypatch.setattr(
+        fake_storage,
+        "generate_signed_url",
+        lambda object_key, expires_seconds=None: "/storage/files/test-token",
+    )
+
+    response = client.get(f"/storage/books/{book_id}/pdf")
+
+    assert response.status_code == 200
+    assert response.json()["url"] == ("https://localhost/storage/files/test-token")
+
+
 def test_student_cannot_get_signed_url_for_another_grade_book(
     client, db_session, fake_storage
 ):
@@ -550,6 +579,37 @@ def test_student_can_get_signed_url_for_published_page(
         storage_router.settings.storage_signed_url_expire_seconds
     )
     assert fake_storage.signed_urls == ["books/test/pages/page.png"]
+
+
+def test_local_page_image_signed_url_uses_https_base_url(
+    client,
+    db_session,
+    fake_storage,
+    monkeypatch,
+):
+    hierarchy = create_hierarchy(client, published=True)
+    page_id = hierarchy["page"]["id"]
+
+    from app.models.curriculum import Page
+
+    page = db_session.query(Page).filter(Page.id == UUID(page_id)).first()
+    page.image_storage_key = "books/test/pages/page.png"
+    db_session.commit()
+
+    assign_student_grade(db_session, hierarchy)
+    set_role(client, "student")
+
+    client.base_url = "https://localhost"
+    monkeypatch.setattr(
+        fake_storage,
+        "generate_signed_url",
+        lambda object_key, expires_seconds=None: "/storage/files/test-token",
+    )
+
+    response = client.get(f"/storage/pages/{page_id}/image")
+
+    assert response.status_code == 200
+    assert response.json()["url"] == ("https://localhost/storage/files/test-token")
 
 
 def test_student_cannot_get_unpublished_page_image(
