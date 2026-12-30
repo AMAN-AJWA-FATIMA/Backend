@@ -946,3 +946,96 @@ def test_minor_without_parental_consent_cannot_read_chat_history(client, db_sess
 
     assert response.status_code == 403
     assert "Parent consent is required" in response.json()["detail"]
+
+
+def test_student_chat_releases_database_transaction_before_ai_inference(
+    client, db_session, monkeypatch
+):
+    session = create_student_chat_session(client, db_session)
+
+    def fake_run_model(*args, **kwargs):
+        assert not db_session.in_transaction(), (
+            "Database transaction must be closed before AI inference."
+        )
+        return "Test tutor response."
+
+    monkeypatch.setattr(ai_tutor_router, "run_model", fake_run_model)
+
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Explain photosynthesis."},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["answer"] == "Test tutor response."
+
+
+def test_admin_model_test_releases_database_transaction_before_inference(
+    client, db_session, monkeypatch
+):
+    set_role(client, "admin")
+
+    create_response = client.post(
+        "/ai-tutor/admin/models",
+        json={
+            "provider": "OpenAI",
+            "model_name": "gpt-4.1-mini",
+            "model_type": "external",
+            "endpoint_url": "https://api.openai.com/v1",
+            "api_key_env": "OPENAI_API_KEY",
+            "is_active": True,
+        },
+    )
+    assert create_response.status_code == 201, create_response.text
+    model_id = create_response.json()["id"]
+
+    def fake_run_model(*args, **kwargs):
+        assert not db_session.in_transaction(), (
+            "Database transaction must be closed before AI inference."
+        )
+        return "Test model response."
+
+    monkeypatch.setattr(ai_tutor_router, "run_model", fake_run_model)
+
+    response = client.post(f"/ai-tutor/admin/models/{model_id}/test")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["ok"] is True
+    assert response.json()["answer"] == "Test model response."
+
+
+def test_revoking_parental_consent_blocks_existing_tutor_session_access(
+    client, db_session, monkeypatch
+):
+    session = create_student_chat_session(client, db_session)
+
+    profile = db_session.get(StudentProfile, 1)
+    parent_id = profile.consent_parent_id
+    assert parent_id is not None
+
+    set_role(client, "parent", user_id=parent_id)
+
+    revoke_response = client.post("/family/children/1/consent/revoke")
+    assert revoke_response.status_code == 200, revoke_response.text
+    assert revoke_response.json()["consent_given"] is False
+
+    monkeypatch.setattr(
+        ai_tutor_router,
+        "run_model",
+        lambda *args, **kwargs: pytest.fail(
+            "AI provider must not be called after consent revocation."
+        ),
+    )
+
+    set_role(client, "student", user_id=1)
+
+    list_response = client.get("/ai-tutor/sessions")
+    history_response = client.get(f"/ai-tutor/sessions/{session['id']}/messages")
+    chat_response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/chat",
+        json={"message": "Explain photosynthesis."},
+    )
+
+    assert list_response.status_code == 403, list_response.text
+    assert history_response.status_code == 403, history_response.text
+    assert chat_response.status_code == 403, chat_response.text

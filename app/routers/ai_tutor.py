@@ -1147,6 +1147,8 @@ def list_student_sessions(
     db: Session = DB,
     student: User = Student,
 ):
+    require_tutor_consent(db, student.id)
+
     rows = db.execute(
         select(AvatarSession, Avatar.name)
         .join(Avatar, Avatar.id == AvatarSession.avatar_id)
