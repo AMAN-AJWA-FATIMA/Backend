@@ -1,4 +1,15 @@
-FROM python:3.12-slim
+FROM node:22-bookworm-slim AS frontend-build
+
+WORKDIR /frontend
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY frontend/ ./
+RUN npm run build
+
+
+FROM python:3.12-slim AS application
 
 WORKDIR /code
 
@@ -14,7 +25,7 @@ COPY ./alembic ./alembic
 COPY ./alembic.ini ./alembic.ini
 COPY ./web ./web
 COPY ./scripts ./scripts
-COPY ./frontend/dist ./frontend/dist
+COPY --from=frontend-build /frontend/dist ./frontend/dist
 
 EXPOSE 8000
 

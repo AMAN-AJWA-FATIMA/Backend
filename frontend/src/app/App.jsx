@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../features/auth/AuthContext';
+import { ThemeProvider } from '../features/theme/ThemeContext';
 import ProtectedRoute from '../components/ProtectedRoute';
 import AppLayout from '../layouts/AppLayout';
 import LoginPage from '../pages/LoginPage';
@@ -43,9 +44,11 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter basename="/app">
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

@@ -1,10 +1,12 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, GraduationCap, LogOut, MessageCircle, Users } from 'lucide-react';
+import { BookOpen, GraduationCap, LogOut, MessageCircle, Users, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../features/auth/useAuth';
+import { useTheme } from '../features/theme/useTheme';
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
   async function handleLogout() {
     await logout();
@@ -57,7 +59,19 @@ export default function AppLayout() {
             <span className="eyebrow">YOUR LEARNING WORKSPACE</span>
             <h1>Learn at your own pace.</h1>
           </div>
-          <div className="topbar-status"><span /> Account active</div>
+          <div className="topbar-actions">
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            >
+              {theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}
+              <span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
+            </button>
+            <div className="topbar-status"><span /> Account active</div>
+          </div>
         </header>
         <section className="page-content"><Outlet /></section>
       </main>

@@ -153,6 +153,9 @@ export default function TutorPage() {
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const speechRef = useRef(null);
+  const speechAudioRef = useRef(null);
+  const speechUrlRef = useRef(null);
+  const speechRequestRef = useRef(0);
   const mouthRendererRef = useRef(null);
   const lipSyncFrameRef = useRef(null);
   const lipSyncStartedAtRef = useRef(0);
@@ -165,6 +168,8 @@ export default function TutorPage() {
   const avatar = avatars.find((item) => item.id === avatarId) || null;
 
   const stopSpeech = useCallback(() => {
+    speechRequestRef.current += 1;
+
     if (lipSyncFrameRef.current !== null) {
       cancelAnimationFrame(lipSyncFrameRef.current);
       lipSyncFrameRef.current = null;
@@ -177,6 +182,23 @@ export default function TutorPage() {
       speechRef.current.onresume = null;
       speechRef.current.onend = null;
       speechRef.current.onerror = null;
+    }
+
+    const audio = speechAudioRef.current;
+    if (audio) {
+      audio.onplay = null;
+      audio.onpause = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      speechAudioRef.current = null;
+    }
+
+    if (speechUrlRef.current) {
+      URL.revokeObjectURL(speechUrlRef.current);
+      speechUrlRef.current = null;
     }
 
     if ('speechSynthesis' in window) {
@@ -321,9 +343,9 @@ export default function TutorPage() {
 
     return () => {
       mounted = false;
-      window.speechSynthesis?.cancel();
+      stopSpeech();
     };
-  }, [loadHistory]);
+  }, [loadHistory, stopSpeech]);
 
   useEffect(() => {
     activeRef.current = active;
@@ -479,9 +501,7 @@ export default function TutorPage() {
     }
   }
 
-  function speak(message) {
-    stopSpeech();
-
+  function speakWithBrowser(message, spokenText) {
     if (
       !('speechSynthesis' in window) ||
       !('SpeechSynthesisUtterance' in window)
@@ -489,9 +509,6 @@ export default function TutorPage() {
       setStatus('Speech playback is not supported by this browser.');
       return;
     }
-
-    const spokenText = cleanSpeechText(message.content);
-    if (!spokenText) return;
 
     const utterance = new SpeechSynthesisUtterance(spokenText);
     const voices = window.speechSynthesis.getVoices();
@@ -603,18 +620,222 @@ export default function TutorPage() {
     window.speechSynthesis.speak(utterance);
   }
 
-  function toggleSpeech(message) {
-    if (!('speechSynthesis' in window)) return;
+  async function speak(message) {
+    stopSpeech();
 
-    if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
-      window.speechSynthesis.pause();
-      setSpeaking(false);
-    } else if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-      setSpeaking(true);
-    } else {
-      speak(message);
+    const spokenText = cleanSpeechText(message.content);
+    if (!spokenText) return;
+
+    // Messages without persisted IDs cannot use the authenticated speech endpoint.
+    if (!message.sessionId || !message.id || String(message.id).startsWith('temporary-')) {
+      speakWithBrowser(message, spokenText);
+      return;
     }
+
+    const requestId = speechRequestRef.current;
+
+    let audio = null;
+    let url = null;
+
+    try {
+      const response = await api(
+        `/ai-tutor/sessions/${encodeURIComponent(message.sessionId)}/messages/${encodeURIComponent(message.id)}/speech`,
+        { method: 'POST' },
+      );
+
+      if (requestId !== speechRequestRef.current) return;
+
+      if (!response?.audio_base64 || !Array.isArray(response.visemes)) {
+        throw new Error('The speech service returned an invalid audio response.');
+      }
+
+      const binary = atob(response.audio_base64);
+      const bytes = new Uint8Array(binary.length);
+
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+
+      const blob = new Blob([bytes], {
+        type: response.audio_mime || 'audio/wav',
+      });
+      url = URL.createObjectURL(blob);
+      speechUrlRef.current = url;
+
+      audio = new Audio(url);
+      speechAudioRef.current = audio;
+
+      const clip = { visemes: response.visemes };
+      const energy = Array.isArray(response.energy) ? response.energy : [];
+      const hopMs = Math.max(1, Number(response.energy_hop_ms) || 20);
+
+      const stopAnimation = () => {
+        if (lipSyncFrameRef.current !== null) {
+          cancelAnimationFrame(lipSyncFrameRef.current);
+          lipSyncFrameRef.current = null;
+        }
+      };
+
+      const animate = () => {
+        if (
+          requestId !== speechRequestRef.current ||
+          audio.paused ||
+          audio.ended
+        ) {
+          stopAnimation();
+          return;
+        }
+
+        const elapsed = audio.currentTime * 1000;
+        const energyIndex = Math.min(
+          energy.length - 1,
+          Math.floor(elapsed / hopMs),
+        );
+        const mouthEnergy = energyIndex >= 0
+          ? (Number(energy[energyIndex]) || 0) / 100
+          : 1;
+
+        // Server viseme timestamps are already aligned to the WAV timeline.
+        mouthRendererRef.current?.(
+          sampleClip(clip, elapsed, 0),
+          mouthEnergy,
+        );
+
+        lipSyncFrameRef.current = requestAnimationFrame(animate);
+      };
+
+      audio.onplay = () => {
+        if (requestId !== speechRequestRef.current) return;
+
+        setSpeaking(true);
+        setEmotion(message.emotion || 'smile');
+        setStatus('Your tutor is speaking...');
+        stopAnimation();
+        animate();
+      };
+
+      audio.onpause = () => {
+        stopAnimation();
+        mouthRendererRef.current?.(SHAPES.REST, 0);
+
+        if (!audio.ended && requestId === speechRequestRef.current) {
+          setSpeaking(false);
+          setStatus('Speech paused.');
+        }
+      };
+
+      audio.onended = () => {
+        stopAnimation();
+        mouthRendererRef.current?.(SHAPES.REST, 0);
+
+        if (requestId === speechRequestRef.current) {
+          setSpeaking(false);
+          setStatus('');
+        }
+
+        audio.onplay = null;
+        audio.onpause = null;
+        audio.onended = null;
+        audio.onerror = null;
+
+        if (speechAudioRef.current === audio) {
+          speechAudioRef.current = null;
+        }
+        if (speechUrlRef.current === url) {
+          speechUrlRef.current = null;
+        }
+
+        URL.revokeObjectURL(url);
+        audio.removeAttribute('src');
+        audio.load();
+      };
+
+      audio.onerror = () => {
+        if (requestId !== speechRequestRef.current) return;
+
+        stopAnimation();
+        audio.onplay = null;
+        audio.onpause = null;
+        audio.onended = null;
+        audio.onerror = null;
+        if (speechAudioRef.current === audio) {
+          speechAudioRef.current = null;
+        }
+        if (speechUrlRef.current === url) {
+          speechUrlRef.current = null;
+        }
+
+        URL.revokeObjectURL(url);
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+
+        setSpeaking(false);
+        speakWithBrowser(message, spokenText);
+      };
+
+      await audio.play();
+
+      if (requestId !== speechRequestRef.current) {
+        audio.pause();
+      }
+    } catch {
+      if (requestId !== speechRequestRef.current) return;
+
+      if (audio) {
+        audio.onplay = null;
+        audio.onpause = null;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+      }
+
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+
+      if (speechAudioRef.current === audio) {
+        speechAudioRef.current = null;
+      }
+      if (speechUrlRef.current === url) {
+        speechUrlRef.current = null;
+      }
+
+      setSpeaking(false);
+      speakWithBrowser(message, spokenText);
+    }
+  }
+
+  function toggleSpeech(message) {
+    const audio = speechAudioRef.current;
+
+    if (audio && !audio.paused && !audio.ended) {
+      audio.pause();
+      return;
+    }
+
+    if (audio && audio.paused && audio.currentTime > 0 && !audio.ended) {
+      audio.play().catch(() => speak(message));
+      return;
+    }
+
+    if ('speechSynthesis' in window) {
+      if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+        window.speechSynthesis.pause();
+        setSpeaking(false);
+        return;
+      }
+
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        setSpeaking(true);
+        return;
+      }
+    }
+
+    speak(message);
   }
 
   function toggleAutoSpeak(checked) {

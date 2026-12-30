@@ -1,53 +1,59 @@
 services:
   api:
-    build: .
-    container_name: backend_api
+    image: backend-ai-tutor:dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: backend_dev_api
+    restart: unless-stopped
     ports:
       - "8001:8000"
+    env_file:
+      - .env.dev
     environment:
       DB_HOST: db
       DB_PORT: "5432"
-      DB_NAME: ${DB_NAME:?DB_NAME must be configured in .env}
-      DB_USER: ${DB_USER:?DB_USER must be configured in .env}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be configured in .env}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be configured in .env}
-      ACCESS_TOKEN_EXPIRE_MINUTES: "15"
-      REFRESH_TOKEN_EXPIRE_DAYS: "14"
-      STORAGE_PROVIDER: ${STORAGE_PROVIDER}
-      B2_BUCKET_NAME: ${B2_BUCKET_NAME}
-      B2_ENDPOINT_URL: ${B2_ENDPOINT_URL}
-      B2_ACCESS_KEY_ID: ${B2_ACCESS_KEY_ID}
-      B2_SECRET_ACCESS_KEY: ${B2_SECRET_ACCESS_KEY}
-      B2_REGION: ${B2_REGION:-us-west-004}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       FILES_DIRECTORY: /code/files
       LOCAL_MODELS_DIRECTORY: /code/models
     volumes:
-      - backend_files:/code/files
-      - backend_models:/code/models
+      - dev_files:/code/files
+      - dev_models:/code/models
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   db:
     image: postgres:16
-    container_name: backend_db
+    container_name: backend_dev_db
+    restart: unless-stopped
     env_file:
-      - .env
+      - .env.dev
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - dev_postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
       - ./docker/postgres/sql:/docker/postgres/sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
 volumes:
-  postgres_data:
-  backend_files:
-  backend_models:
+  dev_postgres_data:
+    name: backend_dev_postgres_data
+  dev_files:
+    name: backend_dev_files
+  dev_models:
+    name: backend_dev_models

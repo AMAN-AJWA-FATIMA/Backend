@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, setAccessToken } from './api';
+import { api, restoreSession, setAccessToken } from './api';
 
 function jsonResponse(status, data) {
   return {
@@ -15,6 +15,36 @@ describe('React API authentication', () => {
   afterEach(() => {
     setAccessToken(null);
     vi.unstubAllGlobals();
+  });
+
+  it('restores a session through the HTTP-only refresh cookie', async () => {
+    const user = { id: 7, email: 'student@example.com', role: 'student' };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, { access_token: 'restored-access' }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, user));
+
+    vi.stubGlobal('fetch', fetchMock);
+    setAccessToken(null);
+
+    const result = await restoreSession();
+
+    expect(result).toEqual(user);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const [refreshUrl, refreshOptions] = fetchMock.mock.calls[0];
+    expect(refreshUrl).toBe('/auth/refresh');
+    expect(refreshOptions.method).toBe('POST');
+    expect(refreshOptions.credentials).toBe('same-origin');
+
+    const [profileUrl, profileOptions] = fetchMock.mock.calls[1];
+    expect(profileUrl).toBe('/auth/me');
+    expect(profileOptions.credentials).toBe('same-origin');
+    expect(new Headers(profileOptions.headers).get('Authorization')).toBe(
+      'Bearer restored-access',
+    );
   });
 
   it('refreshes an expired access token and retries the original request', async () => {

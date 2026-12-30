@@ -129,11 +129,11 @@ export function estimateClip(text, language, rate = 0.95) {
 }
 
 
-export function sampleClip(clip, milliseconds) {
+export function sampleClip(clip, milliseconds, offsetMs = 20) {
   const segments = clip.visemes;
   if (!segments.length) return SHAPES.REST;
 
-  const time = Math.max(0, milliseconds + 20);
+  const time = Math.max(0, milliseconds + offsetMs);
   let index = segments.findIndex(
     (segment) => time >= segment.start_ms && time < segment.end_ms,
   );

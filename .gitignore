@@ -32,3 +32,6 @@ postman/globals/
 tests/web/node_modules/
 tests/web/fixtures/
 Dockerfile.prebuilt-backup
+
+# Local Docker development credentials
+.env.dev

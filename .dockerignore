@@ -23,3 +23,5 @@ files/
 models/
 .completion-backups/
 .react-scaffold-backup/
+
+frontend/dist/
