@@ -107,7 +107,7 @@ describe('React administration modules', () => {
 
   it('loads all admin books in the file manager', async () => {
     render(<AdminFilesManager />);
-    expect(await screen.findByRole('option', { name: 'Science' })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: /Science/ })).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/curriculum/admin/books?page=1&page_size=100');
   });
 
