@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import AIModelManager from './AIModelManager';
+import {
+  AdminCurriculumManager,
+  AdminBooksManager,
+  AdminFilesManager,
+  AdminAccountsManager,
+  GestureLipSyncLab,
+} from './AdminManagement';
 import '../styles/admin.css';
 
 const GESTURES = ['smile', 'worry', 'angry', 'thinking', 'listening'];
@@ -518,6 +525,51 @@ export default function RoleWorkspacePage() {
           onClick={() => setSection('models')}
         >
           AI Models
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'curriculum'}
+          className={`admin-section-tab ${section === 'curriculum' ? 'active' : ''}`}
+          onClick={() => setSection('curriculum')}
+        >
+          Grades &amp; Subjects
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'books'}
+          className={`admin-section-tab ${section === 'books' ? 'active' : ''}`}
+          onClick={() => setSection('books')}
+        >
+          Books &amp; Content
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'files'}
+          className={`admin-section-tab ${section === 'files' ? 'active' : ''}`}
+          onClick={() => setSection('files')}
+        >
+          Files &amp; PDFs
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'accounts'}
+          className={`admin-section-tab ${section === 'accounts' ? 'active' : ''}`}
+          onClick={() => setSection('accounts')}
+        >
+          Accounts
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'lab'}
+          className={`admin-section-tab ${section === 'lab' ? 'active' : ''}`}
+          onClick={() => setSection('lab')}
+        >
+          Gesture &amp; Lip-sync Lab
         </button>
       </div>
 
