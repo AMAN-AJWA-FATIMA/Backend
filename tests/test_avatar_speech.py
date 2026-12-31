@@ -454,3 +454,22 @@ def test_minor_without_parental_consent_cannot_request_speech(
 
     assert response.status_code == 403
     assert "Parent consent is required" in response.json()["detail"]
+
+
+@needs_engine
+def test_speech_releases_database_before_synthesis(client, db_session, monkeypatch):
+    session, reply = chat_once(client, db_session, monkeypatch, "Hello there.")
+    in_transaction = []
+    real_synthesize = speech_synthesis.synthesize
+
+    def spy(text, language):
+        in_transaction.append(db_session.in_transaction())
+        return real_synthesize(text, language)
+
+    monkeypatch.setattr(speech_synthesis, "synthesize", spy)
+    response = client.post(
+        f"/ai-tutor/sessions/{session['id']}/messages/{reply['message_id']}/speech"
+    )
+
+    assert response.status_code == 200
+    assert in_transaction == [False]

@@ -4,7 +4,14 @@ import { api } from '../lib/api';
 const RESOURCES = {
   grades: {
     label: 'Grades',
-    fields: [{ name: 'name', label: 'Grade name', type: 'text' }],
+    fields: [
+      { name: 'name', label: 'Grade name', type: 'text' },
+      {
+        name: 'available_for_registration',
+        label: 'Available during registration',
+        type: 'boolean',
+      },
+    ],
   },
   subjects: {
     label: 'Subjects',
@@ -174,7 +181,9 @@ export function AdminCurriculumManager() {
       Object.fromEntries(
         definition.fields.map((field) => [
           field.name,
-          field.type === 'boolean' ? false : '',
+          field.name === 'available_for_registration'
+            ? true
+            : field.type === 'boolean' ? false : '',
         ]),
       ),
     );

@@ -565,9 +565,11 @@ def test_avatar_gesture(
 @router.post("/speech/preview", response_model=SpeechResponse)
 def preview_speech(
     payload: SpeechPreviewRequest,
+    db: Session = DB,
     admin: User = Admin,
 ):
     """Speak sample text so an admin can check lip-sync for a language."""
+    db.commit()  # the sign-in check used a connection; release it first
     return speech_response(payload.text, payload.language)
 
 
@@ -1133,8 +1135,12 @@ def speak_tutor_message(
         raise HTTPException(status_code=404, detail="Tutor message not found.")
     require_tutor_consent(db, student.id)
     session = db.get(AvatarSession, session_id)
+    content, language = message.content, session.language
 
-    return speech_response(message.content, session.language)
+    # Synthesis is slow; hand the database connection back before starting it.
+    db.commit()
+
+    return speech_response(content, language)
 
 
 @student_router.get(

@@ -1,25 +1,27 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/admin/admin_common.dart';
-import 'screens/admin/admin_curriculum.dart';
-import 'screens/admin/admin_dashboard.dart';
-import 'screens/admin/admin_models.dart';
-import 'screens/admin/admin_tutors.dart';
-import 'screens/admin/admin_users.dart';
 import 'screens/student/student_profile.dart';
 import 'services/api.dart';
 import 'theme/app_theme.dart';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
+import 'screens/auth/auth_screens.dart';
+import 'screens/react/admin_hub.dart';
+import 'screens/react/react_screens.dart';
+
 const purple = AppTheme.plum;
 const ink = AppTheme.ink;
-const background = Color(0xFFEEF3EE);
+const background = Color(0xFFF8F6FC);
 
 const _recentStorage = FlutterSecureStorage();
 
@@ -56,6 +58,7 @@ Future<void> trackRecentBook(int userId, Map<String, dynamic> book) async {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  loadThemeMode();
   runApp(const TutorApp());
 }
 
@@ -64,13 +67,16 @@ class TutorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Tutor',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.light,
-      home: const SessionGate(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'LearnSpace',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: mode,
+        home: const SessionGate(),
+      ),
     );
   }
 }
@@ -115,117 +121,6 @@ class _SessionGateState extends State<SessionGate> {
   }
 }
 
-class LoginScreen extends StatefulWidget {
-  final ValueChanged<Map<String, dynamic>> onLogin;
-  const LoginScreen({super.key, required this.onLogin});
-
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final email = TextEditingController();
-  final password = TextEditingController();
-  bool busy = false;
-  String? error;
-
-  Future<void> submit() async {
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      await Api.instance.login(email.text.trim(), password.text);
-      final profile = await Api.instance.get('/auth/me');
-      widget.onLogin(Map<String, dynamic>.from(profile));
-    } on DioException catch (e) {
-      setState(
-        () => error = e.response?.data is Map
-            ? (e.response?.data['detail']?.toString() ?? 'Sign-in failed')
-            : 'Could not connect to the server.',
-      );
-    } catch (_) {
-      setState(() => error = 'Sign-in failed. Please try again.');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    email.dispose();
-    password.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(Icons.auto_awesome, color: purple, size: 54),
-                const SizedBox(height: 16),
-                const Text(
-                  'Welcome back',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    color: ink,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Sign in to continue learning.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 30),
-                TextField(
-                  controller: email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Email'),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: password,
-                  obscureText: true,
-                  onSubmitted: (_) => submit(),
-                  decoration: const InputDecoration(labelText: 'Password'),
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(error!, style: const TextStyle(color: Colors.red)),
-                ],
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: busy ? null : submit,
-                  child: Padding(
-                    padding: const EdgeInsets.all(13),
-                    child: busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Sign in'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class Workspace extends StatefulWidget {
   final Map<String, dynamic> user;
   final VoidCallback onLogout;
@@ -245,24 +140,16 @@ class _WorkspaceState extends State<Workspace> {
     if (role == 'parent') {
       return const [
         NavigationDestination(
-          icon: Icon(Icons.family_restroom_outlined),
-          selectedIcon: Icon(Icons.family_restroom),
+          icon: Icon(Icons.school_outlined),
+          label: 'Overview',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.people_outline),
           label: 'Family',
         ),
         NavigationDestination(
-          icon: Icon(Icons.menu_book_outlined),
-          selectedIcon: Icon(Icons.menu_book),
-          label: 'Curriculum',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.security_outlined),
-          selectedIcon: Icon(Icons.security),
-          label: 'Security',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person),
-          label: 'Account',
+          icon: Icon(Icons.verified_user_outlined),
+          label: 'Security & API',
         ),
       ];
     }
@@ -270,39 +157,17 @@ class _WorkspaceState extends State<Workspace> {
     if (role == 'admin') {
       return const [
         NavigationDestination(
-          icon: Icon(Icons.dashboard_outlined),
-          selectedIcon: Icon(Icons.dashboard),
-          label: 'Dashboard',
+          icon: Icon(Icons.school_outlined),
+          label: 'Overview',
         ),
+        NavigationDestination(icon: Icon(Icons.task_outlined), label: 'Tasks'),
         NavigationDestination(
           icon: Icon(Icons.people_outline),
-          selectedIcon: Icon(Icons.people),
-          label: 'Users',
+          label: 'Administration',
         ),
         NavigationDestination(
-          icon: Icon(Icons.menu_book_outlined),
-          selectedIcon: Icon(Icons.menu_book),
-          label: 'Curriculum',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.face_outlined),
-          selectedIcon: Icon(Icons.face),
-          label: 'Tutors',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.memory_outlined),
-          selectedIcon: Icon(Icons.memory),
-          label: 'Models',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.task_outlined),
-          selectedIcon: Icon(Icons.task),
-          label: 'Tasks',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person),
-          label: 'Account',
+          icon: Icon(Icons.verified_user_outlined),
+          label: 'Security & API',
         ),
       ];
     }
@@ -311,12 +176,12 @@ class _WorkspaceState extends State<Workspace> {
       NavigationDestination(
         icon: Icon(Icons.dashboard_outlined),
         selectedIcon: Icon(Icons.dashboard),
-        label: 'Dashboard',
+        label: 'Overview',
       ),
       NavigationDestination(
         icon: Icon(Icons.menu_book_outlined),
         selectedIcon: Icon(Icons.menu_book),
-        label: 'Learn',
+        label: 'Curriculum',
       ),
       NavigationDestination(
         icon: Icon(Icons.bookmark_outline),
@@ -326,12 +191,16 @@ class _WorkspaceState extends State<Workspace> {
       NavigationDestination(
         icon: Icon(Icons.smart_toy_outlined),
         selectedIcon: Icon(Icons.smart_toy),
-        label: 'Tutor',
+        label: 'AI Tutor',
       ),
       NavigationDestination(
         icon: Icon(Icons.task_outlined),
         selectedIcon: Icon(Icons.task),
         label: 'Tasks',
+      ),
+      NavigationDestination(
+        icon: Icon(Icons.verified_user_outlined),
+        label: 'Security & API',
       ),
       NavigationDestination(
         icon: Icon(Icons.person_outline),
@@ -341,105 +210,33 @@ class _WorkspaceState extends State<Workspace> {
     ];
   }
 
-  String get pageTitle {
-    if (role == 'parent') {
-      return switch (selected) {
-        0 => 'Family workspace',
-        1 => 'Child curriculum',
-        2 => 'Account security',
-        _ => 'My account',
-      };
-    }
-
-    if (role == 'admin') {
-      return switch (selected) {
-        0 => 'Admin dashboard',
-        1 => 'User management',
-        2 => 'Curriculum management',
-        3 => 'AI tutor management',
-        4 => 'AI model management',
-        5 => 'Tasks',
-        _ => 'My account',
-      };
-    }
-
-    return switch (selected) {
-      0 => 'Dashboard',
-      1 => 'My Books & Curriculum',
-      2 => 'Saved Books',
-      3 => 'AI Tutor',
-      4 => 'My Tasks',
-      _ => 'My Account',
-    };
-  }
-
-  String get pageSubtitle {
-    if (role == 'parent') {
-      return switch (selected) {
-        0 => 'Manage linked children and tutor permissions.',
-        1 => 'Explore a linked child’s grade, subjects and books.',
-        2 => 'Review your session and role-based access.',
-        _ => 'Manage your parent profile and account.',
-      };
-    }
-
-    if (role == 'admin') {
-      return switch (selected) {
-        0 => 'Overview of the platform.',
-        1 => 'View and remove user accounts.',
-        2 => 'Grades, subjects, books, chapters, pages and topics.',
-        3 => 'Avatars, gesture images and speech preview.',
-        4 => 'Model configurations and local downloads.',
-        5 => 'Manage tasks across student accounts.',
-        _ => 'View your account details and sign out.',
-      };
-    }
-
-    return switch (selected) {
-      0 => 'Your recently visited books and tasks.',
-      1 => 'Explore your grade, subjects, books and lessons.',
-      2 => 'Return to pages you have bookmarked.',
-      3 => 'Continue learning with your AI tutor.',
-      4 => 'Create and manage your learning tasks.',
-      _ => 'View your account details and sign out.',
-    };
-  }
-
   Widget page() {
     final userId = int.tryParse(widget.user['id'].toString()) ?? 0;
 
     if (role == 'parent') {
-      switch (selected) {
-        case 0:
-          return const ParentDashboard();
-        case 1:
-          return const ParentCurriculumScreen();
-        case 2:
-          return const ParentSecurityScreen();
-        default:
-          return ParentAccountPage(
-            user: widget.user,
-            onLogout: widget.onLogout,
-          );
-      }
+      return switch (selected) {
+        0 => OverviewScreen(user: widget.user, onOpen: selectPage),
+        1 => FamilyScreen(
+          user: widget.user,
+          curriculum: const ParentCurriculumScreen(),
+        ),
+        _ => SecurityScreen(onLogout: widget.onLogout),
+      };
     }
 
     if (role == 'admin') {
       AdminSession.onExpired = widget.onLogout;
       return switch (selected) {
-        0 => AdminDashboardScreen(onNavigate: selectPage),
-        1 => AdminUsersScreen(currentUserId: userId),
-        2 => const AdminCurriculumScreen(),
-        3 => const AdminTutorsScreen(),
-        4 => const AdminModelsScreen(),
-        5 => TaskScreen(userId: userId, isAdmin: true),
-        _ => AccountPage(user: widget.user, onLogout: widget.onLogout),
+        0 => OverviewScreen(user: widget.user, onOpen: selectPage),
+        1 => TasksScreen(userId: userId, isAdmin: true),
+        2 => AdminHubScreen(currentUserId: userId),
+        _ => SecurityScreen(onLogout: widget.onLogout),
       };
     }
 
     switch (selected) {
       case 0:
-        return DashboardScreen(userId: userId);
+        return OverviewScreen(user: widget.user, onOpen: selectPage);
       case 1:
         return CurriculumScreen(userId: userId);
       case 2:
@@ -447,7 +244,9 @@ class _WorkspaceState extends State<Workspace> {
       case 3:
         return const TutorScreen();
       case 4:
-        return TaskScreen(userId: userId);
+        return TasksScreen(userId: userId);
+      case 5:
+        return SecurityScreen(onLogout: widget.onLogout);
       default:
         return AccountPage(user: widget.user, onLogout: widget.onLogout);
     }
@@ -464,150 +263,154 @@ class _WorkspaceState extends State<Workspace> {
     return Container(
       width: 248,
       color: colors.surface,
-      padding: const EdgeInsets.fromLTRB(12, 20, 12, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 4, 10, 26),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 20, 12, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 26),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.school_outlined,
                     color: AppTheme.plum,
-                    borderRadius: BorderRadius.circular(14),
+                    size: 26,
                   ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'A',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tutor',
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                        ),
+                  const SizedBox(width: 10),
+                  Text.rich(
+                    TextSpan(
+                      text: 'Learn',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                       ),
-                      Text(
-                        'Learning workspace',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            child: Text(
-              'WORKSPACE',
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-              ),
-            ),
-          ),
-          ...List.generate(items.length, (index) {
-            final item = items[index];
-            final active = selected == index;
-
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Material(
-                color: active
-                    ? (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF3A2236)
-                          : AppTheme.mint)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => selectPage(index),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 13,
-                    ),
-                    child: Row(
-                      children: [
-                        IconTheme(
-                          data: IconThemeData(
-                            color: active
-                                ? colors.secondary
-                                : colors.onSurfaceVariant,
-                          ),
-                          child: active
-                              ? (item.selectedIcon ?? item.icon)
-                              : item.icon,
-                        ),
-                        const SizedBox(width: 13),
-                        Text(
-                          item.label,
-                          style: TextStyle(
-                            color: active
-                                ? colors.secondary
-                                : colors.onSurfaceVariant,
-                            fontWeight: active
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
+                      children: const [
+                        TextSpan(
+                          text: 'Space',
+                          style: TextStyle(color: AppTheme.plum),
                         ),
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 9),
+              leading: CircleAvatar(
+                backgroundColor: AppTheme.blush,
+                foregroundColor: AppTheme.plum,
+                child: Text(
+                  (widget.user['full_name']?.toString().isNotEmpty == true)
+                      ? widget.user['full_name'].toString()[0].toUpperCase()
+                      : '?',
                 ),
               ),
-            );
-          }),
-          const Spacer(),
-          Divider(color: colors.outlineVariant),
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 9),
-            leading: CircleAvatar(
-              backgroundColor: AppTheme.blush,
-              foregroundColor: AppTheme.plum,
+              title: Text(
+                widget.user['email']?.toString() ?? 'Account',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                role.toUpperCase(),
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 10,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Text(
-                (widget.user['full_name']?.toString().isNotEmpty == true)
-                    ? widget.user['full_name'].toString()[0].toUpperCase()
-                    : '?',
+                'WORKSPACE',
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
               ),
             ),
-            title: Text(
-              widget.user['full_name']?.toString() ?? 'Account',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+            ...List.generate(items.length, (index) {
+              final item = items[index];
+              final active = selected == index;
+
+              return Builder(
+                builder: (itemContext) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      gradient: active
+                          ? const LinearGradient(
+                              colors: [Color(0xFF8367A9), Color(0xFF9D82C2)],
+                            )
+                          : null,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          final scaffold = Scaffold.maybeOf(itemContext);
+                          if (scaffold?.isDrawerOpen ?? false)
+                            scaffold!.closeDrawer();
+                          selectPage(index);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 13,
+                          ),
+                          child: Row(
+                            children: [
+                              IconTheme(
+                                data: IconThemeData(
+                                  color: active
+                                      ? Colors.white
+                                      : colors.onSurfaceVariant,
+                                ),
+                                child: active
+                                    ? (item.selectedIcon ?? item.icon)
+                                    : item.icon,
+                              ),
+                              const SizedBox(width: 13),
+                              Text(
+                                item.label,
+                                style: TextStyle(
+                                  color: active
+                                      ? Colors.white
+                                      : colors.onSurfaceVariant,
+                                  fontWeight: active
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 16),
+            TextButton.icon(
+              onPressed: () async {
+                await Api.instance.logout();
+                widget.onLogout();
+              },
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Sign out'),
             ),
-            subtitle: Text(
-              role.toUpperCase(),
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 10,
-                letterSpacing: 1,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -617,10 +420,16 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 850;
     final items = destinations;
     final colors = Theme.of(context).colorScheme;
-    final name = widget.user['full_name']?.toString() ?? 'there';
-    final firstName = name.trim().split(' ').first;
-
     return Scaffold(
+      appBar: wide
+          ? null
+          : AppBar(
+              title: const Text('LearnSpace'),
+              actions: const [ThemeToggle()],
+            ),
+      drawer: wide
+          ? null
+          : Drawer(width: 248, child: SafeArea(child: buildSidebar(items))),
       body: SafeArea(
         child: Row(
           children: [
@@ -632,80 +441,46 @@ class _WorkspaceState extends State<Workspace> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 30 : 20,
-                      22,
+                      14,
                       wide ? 30 : 20,
-                      18,
+                      14,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Welcome, $firstName',
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(
-                                      color: colors.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                            ),
-                            if (!wide)
-                              CircleAvatar(
-                                backgroundColor: AppTheme.blush,
-                                foregroundColor: AppTheme.plum,
-                                child: Text(
-                                  firstName.isEmpty
-                                      ? '?'
-                                      : firstName[0].toUpperCase(),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          '$pageTitle · ${role[0].toUpperCase()}${role.substring(1)} workspace',
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 17),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFF3A2236)
-                                : AppTheme.blush,
-
-                            border: Border.all(color: colors.outlineVariant),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                pageTitle,
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(
-                                      color: colors.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                pageSubtitle,
+                                'YOUR LEARNING WORKSPACE',
                                 style: TextStyle(
-                                  color: colors.onSurfaceVariant,
-                                  height: 1.4,
+                                  color: colors.primary,
+                                  fontSize: 10,
+                                  letterSpacing: 1.8,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Learn at your own pace.',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        if (wide) const ThemeToggle(),
+                        if (wide)
+                          const Chip(
+                            avatar: Icon(
+                              Icons.circle,
+                              size: 8,
+                              color: Color(0xFF7BB39B),
+                            ),
+                            label: Text('Account active'),
+                          ),
                       ],
                     ),
                   ),
@@ -724,17 +499,6 @@ class _WorkspaceState extends State<Workspace> {
           ],
         ),
       ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: selected,
-              onDestinationSelected: selectPage,
-              destinations: items,
-              // Seven admin destinations do not fit with every label shown.
-              labelBehavior: role == 'admin'
-                  ? NavigationDestinationLabelBehavior.onlyShowSelected
-                  : null,
-            ),
     );
   }
 }
@@ -928,7 +692,91 @@ class _TaskScreenState extends State<TaskScreen> {
     targetUser.dispose();
   }
 
+  void notify(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> editTask(Map<String, dynamic> task) async {
+    final title = TextEditingController(text: '${task['title'] ?? ''}');
+    final description = TextEditingController(
+      text: '${task['description'] ?? ''}',
+    );
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Edit task'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: title,
+                maxLength: 200,
+                decoration: const InputDecoration(labelText: 'Title'),
+              ),
+              TextField(
+                controller: description,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (save != true || !mounted) return;
+    if (title.text.trim().isEmpty) return notify('Enter a task title.');
+    try {
+      await Api.instance.patch(
+        '/tasks/${task['id']}',
+        data: {
+          'title': title.text.trim(),
+          'description': description.text.trim().isEmpty
+              ? null
+              : description.text.trim(),
+        },
+      );
+      if (!mounted) return;
+      reload(userId: widget.isAdmin ? filterController.text.trim() : null);
+      notify('Task updated successfully.');
+    } catch (e) {
+      notify(Api.instance.messageFrom(e));
+    }
+  }
+
   Future<void> updateTask(Map<String, dynamic> task, String action) async {
+    if (action == 'delete') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          content: Text('Delete "${task['title']}"? This cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     try {
       if (action == 'delete') {
         await Api.instance.delete('/tasks/${task['id']}');
@@ -938,7 +786,15 @@ class _TaskScreenState extends State<TaskScreen> {
           data: {'is_completed': action == 'complete'},
         );
       }
+      if (!mounted) return;
       reload(userId: widget.isAdmin ? filterController.text.trim() : null);
+      notify(
+        action == 'delete'
+            ? 'Task deleted successfully.'
+            : action == 'complete'
+            ? 'Task completed.'
+            : 'Task marked as active.',
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -1046,10 +902,20 @@ class _TaskScreenState extends State<TaskScreen> {
                           Text(completed ? 'Completed' : 'Pending'),
                         ],
                       ),
-                      trailing: IconButton(
-                        tooltip: 'Delete task',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => updateTask(task, 'delete'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit task',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => editTask(task),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete task',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => updateTask(task, 'delete'),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -1181,11 +1047,7 @@ class _ParentAccountPageState extends State<ParentAccountPage> {
       children: [
         const Text(
           'Parent account',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: ink,
-          ),
+          style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(
@@ -1272,6 +1134,23 @@ class _ParentAccountPageState extends State<ParentAccountPage> {
             subtitle: const Text('Parent'),
           ),
         ),
+        if (widget.user['role']?.toString().toLowerCase() == 'parent')
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.security_outlined),
+              title: const Text('Security'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(),
+                    body: const ParentSecurityScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        const ThemeToggle(),
         const SizedBox(height: 18),
         OutlinedButton.icon(
           onPressed: () async {
@@ -1298,11 +1177,7 @@ class AccountPage extends StatelessWidget {
       children: [
         const Text(
           'Account',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: ink,
-          ),
+          style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 20),
         Card(
@@ -1423,20 +1298,54 @@ class BooksScreen extends StatelessWidget {
   );
 }
 
+Future<void> openBookPdf(BuildContext context, Object? bookId) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final result = await Api.instance.get('/storage/books/$bookId/pdf');
+    final url = result['url']?.toString();
+    if (url == null || url.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('The server did not return a PDF link.')),
+      );
+      return;
+    }
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open the PDF.')),
+      );
+    }
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(Api.instance.messageFrom(e))),
+    );
+  }
+}
+
 class ChaptersScreen extends StatelessWidget {
   final Map<String, dynamic> book;
   const ChaptersScreen({super.key, required this.book});
 
   @override
-  Widget build(BuildContext context) => ApiListScreen(
-    title: book['title']?.toString() ?? 'Chapters',
-    path: '/curriculum/books/${book['id']}/chapters',
-    label: (e) => 'Chapter ${e['chapter_no']}: ${e['title']}',
-    icon: Icons.library_books_outlined,
-    onTap: (e) => Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PagesScreen(book: book, chapter: e),
+  Widget build(BuildContext context) => Scaffold(
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: () => openBookPdf(context, book['id']),
+      icon: const Icon(Icons.picture_as_pdf_outlined),
+      label: const Text('Open PDF'),
+    ),
+    body: ApiListScreen(
+      title: book['title']?.toString() ?? 'Chapters',
+      path: '/curriculum/books/${book['id']}/chapters',
+      label: (e) => 'Chapter ${e['chapter_no']}: ${e['title']}',
+      icon: Icons.library_books_outlined,
+      onTap: (e) => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PagesScreen(book: book, chapter: e),
+        ),
       ),
     ),
   );
@@ -1499,11 +1408,7 @@ class ApiListScreen extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                color: ink,
-              ),
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             ...items.map(
@@ -1563,14 +1468,10 @@ class ContentList extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 27,
-            fontWeight: FontWeight.bold,
-            color: ink,
-          ),
+          style: const TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
-        Text(subtitle, style: const TextStyle(color: Colors.black54)),
+        Text(subtitle),
         const SizedBox(height: 18),
         if (items.isEmpty) const EmptyView(message: 'No grades are available.'),
         ...items.map(
@@ -1737,11 +1638,7 @@ class _ReaderScreenState extends State<ReaderScreen>
           const SizedBox(height: 8),
           Text(
             widget.chapter['title']?.toString() ?? '',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: ink,
-            ),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 20),
           if (widget.page['image_url'] != null)
@@ -1757,7 +1654,7 @@ class _ReaderScreenState extends State<ReaderScreen>
           SelectableText(
             widget.page['text']?.toString() ??
                 'No text is available on this page.',
-            style: const TextStyle(fontSize: 18, height: 1.8, color: ink),
+            style: const TextStyle(fontSize: 18, height: 1.8),
           ),
           const SizedBox(height: 24),
           FilledButton.icon(
@@ -1818,11 +1715,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         children: [
           const Text(
             'Saved pages',
-            style: TextStyle(
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
-              color: ink,
-            ),
+            style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 14),
           if (items.isEmpty)
@@ -1905,6 +1798,25 @@ class _TutorScreenState extends State<TutorScreen> {
       setState(() {});
     } catch (e) {
       setState(() => error = Api.instance.messageFrom(e));
+    }
+  }
+
+  Future<void> endSession() async {
+    final id = sessionId;
+    if (id == null) return;
+    await audio.stop();
+    try {
+      await Api.instance.post('/ai-tutor/sessions/$id/end', data: {});
+      if (!mounted) return;
+      setState(() {
+        sessionId = null;
+        messages = [];
+        speaking = false;
+        activeViseme = 'rest';
+        error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = Api.instance.messageFrom(e));
     }
   }
 
@@ -2027,9 +1939,10 @@ class _TutorScreenState extends State<TutorScreen> {
           speaking = false;
           activeViseme = 'rest';
         });
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
+          error = Api.instance.messageFrom(e);
           speaking = false;
           activeViseme = 'rest';
         });
@@ -2130,6 +2043,12 @@ class _TutorScreenState extends State<TutorScreen> {
           icon: const Icon(Icons.history),
           label: const Text('Past sessions'),
         ),
+        if (sessionId != null)
+          TextButton.icon(
+            onPressed: sending ? null : endSession,
+            icon: const Icon(Icons.stop_circle_outlined),
+            label: const Text('End session'),
+          ),
         if (error != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
@@ -2151,7 +2070,9 @@ class _TutorScreenState extends State<TutorScreen> {
                   margin: const EdgeInsets.symmetric(vertical: 5),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isUser ? const Color(0xFFEEE9F8) : Colors.white,
+                    color: isUser
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Directionality(
@@ -2263,8 +2184,6 @@ class AvatarStage extends StatelessWidget {
             ? gestureImage
             : avatar['image_url']?.toString()) ??
         '';
-    final anchor = avatar['mouth_anchor'];
-    final mouth = _mouthSize(viseme);
     return SizedBox(
       width: 240,
       height: 190,
@@ -2272,16 +2191,11 @@ class AvatarStage extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           if (imageUrl.isNotEmpty)
-            Positioned.fill(
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => _fallbackFace(),
-              ),
-            )
-          else
+            Positioned.fill(child: _picture(imageUrl))
+          else ...[
             _fallbackFace(),
-          if (speaking) _positionedMouth(anchor, mouth),
+            if (speaking) _mouthOver(const Size(240, 190)),
+          ],
           if (!speaking)
             Positioned(
               bottom: 3,
@@ -2291,6 +2205,25 @@ class AvatarStage extends StatelessWidget {
       ),
     );
   }
+
+  /// The stack takes the picture's own size, so the mouth anchor stays on the
+  /// face for square or tall images. FittedBox then scales both together.
+  Widget _picture(String url) => FittedBox(
+    fit: BoxFit.contain,
+    child: Stack(
+      children: [
+        Image.network(url, errorBuilder: (_, __, ___) => _fallbackFace()),
+        if (speaking)
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, box) => box.biggest.isEmpty
+                  ? const SizedBox.shrink()
+                  : Stack(children: [_mouthOver(box.biggest)]),
+            ),
+          ),
+      ],
+    ),
+  );
 
   Widget _fallbackFace() => Container(
     width: 112,
@@ -2302,44 +2235,58 @@ class AvatarStage extends StatelessWidget {
     child: const Icon(Icons.face_rounded, size: 76, color: purple),
   );
 
-  Widget _positionedMouth(dynamic anchor, double mouthHeight) {
+  /// Places the mouth on a picture of [picture] size. Anchor values are
+  /// fractions of that size.
+  Widget _mouthOver(Size picture) {
+    final mouth = _mouthShape(viseme);
+    final anchor = avatar['mouth_anchor'];
     double x = 0.5, y = 0.70, width = 0.16;
     if (anchor is Map) {
       x = (anchor['x'] as num?)?.toDouble() ?? x;
       y = (anchor['y'] as num?)?.toDouble() ?? y;
       width = (anchor['width'] as num?)?.toDouble() ?? width;
     }
-    // Anchor coordinates are normalized against the avatar image bounds.
+    // How much FittedBox shrinks the picture to fit the 240 x 190 stage.
+    final scale = math.min(240 / picture.width, 190 / picture.height);
+    final onScreen = width * mouth.$1 * picture.width * scale;
+    final mouthWidth = onScreen.clamp(12.0, 72.0) / scale;
+    final mouthHeight = mouth.$2 / scale;
     return Positioned(
-      left: (x * 240) - (width * 240 / 2),
-      top: (y * 190) - (mouthHeight / 2),
+      left: x * picture.width - mouthWidth / 2,
+      top: y * picture.height - mouthHeight / 2,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 55),
-        width: (width * 240).clamp(12.0, 72.0).toDouble(),
+        width: mouthWidth,
         height: mouthHeight,
         decoration: BoxDecoration(
           color: const Color(0xFF542D3B),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF321C29), width: 1),
+          borderRadius: BorderRadius.circular(20 / scale),
+          border: Border.all(color: const Color(0xFF321C29), width: 1 / scale),
         ),
       ),
     );
   }
 
-  double _mouthSize(String value) {
-    final shape = value.toUpperCase();
-    if (shape == 'REST' || shape == 'SIL' || shape == 'CLOSED') return 3;
-    if (shape.contains('A') || shape.contains('AA') || shape.contains('O')) {
-      return 20;
-    }
-    if (shape.contains('E') || shape.contains('I') || shape.contains('FV')) {
-      return 8;
-    }
-    if (shape.contains('MBP') || shape.contains('P') || shape.contains('B')) {
-      return 3;
-    }
-    return 12;
-  }
+  /// Width factor and height for each viseme sent by the backend.
+  static const Map<String, (double, double)> _mouthShapes = {
+    'REST': (1.0, 3),
+    'MBP': (0.9, 2),
+    'FV': (0.95, 6),
+    'TH': (1.0, 8),
+    'AA': (1.0, 22),
+    'EH': (1.15, 13),
+    'IH': (1.2, 8),
+    'OH': (0.7, 19),
+    'UW': (0.5, 13),
+    'SH': (0.65, 10),
+    'SZ': (1.1, 6),
+    'TDN': (1.0, 9),
+    'KG': (0.9, 11),
+    'NEUT': (0.9, 8),
+  };
+
+  (double, double) _mouthShape(String value) =>
+      _mouthShapes[value.toUpperCase()] ?? _mouthShapes['REST']!;
 }
 
 class ParentCurriculumScreen extends StatefulWidget {
@@ -2412,11 +2359,7 @@ class _ParentCurriculumScreenState extends State<ParentCurriculumScreen> {
           children: [
             const Text(
               'Child curriculum',
-              style: TextStyle(
-                fontSize: 27,
-                fontWeight: FontWeight.bold,
-                color: ink,
-              ),
+              style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             const Text('Select a child to explore their assigned curriculum.'),
@@ -2756,11 +2699,7 @@ class _ParentSecurityScreenState extends State<ParentSecurityScreen> {
       children: [
         const Text(
           'Account security',
-          style: TextStyle(
-            fontSize: 27,
-            fontWeight: FontWeight.bold,
-            color: ink,
-          ),
+          style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         const Text('Manage your session and verify role-based permissions.'),
@@ -2858,11 +2797,7 @@ class _ParentReadOnlyReaderScreenState
           const SizedBox(height: 8),
           Text(
             widget.chapter['title']?.toString() ?? '',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: ink,
-            ),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 20),
           FutureBuilder(
@@ -2896,7 +2831,7 @@ class _ParentReadOnlyReaderScreenState
           SelectableText(
             widget.page['text']?.toString() ??
                 'No text is available on this page.',
-            style: const TextStyle(fontSize: 18, height: 1.8, color: ink),
+            style: const TextStyle(fontSize: 18, height: 1.8),
           ),
         ],
       ),
@@ -3077,11 +3012,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
         children: [
           const Text(
             'Parent dashboard',
-            style: TextStyle(
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
-              color: ink,
-            ),
+            style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
           const Text('Manage linked children and tutor consent.'),

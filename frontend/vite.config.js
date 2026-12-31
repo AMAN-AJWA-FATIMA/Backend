@@ -20,8 +20,10 @@ export default defineConfig({
       '/bookmarks': { target: backend, changeOrigin: true },
       '/storage': { target: backend, changeOrigin: true },
       '/profiles': { target: backend, changeOrigin: true },
+      '/tasks': { target: backend, changeOrigin: true },
       '/users': { target: backend, changeOrigin: true },
       '/admin': { target: backend, changeOrigin: true },
+      '/parent': { target: backend, changeOrigin: true },
     },
   },
   test: {

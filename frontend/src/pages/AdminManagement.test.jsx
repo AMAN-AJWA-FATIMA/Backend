@@ -34,7 +34,13 @@ describe('React administration modules', () => {
         };
       }
       if (url.includes('/curriculum/admin/grades')) {
-        return { items: [{ id: 'grade-1', name: 'Grade 1' }] };
+        return {
+          items: [{
+            id: 'grade-1',
+            name: 'Grade 1',
+            available_for_registration: true,
+          }],
+        };
       }
       if (url.includes('/curriculum/admin/subjects')) {
         return { items: [{ id: 'subject-1', name: 'Science', grade_id: 'grade-1' }] };
@@ -98,6 +104,60 @@ describe('React administration modules', () => {
     expect(await screen.findByText('Grade 1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Add record' }));
     expect(screen.getByRole('button', { name: 'Save record' })).toBeInTheDocument();
+  });
+
+  it('creates new grades with registration visibility enabled', async () => {
+    render(<AdminCurriculumManager />);
+    await screen.findByText('Grade 1');
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add record' }));
+    fireEvent.change(screen.getByLabelText('Grade name'), {
+      target: { value: 'Grade 6' },
+    });
+
+    const visibility = screen.getByLabelText('Available during registration');
+    expect(visibility).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save record' }));
+
+    await waitFor(() => {
+      expect(api).toHaveBeenCalledWith(
+        '/curriculum/admin/grades',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            name: 'Grade 6',
+            available_for_registration: true,
+          }),
+        }),
+      );
+    });
+  });
+
+  it('allows admins to disable registration visibility for a grade', async () => {
+    render(<AdminCurriculumManager />);
+    await screen.findByText('Grade 1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const visibility = screen.getByLabelText('Available during registration');
+    expect(visibility).toBeChecked();
+    fireEvent.click(visibility);
+    expect(visibility).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save record' }));
+
+    await waitFor(() => {
+      expect(api).toHaveBeenCalledWith(
+        '/curriculum/admin/grades/grade-1',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({
+            name: 'Grade 1',
+            available_for_registration: false,
+          }),
+        }),
+      );
+    });
   });
 
   it('loads book publication data and supports publication changes', async () => {

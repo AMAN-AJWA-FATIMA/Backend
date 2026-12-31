@@ -19,6 +19,10 @@ vi.mock('../features/auth/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
+vi.mock('../features/theme/useTheme', () => ({
+  useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }),
+}));
+
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal();
 
@@ -60,8 +64,15 @@ describe('RegisterPage', () => {
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'password123' },
     });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'password123' },
+    });
 
-    fireEvent.change(await screen.findByLabelText('Grade'), {
+    const gradeSelect = await screen.findByLabelText('Grade');
+
+    expect(api).toHaveBeenCalledWith('/curriculum/grades', {}, false);
+
+    fireEvent.change(gradeSelect, {
       target: { value: 'grade-10' },
     });
     fireEvent.change(screen.getByLabelText('School (optional)'), {
@@ -73,10 +84,6 @@ describe('RegisterPage', () => {
     fireEvent.change(screen.getByLabelText('Exam date (optional)'), {
       target: { value: '2027-03-15' },
     });
-    fireEvent.change(screen.getByLabelText('Tutor language'), {
-      target: { value: 'Urdu' },
-    });
-
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() => {
@@ -101,7 +108,6 @@ describe('RegisterPage', () => {
         school: 'Example School',
         date_of_birth: '2010-05-15',
         exam_date: '2027-03-15',
-        preferred_language: 'Urdu',
       }),
     });
 
@@ -127,6 +133,9 @@ describe('RegisterPage', () => {
       target: { value: 'parent@example.com' },
     });
     fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'password123' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
       target: { value: 'password123' },
     });
     fireEvent.change(screen.getByLabelText('Phone number (optional)'), {
@@ -178,6 +187,9 @@ describe('RegisterPage', () => {
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'password123' },
     });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'password123' },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
@@ -211,6 +223,9 @@ describe('RegisterPage', () => {
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'password123' },
     });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'password123' },
+    });
     fireEvent.change(screen.getByLabelText('Account type'), {
       target: { value: 'parent' },
     });
@@ -233,4 +248,69 @@ describe('RegisterPage', () => {
       replace: true,
     });
   });
+
+  it('blocks registration when passwords do not match', async () => {
+    render(<MemoryRouter><RegisterPage /></MemoryRouter>);
+
+    fireEvent.change(screen.getByLabelText('Account type'), {
+      target: { value: 'parent' },
+    });
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Parent One' },
+    });
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'parent@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'password123' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'different123' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Passwords do not match.');
+    expect(mockRegister).not.toHaveBeenCalled();
+    expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  it('shows and hides both password fields independently', async () => {
+    render(<MemoryRouter><RegisterPage /></MemoryRouter>);
+    await screen.findByLabelText('Grade');
+
+    const password = screen.getByLabelText('Password');
+    const confirmation = screen.getByLabelText('Confirm password');
+
+    expect(password).toHaveAttribute('type', 'password');
+    expect(confirmation).toHaveAttribute('type', 'password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(confirmation).toHaveAttribute('type', 'password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show confirm password' }));
+    expect(confirmation).toHaveAttribute('type', 'text');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(confirmation).toHaveAttribute('type', 'text');
+  });
+
+  it('displays the dark-mode switch on registration', async () => {
+    render(<MemoryRouter><RegisterPage /></MemoryRouter>);
+    await screen.findByLabelText('Grade');
+    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
+  });
+
+});
+
+
+it('does not display a tutor language field during registration', async () => {
+  render(<MemoryRouter><RegisterPage /></MemoryRouter>);
+
+  await screen.findByLabelText('Grade');
+
+  expect(screen.queryByLabelText('Tutor language')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Tutor Language')).not.toBeInTheDocument();
 });

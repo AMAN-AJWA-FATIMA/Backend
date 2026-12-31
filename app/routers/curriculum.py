@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.dependencies.authentication import get_current_user
+from app.dependencies.authentication import get_current_user, get_optional_current_user
 from app.dependencies.family_access import verify_parent_student_access
 from app.dependencies.permissions import require_roles
 from app.models.curriculum import Book, Chapter, Grade, Page, Subject, Topic
@@ -22,6 +22,7 @@ router = APIRouter(prefix="/curriculum", tags=["Curriculum"])
 DB = Annotated[Session, Depends(get_db)]
 Admin = Annotated[User, Depends(require_roles("admin"))]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+OptionalCurrentUser = Annotated[User | None, Depends(get_optional_current_user)]
 
 RESOURCES = {
     "grades": (Grade, schemas.GradeCreate, schemas.GradeUpdate),
@@ -145,18 +146,23 @@ def validate_relationships(db: Session, resource: str, data: dict):
 @router.get("/grades")
 def list_grades(
     db: DB,
-    user: CurrentUser,
+    user: OptionalCurrentUser,
     student_id: int | None = Query(None, ge=1),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
-    # Students without profiles need grade options to create their profiles.
-    if user.role == "student" and db.get(StudentProfile, user.id) is None:
+    # Registration visitors need the available grades before they can log in.
+    # Authenticated users retain the existing grade-access restrictions.
+    if user is None:
+        grade_id = None
+    elif user.role == "student" and db.get(StudentProfile, user.id) is None:
         grade_id = None
     else:
         grade_id = require_student_grade(db, user, student_id)
 
     statement = select(Grade).order_by(Grade.name)
+    if user is None:
+        statement = statement.where(Grade.available_for_registration.is_(True))
     if grade_id is not None:
         statement = statement.where(Grade.id == grade_id)
 

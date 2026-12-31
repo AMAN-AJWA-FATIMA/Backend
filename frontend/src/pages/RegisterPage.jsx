@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap, Moon, Sun, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../features/auth/useAuth';
 import { api } from '../lib/api';
+import { useTheme } from '../features/theme/useTheme';
 
 export default function RegisterPage() {
   const { user, loading, register, login } = useAuth();
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
   const [role, setRole] = useState('student');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [gradeId, setGradeId] = useState('');
   const [school, setSchool] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
-  const [language, setLanguage] = useState('English');
   const [grades, setGrades] = useState([]);
   const [accountCreated, setAccountCreated] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -26,7 +30,7 @@ export default function RegisterPage() {
   useEffect(() => {
     let active = true;
 
-    api('/curriculum/grades')
+    api('/curriculum/grades', {}, false)
       .then((result) => {
         if (active) {
           setGrades(result.items || []);
@@ -48,6 +52,10 @@ export default function RegisterPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    if (!accountCreated && password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -76,7 +84,6 @@ await login(email.trim(), password);
             school: school.trim() || null,
             date_of_birth: dateOfBirth || null,
             exam_date: examDate || null,
-            preferred_language: language,
           }),
         });
       } else {
@@ -101,6 +108,17 @@ await login(email.trim(), password);
     <main className="auth-page">
       <div className="auth-decoration decoration-one" />
       <div className="auth-decoration decoration-two" />
+
+      <button
+        type="button"
+        className="theme-toggle auth-theme-toggle"
+        onClick={toggleTheme}
+        aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+        title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+      >
+        {theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}
+        <span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
+      </button>
 
       <section className="auth-card register-card">
         <div className="auth-brand">
@@ -148,16 +166,51 @@ await login(email.trim(), password);
               />
 
               <label htmlFor="register-password">Password</label>
-              <input
-                id="register-password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
-                required
-              />
+              <div className="password-input-wrap">
+                <input
+                  id="register-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-visibility-toggle"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+
+              <label htmlFor="register-confirm-password">Confirm password</label>
+              <div className="password-input-wrap">
+                <input
+                  id="register-confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  aria-invalid={Boolean(confirmPassword && password !== confirmPassword)}
+                />
+                <button
+                  type="button"
+                  className="password-visibility-toggle"
+                  onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  aria-pressed={showConfirmPassword}
+                >
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
 
               {role === 'student' && (
                 <>
@@ -200,15 +253,6 @@ await login(email.trim(), password);
                     onChange={(event) => setExamDate(event.target.value)}
                   />
 
-                  <label htmlFor="register-language">Tutor language</label>
-                  <select
-                    id="register-language"
-                    value={language}
-                    onChange={(event) => setLanguage(event.target.value)}
-                  >
-                    <option value="English">English</option>
-                    <option value="Urdu">Urdu</option>
-                  </select>
                 </>
               )}
                   {role === 'parent' && (

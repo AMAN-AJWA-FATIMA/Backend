@@ -361,6 +361,16 @@ sudo -u backend /opt/backend/.venv/bin/pip install --upgrade pip
 sudo -u backend /opt/backend/.venv/bin/pip install -r /opt/backend/requirements.txt
 ```
 
+#### 4b. Build the React application
+
+The built files are not stored in Git, and `/app` is only served when they exist. Install Node.js 20 or newer using the official Node.js instructions, then run:
+
+```bash
+sudo -H -u backend sh -c 'cd /opt/backend/frontend && npm ci && npm run build'
+```
+
+Run this again after updating the code, then restart the service with `sudo systemctl restart backend`.
+
 #### 5. Configure environment variables
 
 Create the environment file:

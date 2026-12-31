@@ -14,14 +14,17 @@ class CurriculumRead(BaseModel):
 
 class GradeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+    available_for_registration: bool = True
 
 
 class GradeUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
+    available_for_registration: bool = False
 
 
 class GradeRead(CurriculumRead):
     name: str
+    available_for_registration: bool
 
 
 class SubjectCreate(BaseModel):

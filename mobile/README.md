@@ -81,3 +81,23 @@ The parent enters the six-character invite code generated/shared by the student.
 ## Release signing
 
 The Android Gradle configuration currently uses the debug signing key for release builds. This is suitable only for internal testing. Configure a private release keystore and signing properties before publishing to an app store. Never commit the keystore or signing passwords.
+
+## Run, test and build
+
+Start the FastAPI backend first, then from this folder:
+
+    flutter pub get
+    dart format lib test
+    flutter analyze
+    flutter test
+
+Set the backend URL with `API_BASE_URL` (default `http://127.0.0.1:8000`):
+
+    # Android emulator
+    flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+    # Physical phone (use your computer's LAN IP)
+    flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000
+    # APK
+    flutter build apk --release --dart-define=API_BASE_URL=https://your-server.example
+
+Release builds need an HTTPS backend unless your Android config allows cleartext traffic.

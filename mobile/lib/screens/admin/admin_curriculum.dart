@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../services/api.dart';
 import 'admin_common.dart';
 import 'admin_utils.dart';
@@ -274,6 +276,16 @@ class _CurriculumLevelViewState extends State<CurriculumLevelView> {
         url = '${(await Api.instance.get(path))['url']}';
       });
       if (!ok || !mounted) return;
+      if (isBook) {
+        await runAction(context, () async {
+          final opened = await launchUrl(
+            Uri.parse(url!),
+            mode: LaunchMode.externalApplication,
+          );
+          if (!opened) throw Exception('Could not open the PDF.');
+        });
+        return;
+      }
       await showDialog<void>(
         context: context,
         builder: (_) => Dialog(
@@ -292,6 +304,19 @@ class _CurriculumLevelViewState extends State<CurriculumLevelView> {
     if (done) changed();
   }
 
+  Future<void> togglePublished(Map<String, dynamic> item) async {
+    final publish = item['published'] != true;
+    final ok = await runAction(context, () async {
+      await Api.instance.patch(
+        '/curriculum/admin/books/${item['id']}',
+        data: {'published': publish},
+      );
+    });
+    if (!ok || !mounted) return;
+    showMessage(context, publish ? 'Book published.' : 'Book unpublished.');
+    changed();
+  }
+
   Widget menu(Map<String, dynamic> item) {
     final isBook = level == Level.books;
     final hasFile = isBook
@@ -303,6 +328,8 @@ class _CurriculumLevelViewState extends State<CurriculumLevelView> {
           edit(item);
         } else if (action == 'delete') {
           remove(item);
+        } else if (action == 'publish') {
+          togglePublished(item);
         } else {
           fileAction(action, item);
         }
@@ -314,14 +341,22 @@ class _CurriculumLevelViewState extends State<CurriculumLevelView> {
             value: 'upload',
             child: Text(isBook ? 'Upload PDF' : 'Upload image'),
           ),
-          if (hasFile && !isBook)
-            const PopupMenuItem(value: 'view', child: Text('View image')),
+          if (hasFile)
+            PopupMenuItem(
+              value: 'view',
+              child: Text(isBook ? 'Open PDF' : 'View image'),
+            ),
           if (hasFile)
             PopupMenuItem(
               value: 'remove',
               child: Text(isBook ? 'Delete PDF' : 'Delete stored image'),
             ),
         ],
+        if (isBook)
+          PopupMenuItem(
+            value: 'publish',
+            child: Text(item['published'] == true ? 'Unpublish' : 'Publish'),
+          ),
         const PopupMenuItem(value: 'delete', child: Text('Delete')),
       ],
     );

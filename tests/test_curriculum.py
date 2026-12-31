@@ -2,7 +2,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.dependencies.authentication import get_current_user
+from app.dependencies.authentication import get_current_user, get_optional_current_user
+from app.models.curriculum import Grade
 from app.models.family import FamilyLink, StudentProfile
 from app.models.user import User
 
@@ -17,6 +18,7 @@ def set_role(client, role):
         )
 
     client.app.dependency_overrides[get_current_user] = override_current_user
+    client.app.dependency_overrides[get_optional_current_user] = override_current_user
 
 
 def create_record(client, resource, payload):
@@ -673,3 +675,76 @@ def test_grade_deletion_returns_conflict_when_student_is_assigned(client, db_ses
     response = client.delete(f"/curriculum/admin/grades/{grade['id']}")
 
     assert response.status_code == 409
+
+
+def test_anonymous_user_can_list_grades_for_registration(client):
+    hierarchy = create_hierarchy(client, published=True)
+
+    client.app.dependency_overrides.pop(get_current_user, None)
+    client.app.dependency_overrides.pop(get_optional_current_user, None)
+
+    response = client.get("/curriculum/grades")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["total"] >= 1
+    assert hierarchy["grade"]["id"] in [item["id"] for item in response.json()["items"]]
+
+
+def test_anonymous_user_cannot_access_protected_curriculum_endpoints(client):
+    hierarchy = create_hierarchy(client, published=True)
+
+    client.app.dependency_overrides.pop(get_current_user, None)
+    client.app.dependency_overrides.pop(get_optional_current_user, None)
+
+    response = client.get(f"/curriculum/grades/{hierarchy['grade']['id']}/subjects")
+
+    assert response.status_code == 401
+
+
+def test_invalid_bearer_token_cannot_access_public_grade_list(client):
+    response = client.get(
+        "/curriculum/grades",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_anonymous_registration_lists_only_admin_enabled_grades(client, db_session):
+    set_role(client, "admin")
+    enabled_grade = create_record(client, "grades", {"name": f"Admin Grade {uuid4()}"})
+
+    hidden_grade = Grade(name=f"Hidden Grade {uuid4()}")
+    db_session.add(hidden_grade)
+    db_session.commit()
+    hidden_grade_id = str(hidden_grade.id)
+
+    client.app.dependency_overrides.pop(get_current_user, None)
+    client.app.dependency_overrides.pop(get_optional_current_user, None)
+
+    response = client.get("/curriculum/grades")
+
+    assert response.status_code == 200, response.text
+    listed_ids = [item["id"] for item in response.json()["items"]]
+    assert enabled_grade["id"] in listed_ids
+    assert hidden_grade_id not in listed_ids
+
+
+def test_admin_can_disable_and_reenable_grade_registration_visibility(client):
+    set_role(client, "admin")
+    grade = create_record(client, "grades", {"name": f"Visibility Grade {uuid4()}"})
+    assert grade["available_for_registration"] is True
+
+    disabled = client.patch(
+        f"/curriculum/admin/grades/{grade['id']}",
+        json={"available_for_registration": False},
+    )
+    assert disabled.status_code == 200, disabled.text
+    assert disabled.json()["available_for_registration"] is False
+
+    enabled = client.patch(
+        f"/curriculum/admin/grades/{grade['id']}",
+        json={"available_for_registration": True},
+    )
+    assert enabled.status_code == 200, enabled.text
+    assert enabled.json()["available_for_registration"] is True

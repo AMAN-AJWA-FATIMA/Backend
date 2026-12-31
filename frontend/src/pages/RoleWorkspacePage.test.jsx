@@ -7,6 +7,18 @@ vi.mock('../lib/api', () => ({
   api: vi.fn(),
 }));
 
+vi.mock('./AIModelManager', () => ({
+  default: () => 'AI MODEL MANAGER SECTION',
+}));
+
+vi.mock('./AdminManagement', () => ({
+  AdminCurriculumManager: () => 'CURRICULUM SECTION',
+  AdminBooksManager: () => 'BOOKS SECTION',
+  AdminFilesManager: () => 'FILES SECTION',
+  AdminAccountsManager: () => 'ACCOUNTS SECTION',
+  GestureLipSyncLab: () => 'GESTURE LAB SECTION',
+}));
+
 const avatars = [
   {
     id: 'avatar-1',
@@ -126,4 +138,26 @@ describe('AI Tutor avatar administration', () => {
       'Permission denied',
     );
   });
+
+  it('renders the correct component when each admin tab is selected', async () => {
+    render(<RoleWorkspacePage />);
+    await screen.findByRole('heading', { name: 'Ayla' });
+
+    const sections = [
+      ['AI Models', 'AI MODEL MANAGER SECTION'],
+      ['Grades & Subjects', 'CURRICULUM SECTION'],
+      ['Books & Content', 'BOOKS SECTION'],
+      ['Files & PDFs', 'FILES SECTION'],
+      ['Accounts', 'ACCOUNTS SECTION'],
+      ['Gesture & Lip-sync Lab', 'GESTURE LAB SECTION'],
+    ];
+
+    for (const [tabName, expectedContent] of sections) {
+      fireEvent.click(screen.getByRole('tab', { name: tabName }));
+      expect(screen.getByText(expectedContent)).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: tabName }))
+        .toHaveAttribute('aria-selected', 'true');
+    }
+  });
+
 });

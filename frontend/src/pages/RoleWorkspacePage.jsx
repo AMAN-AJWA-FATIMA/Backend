@@ -575,6 +575,16 @@ export default function RoleWorkspacePage() {
 
       {section === 'models' ? (
         <AIModelManager />
+      ) : section === 'curriculum' ? (
+        <AdminCurriculumManager />
+      ) : section === 'books' ? (
+        <AdminBooksManager />
+      ) : section === 'files' ? (
+        <AdminFilesManager />
+      ) : section === 'accounts' ? (
+        <AdminAccountsManager />
+      ) : section === 'lab' ? (
+        <GestureLipSyncLab />
       ) : (
         <>
       {error && <div className="admin-alert error" role="alert">{error}</div>}
