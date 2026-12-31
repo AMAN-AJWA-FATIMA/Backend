@@ -554,6 +554,7 @@ export function AdminFilesManager() {
   const [chapterId, setChapterId] = useState('');
   const [pages, setPages] = useState([]);
   const [pageId, setPageId] = useState('');
+  const [pageImageUrls, setPageImageUrls] = useState({});
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -561,6 +562,11 @@ export function AdminFilesManager() {
   const selectedBook = useMemo(
     () => books.find((book) => book.id === bookId),
     [books, bookId],
+  );
+
+  const selectedPage = useMemo(
+    () => pages.find((page) => page.id === pageId),
+    [pages, pageId],
   );
 
   useEffect(() => {
@@ -574,7 +580,9 @@ export function AdminFilesManager() {
     setChapterId('');
     setPages([]);
     setPageId('');
+    setPageImageUrls({});
     if (!bookId) return;
+
     api(`/curriculum/admin/books/${bookId}/chapters`)
       .then((result) => setChapters(rowsOf(result)))
       .catch((requestError) => setError(messageOf(requestError)));
@@ -583,14 +591,44 @@ export function AdminFilesManager() {
   useEffect(() => {
     setPages([]);
     setPageId('');
+    setPageImageUrls({});
     if (!chapterId) return;
+
     api(`/curriculum/admin/chapters/${chapterId}/pages`)
       .then((result) => setPages(rowsOf(result)))
       .catch((requestError) => setError(messageOf(requestError)));
   }, [chapterId]);
 
+  useEffect(() => {
+    let active = true;
+    const storedPages = pages.filter((page) => page.image_storage_key);
+
+    if (!storedPages.length) {
+      setPageImageUrls({});
+      return () => { active = false; };
+    }
+
+    Promise.all(
+      storedPages.map(async (page) => {
+        try {
+          const result = await api(`/storage/pages/${page.id}/image`);
+          return [page.id, result?.url || ''];
+        } catch {
+          return [page.id, ''];
+        }
+      }),
+    ).then((entries) => {
+      if (active) {
+        setPageImageUrls(Object.fromEntries(entries.filter(([, url]) => url)));
+      }
+    });
+
+    return () => { active = false; };
+  }, [pages]);
+
   async function upload(endpoint, file, kind) {
     if (!file) return;
+
     const isPdf = kind === 'PDF';
     const validTypes = isPdf
       ? ['application/pdf']
@@ -611,13 +649,26 @@ export function AdminFilesManager() {
     setBusy(endpoint);
     setError('');
     setNotice('');
+
     try {
-      await api(endpoint, { method: 'POST', body: data });
+      const result = await api(endpoint, { method: 'POST', body: data });
       setNotice(`${kind} uploaded successfully.`);
+
       if (isPdf) {
         setBooks((current) => current.map((book) =>
           book.id === bookId ? { ...book, pdf_available: true } : book,
         ));
+      } else {
+        setPages((current) => current.map((page) =>
+          page.id === pageId
+            ? { ...page, image_storage_key: result?.storage_key || 'uploaded' }
+            : page,
+        ));
+
+        const imageResult = await api(`/storage/pages/${pageId}/image`);
+        if (imageResult?.url) {
+          setPageImageUrls((current) => ({ ...current, [pageId]: imageResult.url }));
+        }
       }
     } catch (requestError) {
       setError(messageOf(requestError));
@@ -628,15 +679,28 @@ export function AdminFilesManager() {
 
   async function removeFile(endpoint, kind) {
     if (!window.confirm(`Remove this ${kind}?`)) return;
+
     setBusy(endpoint);
     setError('');
+    setNotice('');
+
     try {
       await api(endpoint, { method: 'DELETE' });
       setNotice(`${kind} removed.`);
+
       if (kind === 'PDF') {
         setBooks((current) => current.map((book) =>
           book.id === bookId ? { ...book, pdf_available: false } : book,
         ));
+      } else {
+        setPages((current) => current.map((page) =>
+          page.id === pageId ? { ...page, image_storage_key: null } : page,
+        ));
+        setPageImageUrls((current) => {
+          const next = { ...current };
+          delete next[pageId];
+          return next;
+        });
       }
     } catch (requestError) {
       setError(messageOf(requestError));
@@ -656,149 +720,288 @@ export function AdminFilesManager() {
     }
   }
 
+  async function openPageImage(page) {
+    setError('');
+    try {
+      const result = await api(`/storage/pages/${page.id}/image`);
+      if (!result.url) throw new Error('The server did not return a signed image URL.');
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    } catch (requestError) {
+      setError(messageOf(requestError));
+    }
+  }
+
   return (
-    <section className="admin-panel">
+    <section className="admin-panel admin-library">
       <div className="admin-card-heading">
         <div>
-          <span className="admin-kicker">STORAGE MANAGEMENT</span>
-          <h3>Files &amp; PDFs</h3>
-          <p>PDF maximum 50 MB. Page images maximum 10 MB.</p>
+          <span className="admin-kicker">CONTENT LIBRARY</span>
+          <h3>Books, PDFs &amp; Page Images</h3>
+          <p>Browse uploaded learning materials and manage their files in one place.</p>
         </div>
+        <span className="admin-count">{books.length} books</span>
       </div>
+
       {error && <div className="admin-alert error" role="alert">{error}</div>}
       {notice && <div className="admin-alert success" role="status">{notice}</div>}
 
-      <label className="admin-field">
-        <span>Book (including unpublished books)</span>
-        <select value={bookId} onChange={(event) => setBookId(event.target.value)}>
-          <option value="">Select a book</option>
-          {books.map((book) => (
-            <option key={book.id} value={book.id}>
-              {book.title}{book.published ? '' : ' (unpublished)'}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="admin-library-summary">
+        <div>
+          <strong>{books.filter((book) => book.pdf_available).length}</strong>
+          <span>Books with PDFs</span>
+        </div>
+        <div>
+          <strong>{pages.filter((page) => page.image_storage_key).length}</strong>
+          <span>Images in selected chapter</span>
+        </div>
+        <div>
+          <strong>{pages.length}</strong>
+          <span>Pages in selected chapter</span>
+        </div>
+      </div>
+
+      <div className="admin-asset-section">
+        <h4>1. Choose a book</h4>
+        <label className="admin-field">
+          <span>Book (including unpublished books)</span>
+          <select value={bookId} onChange={(event) => setBookId(event.target.value)}>
+            <option value="">Select a book</option>
+            {books.map((book) => (
+              <option key={book.id} value={book.id}>
+                {book.title}{book.published ? '' : ' (unpublished)'}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       {selectedBook && (
-        <div className="admin-asset-section">
-          <h4>{selectedBook.title} — PDF</h4>
-          <p>{selectedBook.pdf_available ? 'A PDF is stored for this book.' : 'No PDF uploaded.'}</p>
-          <div className="admin-actions">
-            <label className="admin-button secondary upload-label">
-              Upload / Replace PDF
-              <input
-                type="file"
-                accept="application/pdf"
-                onChange={(event) => {
-                  upload(`/storage/books/${bookId}/pdf`, event.target.files?.[0], 'PDF');
-                  event.target.value = '';
-                }}
-              />
-            </label>
-            <button
-              className="admin-button secondary"
-              disabled={!selectedBook.pdf_available}
-              onClick={openPdf}
-            >
-              Open signed PDF
-            </button>
-            <button
-              className="admin-button danger"
-              disabled={!selectedBook.pdf_available || Boolean(busy)}
-              onClick={() => removeFile(`/storage/books/${bookId}/pdf`, 'PDF')}
-            >
-              Remove PDF
-            </button>
-          </div>
-        </div>
-      )}
-
-      {bookId && (
-        <div className="admin-asset-section">
-          <h4>Page images</h4>
-          <label className="admin-field">
-            <span>Chapter</span>
-            <select value={chapterId} onChange={(event) => setChapterId(event.target.value)}>
-              <option value="">Select a chapter</option>
-              {chapters.map((chapter) => (
-                <option key={chapter.id} value={chapter.id}>
-                  {chapter.chapter_no}. {chapter.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="admin-field">
-            <span>Page</span>
-            <select value={pageId} onChange={(event) => setPageId(event.target.value)}>
-              <option value="">Select a page</option>
-              {pages.map((page) => (
-                <option key={page.id} value={page.id}>Page {page.page_no}</option>
-              ))}
-            </select>
-          </label>
-          {pageId && (
+        <>
+          <div className="admin-asset-section admin-library-file">
+            <div className="admin-library-section-heading">
+              <div>
+                <span className="admin-kicker">BOOK DOCUMENT</span>
+                <h4>{selectedBook.title} — PDF</h4>
+              </div>
+              <span className={`admin-asset-status ${selectedBook.pdf_available ? 'available' : 'missing'}`}>
+                {selectedBook.pdf_available ? 'PDF available' : 'No PDF uploaded'}
+              </span>
+            </div>
+            <p>
+              {selectedBook.pdf_available
+                ? 'The book PDF is stored and can be opened using a temporary signed link.'
+                : 'Upload the book PDF to make the full document available.'}
+            </p>
             <div className="admin-actions">
               <label className="admin-button secondary upload-label">
-                Upload / Replace image
+                Upload / Replace PDF
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="application/pdf"
+                  disabled={Boolean(busy)}
                   onChange={(event) => {
-                    upload(`/storage/pages/${pageId}/image`, event.target.files?.[0], 'Page image');
+                    upload(`/storage/books/${bookId}/pdf`, event.target.files?.[0], 'PDF');
                     event.target.value = '';
                   }}
                 />
               </label>
               <button
-                className="admin-button danger"
-                disabled={Boolean(busy)}
-                onClick={() => removeFile(`/storage/pages/${pageId}/image`, 'page image')}
+                className="admin-button primary"
+                disabled={!selectedBook.pdf_available || Boolean(busy)}
+                onClick={openPdf}
               >
-                Remove image
+                Open PDF
               </button>
+              <button
+                className="admin-button danger"
+                disabled={!selectedBook.pdf_available || Boolean(busy)}
+                onClick={() => removeFile(`/storage/books/${bookId}/pdf`, 'PDF')}
+              >
+                Remove PDF
+              </button>
+            </div>
+          </div>
+
+          <div className="admin-asset-section">
+            <h4>2. Browse chapters and pages</h4>
+            <label className="admin-field">
+              <span>Chapter</span>
+              <select value={chapterId} onChange={(event) => setChapterId(event.target.value)}>
+                <option value="">Select a chapter</option>
+                {chapters.map((chapter) => (
+                  <option key={chapter.id} value={chapter.id}>
+                    {chapter.chapter_no}. {chapter.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </>
+      )}
+
+      {chapterId && (
+        <div className="admin-asset-section">
+          <div className="admin-library-section-heading">
+            <div>
+              <span className="admin-kicker">PAGE ASSET EXPLORER</span>
+              <h4>Page image gallery</h4>
+              <p>Select a page to manage its image. Open any uploaded image for full-size viewing.</p>
+            </div>
+          </div>
+
+          {pages.length === 0 ? (
+            <div className="admin-empty">
+              <h4>No pages in this chapter</h4>
+              <p>Add page records in the curriculum manager before uploading page images.</p>
+            </div>
+          ) : (
+            <div className="admin-page-gallery">
+              {pages.map((page) => (
+                <article
+                  className={`admin-page-card ${pageId === page.id ? 'selected' : ''}`}
+                  key={page.id}
+                >
+                  <button
+                    type="button"
+                    className="admin-page-card-select"
+                    onClick={() => setPageId(page.id)}
+                    aria-pressed={pageId === page.id}
+                  >
+                    <div className="admin-page-thumbnail">
+                      {pageImageUrls[page.id] ? (
+                        <img src={pageImageUrls[page.id]} alt={`Page ${page.page_no} image`} />
+                      ) : (
+                        <span>{page.image_storage_key ? 'Image link unavailable' : 'No image uploaded'}</span>
+                      )}
+                    </div>
+                    <strong>Page {page.page_no}</strong>
+                    <span className={`admin-asset-status ${page.image_storage_key ? 'available' : 'missing'}`}>
+                      {page.image_storage_key ? 'Image stored' : 'Image missing'}
+                    </span>
+                  </button>
+                  {page.image_storage_key && (
+                    <button
+                      type="button"
+                      className="admin-button secondary small admin-page-view"
+                      onClick={() => openPageImage(page)}
+                    >
+                      View image
+                    </button>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+
+          {selectedPage && (
+            <div className="admin-page-actions">
+              <div>
+                <strong>Manage Page {selectedPage.page_no}</strong>
+                <p>
+                  {selectedPage.image_storage_key
+                    ? 'Replace the current image or remove it from storage.'
+                    : 'Upload a JPEG, PNG, or WebP image for this page.'}
+                </p>
+              </div>
+              <div className="admin-actions">
+                <label className="admin-button secondary upload-label">
+                  Upload / Replace image
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={Boolean(busy)}
+                    onChange={(event) => {
+                      upload(`/storage/pages/${pageId}/image`, event.target.files?.[0], 'Page image');
+                      event.target.value = '';
+                    }}
+                  />
+                </label>
+                <button
+                  className="admin-button danger"
+                  disabled={!selectedPage.image_storage_key || Boolean(busy)}
+                  onClick={() => removeFile(`/storage/pages/${pageId}/image`, 'page image')}
+                >
+                  Remove image
+                </button>
+              </div>
             </div>
           )}
         </div>
       )}
-      {busy && <p className="muted">Processing file…</p>}
+
+      {busy && <p className="admin-processing" role="status">Processing file…</p>}
     </section>
   );
 }
 
 export function AdminAccountsManager() {
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    api('/users/?skip=0&limit=100')
-      .then((result) => setUsers(rowsOf(result)))
-      .catch((requestError) => setError(messageOf(requestError)))
-      .finally(() => setLoading(false));
+  const loadAccounts = useCallback(async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const result = await api('/users/?skip=0&limit=100');
+      setUsers(rowsOf(result));
+      setHasLoaded(true);
+    } catch (requestError) {
+      setError(messageOf(requestError));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   return (
-    <section className="admin-panel">
+    <section className="admin-panel admin-accounts">
       <div className="admin-card-heading">
         <div>
           <span className="admin-kicker">USER DIRECTORY</span>
           <h3>Registered Accounts</h3>
+          <p>Load the account directory when you need to review registered users.</p>
         </div>
         <span className="admin-count">{users.length}</span>
       </div>
+
       {error && <div className="admin-alert error" role="alert">{error}</div>}
-      {loading ? <p>Loading accounts…</p> : users.length === 0 ? (
+
+      <div className="admin-accounts-toolbar">
+        <span>{hasLoaded ? `${users.length} account(s) loaded` : 'Accounts have not been loaded yet.'}</span>
+        <button
+          type="button"
+          className="admin-button primary"
+          onClick={loadAccounts}
+          disabled={loading}
+        >
+          {loading ? 'Loading accounts…' : hasLoaded ? 'Refresh Accounts' : 'Load Accounts'}
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="admin-processing" role="status">Retrieving registered accounts…</p>
+      ) : !hasLoaded ? (
+        <div className="admin-empty">
+          <h4>Account directory not loaded</h4>
+          <p>Select Load Accounts to retrieve the latest registered users.</p>
+        </div>
+      ) : users.length === 0 ? (
         <div className="admin-empty"><h4>No registered users</h4></div>
-      ) : users.map((user) => (
-        <article className="admin-record-row" key={user.id}>
-          <div>
-            <strong>{user.full_name || 'Unnamed user'}</strong>
-            <small>{user.email}</small>
-          </div>
-          <span className="admin-account-id">{user.id}</span>
-        </article>
-      ))}
+      ) : (
+        <div className="admin-record-list">
+          {users.map((user) => (
+            <article className="admin-record-row" key={user.id}>
+              <div>
+                <strong>{user.full_name || 'Unnamed user'}</strong>
+                <small>{user.email}</small>
+              </div>
+              <span className="admin-account-id">{user.id}</span>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

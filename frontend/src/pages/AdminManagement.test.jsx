@@ -20,7 +20,7 @@ describe('React administration modules', () => {
     window.open = vi.fn();
 
     api.mockImplementation(async (url) => {
-      if (url.includes('/curriculum/admin/books')) {
+      if (url === '/curriculum/admin/books?page=1&page_size=100') {
         return {
           items: [{
             id: 'book-1',
@@ -39,10 +39,20 @@ describe('React administration modules', () => {
       if (url.includes('/curriculum/admin/subjects')) {
         return { items: [{ id: 'subject-1', name: 'Science', grade_id: 'grade-1' }] };
       }
-      if (url.includes('/curriculum/admin/chapters')) {
+      if (url.endsWith('/books/book-1/chapters')) {
         return { items: [{ id: 'chapter-1', chapter_no: 1, title: 'Introduction' }] };
       }
-      if (url.includes('/curriculum/admin/pages')) return { items: [] };
+      if (url.endsWith('/chapters/chapter-1/pages')) {
+        return {
+          items: [
+            { id: 'page-1', page_no: 1, image_storage_key: 'books/book-1/pages/1/image.png' },
+            { id: 'page-2', page_no: 2, image_storage_key: null },
+          ],
+        };
+      }
+      if (url === '/storage/pages/page-1/image') {
+        return { url: 'https://example.test/page-1.png' };
+      }
       if (url === '/users/?skip=0&limit=100') {
         return [{ id: 'user-1', full_name: 'Student One', email: 'student@example.test' }];
       }
@@ -105,16 +115,60 @@ describe('React administration modules', () => {
     });
   });
 
-  it('loads all admin books in the file manager', async () => {
+  it('loads books and displays stored and missing page images in the gallery', async () => {
     render(<AdminFilesManager />);
-    expect(await screen.findByRole('option', { name: /Science/ })).toBeInTheDocument();
+
+    fireEvent.change(await screen.findByLabelText(/Book/), {
+      target: { value: 'book-1' },
+    });
+    fireEvent.change(await screen.findByLabelText('Chapter'), {
+      target: { value: 'chapter-1' },
+    });
+
+    expect(await screen.findByAltText('Page 1 image')).toHaveAttribute(
+      'src',
+      'https://example.test/page-1.png',
+    );
+    expect(screen.getByText('Page 2')).toBeInTheDocument();
+    expect(screen.getByText('Image missing')).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/curriculum/admin/books?page=1&page_size=100');
+    expect(api).toHaveBeenCalledWith('/storage/pages/page-1/image');
   });
 
-  it('lists registered accounts', async () => {
+  it('opens a page image through its signed URL', async () => {
+    render(<AdminFilesManager />);
+
+    fireEvent.change(await screen.findByLabelText(/Book/), {
+      target: { value: 'book-1' },
+    });
+    fireEvent.change(await screen.findByLabelText('Chapter'), {
+      target: { value: 'chapter-1' },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'View image' }));
+
+    await waitFor(() => {
+      expect(window.open).toHaveBeenCalledWith(
+        'https://example.test/page-1.png',
+        '_blank',
+        'noopener,noreferrer',
+      );
+    });
+  });
+
+  it('loads registered accounts only after the Load Accounts button is selected', async () => {
     render(<AdminAccountsManager />);
+
+    expect(screen.getByRole('button', { name: 'Load Accounts' })).toBeInTheDocument();
+    expect(api).not.toHaveBeenCalledWith('/users/?skip=0&limit=100');
+    expect(screen.getByText('Account directory not loaded')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Accounts' }));
+
     expect(await screen.findByText('Student One')).toBeInTheDocument();
     expect(screen.getByText('student@example.test')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh Accounts' })).toBeInTheDocument();
+    expect(api).toHaveBeenCalledWith('/users/?skip=0&limit=100');
   });
 
   it('tests gestures through the admin gesture endpoint', async () => {
