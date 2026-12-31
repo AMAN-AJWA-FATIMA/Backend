@@ -23,9 +23,11 @@ async function readResponse(response) {
         ? data.detail || data.message || 'Request failed'
         : data || 'Request failed';
 
-    throw new Error(
+    const error = new Error(
       typeof message === 'string' ? message : JSON.stringify(message),
     );
+    error.status = response.status;
+    throw error;
   }
 
   return data;

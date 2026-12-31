@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, GraduationCap, LogOut, MessageCircle, Users, Sun, Moon } from 'lucide-react';
+import { BookOpen, GraduationCap, LogOut, MessageCircle, Users, Sun, Moon, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../features/auth/useAuth';
 import { useTheme } from '../features/theme/useTheme';
 
@@ -19,6 +19,7 @@ export default function AppLayout() {
     { to: '/tutor', label: 'AI Tutor', icon: MessageCircle, role: 'student' },
     { to: '/family', label: 'Family', icon: Users, role: 'parent' },
     { to: '/admin', label: 'Administration', icon: Users, role: 'admin' },
+    { to: '/security', label: 'Security & API', icon: ShieldCheck },
   ];
 
   return (

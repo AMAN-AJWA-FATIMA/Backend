@@ -139,6 +139,14 @@ def test_public_registration_creates_parent(client):
     )
     assert response.status_code == 200
 
+    profile = client.get(
+        "/profiles/parent/me",
+        headers={"Authorization": f"Bearer {tokens['access_token']}"},
+    )
+    assert profile.status_code == 200, profile.text
+    assert profile.json()["name"] == registered["full_name"]
+    assert profile.json()["phone"] is None
+
 
 def test_public_registration_cannot_create_admin(client):
     response = client.post(

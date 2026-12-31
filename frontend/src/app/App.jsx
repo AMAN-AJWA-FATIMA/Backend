@@ -10,6 +10,7 @@ import CurriculumPage from '../pages/CurriculumPage';
 import TutorPage from '../pages/TutorPage';
 import RoleWorkspacePage from '../pages/RoleWorkspacePage';
 import ParentWorkspacePage from '../pages/ParentWorkspacePage';
+import SecurityPage from '../pages/SecurityPage';
 function AppRoutes() {
   return (
     <Routes>
@@ -19,6 +20,7 @@ function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/security" element={<SecurityPage />} />
 
           <Route element={<ProtectedRoute roles={['student']} />}>
             <Route path="/curriculum" element={<CurriculumPage />} />

@@ -365,3 +365,69 @@ def test_parent_can_revoke_consent_and_cannot_revoke_another_parents_consent(
     assert profile.parent_consent_given is False
     assert profile.parent_consent_date is None
     assert profile.consent_parent_id is None
+
+
+def test_legacy_parent_without_profile_gets_profile_created(client, db_session):
+    email = "legacy.parent@example.com"
+    register_and_login(client, email)
+
+    user = db_session.query(User).filter_by(email=email).one()
+    user.role = "parent"
+    db_session.commit()
+
+    # Obtain a token after the role change. This account intentionally has
+    # no ParentProfile, simulating an account created by the older frontend.
+    token = client.post(
+        "/auth/login",
+        json={"email": email, "password": "StrongPass123!"},
+    ).json()["access_token"]
+
+    first = client.get("/profiles/parent/me", headers=auth(token))
+    assert first.status_code == 200, first.text
+    assert first.json()["name"] == user.full_name
+    assert first.json()["phone"] is None
+
+    second = client.get("/profiles/parent/me", headers=auth(token))
+    assert second.status_code == 200, second.text
+    assert second.json() == first.json()
+
+    profiles = (
+        db_session.query(ParentProfile).filter(ParentProfile.user_id == user.id).all()
+    )
+    assert len(profiles) == 1
+
+
+def test_legacy_parent_profile_is_created_once(client, db_session):
+    email = f"legacy-parent-{uuid4()}@example.com"
+    register_and_login(client, email)
+
+    user = db_session.query(User).filter_by(email=email).one()
+    user.role = "parent"
+    db_session.commit()
+
+    # Simulate a legacy parent account created before automatic profiles.
+    assert db_session.get(ParentProfile, user.id) is None
+
+    login = client.post(
+        "/auth/login",
+        json={"email": email, "password": "StrongPass123!"},
+    )
+    assert login.status_code == 200, login.text
+    headers = auth(login.json()["access_token"])
+
+    first_response = client.get("/profiles/parent/me", headers=headers)
+    assert first_response.status_code == 200, first_response.text
+    assert first_response.json()["name"] == user.full_name
+    assert first_response.json()["phone"] is None
+
+    profile = db_session.get(ParentProfile, user.id)
+    assert profile is not None
+    assert profile.name == user.full_name
+    assert profile.phone is None
+
+    second_response = client.get("/profiles/parent/me", headers=headers)
+    assert second_response.status_code == 200, second_response.text
+    assert second_response.json() == first_response.json()
+
+    profiles = db_session.query(ParentProfile).filter_by(user_id=user.id).all()
+    assert len(profiles) == 1

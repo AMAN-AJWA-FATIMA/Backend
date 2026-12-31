@@ -34,6 +34,17 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    const current = await restoreSession();
+    setUser(current);
+
+    if (!current) {
+      throw new Error('Session could not be refreshed. Please sign in again.');
+    }
+
+    return current;
+  }, []);
+
   const login = useCallback(async (email, password) => {
     const data = await api(
       '/auth/login',
@@ -85,8 +96,9 @@ export function AuthProvider({ children }) {
       register,
       logout,
       refreshUser,
+      refreshSession,
     }),
-    [user, loading, login, register, logout, refreshUser],
+    [user, loading, login, register, logout, refreshUser, refreshSession],
   );
 
   return (

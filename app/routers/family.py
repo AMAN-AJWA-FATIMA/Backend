@@ -42,9 +42,32 @@ def require_student_profile(db: Session, user_id: int) -> StudentProfile:
 
 def require_parent_profile(db: Session, user_id: int) -> ParentProfile:
     profile = db.get(ParentProfile, user_id)
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Parent profile not found.")
-    return profile
+    if profile is not None:
+        return profile
+
+    # Older parent accounts may predate automatic ParentProfile creation.
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="Parent account not found.")
+
+    profile = ParentProfile(
+        user_id=user.id,
+        name=user.full_name,
+        phone=None,
+    )
+    db.add(profile)
+
+    try:
+        db.commit()
+        db.refresh(profile)
+        return profile
+    except IntegrityError:
+        # Another request may have created the profile concurrently.
+        db.rollback()
+        profile = db.get(ParentProfile, user_id)
+        if profile is not None:
+            return profile
+        raise
 
 
 @router.post(

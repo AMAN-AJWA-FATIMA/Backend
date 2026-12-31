@@ -79,4 +79,20 @@ describe('React API authentication', () => {
       'Bearer refreshed-access',
     );
   });
+
+  it('preserves the HTTP status when an API request is forbidden', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(403, { detail: 'Insufficient permissions' }),
+      ),
+    );
+    setAccessToken('valid-access');
+
+    await expect(api('/admin/dashboard')).rejects.toMatchObject({
+      status: 403,
+      message: 'Insufficient permissions',
+    });
+  });
+
 });

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-const backend = 'http://127.0.0.1:8000';
+const backend = 'http://127.0.0.1:8001';
 
 export default defineConfig({
   base: "/app/",
@@ -21,6 +21,7 @@ export default defineConfig({
       '/storage': { target: backend, changeOrigin: true },
       '/profiles': { target: backend, changeOrigin: true },
       '/users': { target: backend, changeOrigin: true },
+      '/admin': { target: backend, changeOrigin: true },
     },
   },
   test: {

@@ -12,7 +12,7 @@ vi.mock('../../lib/api', () => ({
 }));
 
 function AuthHarness() {
-  const { user, login, logout } = useAuth();
+  const { user, login, logout, refreshSession } = useAuth();
   const [error, setError] = useState('');
 
   async function handleLogin() {
@@ -32,11 +32,21 @@ function AuthHarness() {
     }
   }
 
+  async function handleRefreshSession() {
+    try {
+      await refreshSession();
+      setError('');
+    } catch (caught) {
+      setError(caught.message);
+    }
+  }
+
   return (
     <>
       <output data-testid="current-user">{user?.email || 'signed-out'}</output>
       <button onClick={handleLogin}>Log in</button>
       <button onClick={handleLogout}>Log out</button>
+      <button onClick={handleRefreshSession}>Refresh session</button>
       <output role="alert">{error}</output>
     </>
   );
@@ -146,4 +156,37 @@ describe('React authentication context', () => {
     });
     expect(setAccessToken).toHaveBeenLastCalledWith(null);
   });
+
+  it('refreshes the session and updates the current authenticated user', async () => {
+    const refreshedUser = {
+      id: 2,
+      email: 'parent@example.com',
+      role: 'parent',
+    };
+
+    render(
+      <AuthProvider>
+        <AuthHarness />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(restoreSession).toHaveBeenCalledTimes(1);
+    });
+
+    restoreSession.mockResolvedValueOnce(refreshedUser);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Refresh session' }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('current-user')).toHaveTextContent(
+        'parent@example.com',
+      );
+    });
+
+    expect(restoreSession).toHaveBeenCalledTimes(2);
+  });
+
 });
