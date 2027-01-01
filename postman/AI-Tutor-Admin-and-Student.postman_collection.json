@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "AI Tutor - Admin and Student",
-    "description": "AI Tutor administrator and student API workflows. Set baseUrl, adminToken, and studentToken before use. No real credentials are included.",
+    "description": "AI Tutor administrator and student API requests. Set baseUrl in the collection or active environment. Set credentials and role-specific access tokens in a private Postman environment. Login requests save access tokens to environment variables. Do not store credentials or access tokens in this exported collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -11,14 +11,6 @@
     {
       "key": "baseUrl",
       "value": "http://127.0.0.1:8000"
-    },
-    {
-      "key": "adminToken",
-      "value": ""
-    },
-    {
-      "key": "studentToken",
-      "value": ""
     },
     {
       "key": "avatarId",
@@ -43,8 +35,120 @@
   ],
   "item": [
     {
+      "name": "Authentication",
+      "description": "Run the appropriate login request first. Successful login saves the access token for the matching role folder.",
+      "item": [
+        {
+          "name": "Login as administrator",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Log in with an existing account. On success, the test script saves access_token to the adminToken collection variable. Use credentials for the correct account role.\n\nCreate these variables in your active Postman environment: adminEmail, adminPassword, adminToken, studentEmail, studentPassword, studentToken. Keep the environment local/private and do not export or commit real credentials or tokens."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    if (data.access_token) {",
+                  "        pm.environment.set(\"adminToken\", data.access_token);",
+                  "        pm.test('Access token saved', function () {",
+                  "            pm.expect(data.access_token).to.be.a('string').and.not.empty;",
+                  "        });",
+                  "    } else {",
+                  "        pm.test('Login returned an access token', function () {",
+                  "            pm.expect(data.access_token).to.exist;",
+                  "        });",
+                  "    }",
+                  "} else {",
+                  "    pm.test('Login succeeded', function () {",
+                  "        pm.expect(pm.response.code).to.equal(200);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as student",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Log in with an existing account. On success, the test script saves access_token to the studentToken collection variable. Use credentials for the correct account role.\n\nCreate these variables in your active Postman environment: adminEmail, adminPassword, adminToken, studentEmail, studentPassword, studentToken. Keep the environment local/private and do not export or commit real credentials or tokens."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    if (data.access_token) {",
+                  "        pm.environment.set(\"studentToken\", data.access_token);",
+                  "        pm.test('Access token saved', function () {",
+                  "            pm.expect(data.access_token).to.be.a('string').and.not.empty;",
+                  "        });",
+                  "    } else {",
+                  "        pm.test('Login returned an access token', function () {",
+                  "            pm.expect(data.access_token).to.exist;",
+                  "        });",
+                  "    }",
+                  "} else {",
+                  "    pm.test('Login succeeded', function () {",
+                  "        pm.expect(pm.response.code).to.equal(200);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Administrator",
-      "description": "Requires an administrator access token.",
+      "description": "Requires an administrator account. Run Authentication > Login as administrator first.",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -87,7 +191,7 @@
                   "if (pm.response.code >= 200 && pm.response.code < 300) {",
                   "    const data = pm.response.json();",
                   "    const value = data.id;",
-                  "    if (value) pm.collectionVariables.set(\"avatarId\", value);",
+                  "    if (value) pm.environment.set(\"avatarId\", value);",
                   "}"
                 ]
               }
@@ -141,7 +245,7 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}",
-            "description": ""
+            "description": "DESTRUCTIVE: permanently deletes this avatar if the API permits it. Do not run against an avatar that must be retained."
           }
         },
         {
@@ -197,7 +301,7 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/ai-tutor/admin/avatars/{{avatarId}}/gestures/{{gesture}}/asset",
-            "description": ""
+            "description": "DESTRUCTIVE: removes the selected gesture asset."
           }
         },
         {
@@ -277,7 +381,7 @@
                   "if (pm.response.code >= 200 && pm.response.code < 300) {",
                   "    const data = pm.response.json();",
                   "    const value = data.id;",
-                  "    if (value) pm.collectionVariables.set(\"modelId\", value);",
+                  "    if (value) pm.environment.set(\"modelId\", value);",
                   "}"
                 ]
               }
@@ -331,7 +435,7 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}",
-            "description": ""
+            "description": "DESTRUCTIVE: deletes the model configuration. Check dependencies first."
           }
         },
         {
@@ -340,7 +444,7 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}/download",
-            "description": ""
+            "description": "RESOURCE-INTENSIVE: starts a server-side model download. Check disk space and the configured HTTPS download URL before running."
           }
         },
         {
@@ -358,7 +462,7 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}/files",
-            "description": ""
+            "description": "DESTRUCTIVE: deletes downloaded model files from server storage. Do not run unless removal is intentional."
           }
         },
         {
@@ -367,14 +471,14 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/ai-tutor/admin/models/{{modelId}}/test",
-            "description": ""
+            "description": "May call the configured external AI provider and incur provider usage costs."
           }
         }
       ]
     },
     {
       "name": "Student",
-      "description": "Requires a student access token.",
+      "description": "Requires a student account. Most session operations also require valid parent tutor consent. Run Authentication > Login as student first.",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -426,7 +530,7 @@
                   "if (pm.response.code >= 200 && pm.response.code < 300) {",
                   "    const data = pm.response.json();",
                   "    const value = data.id;",
-                  "    if (value) pm.collectionVariables.set(\"sessionId\", value);",
+                  "    if (value) pm.environment.set(\"sessionId\", value);",
                   "}"
                 ]
               }
@@ -459,7 +563,7 @@
                   "if (pm.response.code >= 200 && pm.response.code < 300) {",
                   "    const messages = pm.response.json();",
                   "    if (Array.isArray(messages) && messages.length) {",
-                  "        pm.collectionVariables.set(\"messageId\", messages[messages.length - 1].id);",
+                  "        pm.environment.set(\"messageId\", messages[messages.length - 1].id);",
                   "    }",
                   "}"
                 ]

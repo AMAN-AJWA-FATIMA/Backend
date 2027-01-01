@@ -29,6 +29,14 @@ For the formal functional and non-functional requirements, see [`spec.md`](spec.
 - AI Tutor administration and student-facing tutor workflows.
 - Avatar and gesture assets, speech preview, AI model configuration and local model management.
 
+### User Registration and Roles
+
+- Public registration supports two account roles: `student` and `parent`. The default role is `student` when no role is specified. Administrator accounts cannot be created through public registration.
+
+- When a parent registers, the application creates a parent profile automatically. However, registration does not automatically link the parent to a student. The parent must use the student's invite code to establish the family link.
+
+
+
 The exact API contract is available from the running application at `/docs` and `/openapi.json`.
 
 ## Repository layout
@@ -205,54 +213,78 @@ npm run build
 
 **Docker development note:** the development Compose configuration publishes the API on host port `8001` (`8001:8000`), while the current Vite proxy target is `127.0.0.1:8000`. If using Vite with the Docker API, update the proxy target for that development session/configuration or run the native API on port 8000.
 
-## Running the Flutter client
+## Running the Flutter Client
 
-The Flutter project is in `mobile/`.
+The Flutter mobile application is located in `mobile/`. It supports Android, Web, and Linux desktop builds.
+
+### Prerequisites
+
+- Flutter SDK 3.50.4 (stable), with Dart 3.14.4.
+- Android SDK for Android builds.
+- Linux desktop build dependencies for Linux builds.
+
+### Install Dependencies
 
 ```bash
 cd mobile
+flutter --version
 flutter pub get
-flutter analyze
-flutter test
 ```
 
-The API base URL can be overridden with a Dart define:
+### Run Locally
 
 ```bash
 flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-For a Flutter web build:
+The API base URL depends on where the application is running:
+
+| Environment | API URL |
+|---|---|
+| Local computer / Flutter Web | `http://127.0.0.1:8000` |
+| Android emulator | `http://10.0.2.2:8000` |
+| Physical Android device | `http://YOUR_COMPUTER_LAN_IP:8000` |
+| Production | Your HTTPS backend URL |
+
+For a physical Android device, replace `YOUR_COMPUTER_LAN_IP` with the computer's reachable LAN IP address. The phone and computer must be able to communicate over the network.
+
+Override the API URL using:
 
 ```bash
-flutter build web --release \
-  --dart-define=API_BASE_URL=https://your-api.example.com
+--dart-define=API_BASE_URL=https://your-api.example.com
 ```
 
-Use an API address reachable from the target device. On a physical phone, `127.0.0.1` refers to the phone itself, not the development computer. Review `mobile/README.md` for client-specific setup and platform notes.
-
-## Database migrations
-
-Useful Alembic commands:
+### Run Tests and Static Analysis
 
 ```bash
-# Show the database revision
-alembic current
-
-# Show migration history
-alembic history
-
-# Apply all available migrations
-alembic upgrade head
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
 ```
 
-Create a migration during schema development only after reviewing the generated change:
+### Build the Application
+
+Android APK:
 
 ```bash
-alembic revision --autogenerate -m "describe schema change"
+flutter build apk --release --dart-define=API_BASE_URL=https://your-api.example.com
 ```
 
-Use Alembic to manage schema changes. Back up important data before applying migrations to an existing deployment.
+Output: `build/app/outputs/flutter-apk/app-release.apk`
+
+Flutter Web:
+
+```bash
+flutter build web --release --dart-define=API_BASE_URL=https://your-api.example.com
+```
+
+Linux desktop:
+
+```bash
+flutter build linux --release
+```
+
+For detailed platform-specific instructions, networking requirements, and troubleshooting, see [`mobile/README.md`](mobile/README.md).
 
 ## Administrator and curriculum utilities
 
@@ -297,8 +329,14 @@ cd tests/web
 npm ci
 npm test
 ```
+## Continuous Integration
 
-The GitHub Actions workflow is `.github/workflows/ci.yml`. It defines Python lint and test jobs, PostgreSQL migration verification, React checks/build, and legacy web tests. Check the workflow run for a particular commit to confirm its actual result. The workflow does not establish that Flutter has been tested in CI.
+The project uses separate GitHub Actions workflows for backend, web, and Flutter validation.
+
+- **`.github/workflows/ci.yml`** — Runs backend linting and tests, PostgreSQL migration verification, React checks and builds, and legacy web tests.
+- **`.github/workflows/flutter-mobile.yml`** — Runs Flutter formatting checks, static analysis, Flutter tests, and release builds for Android APK, Web, and Linux desktop.
+
+Both workflows run automatically for their configured push and pull request events. Check the GitHub Actions results for the relevant commit to verify the actual status of each workflow.
 
 ## API and Postman
 
