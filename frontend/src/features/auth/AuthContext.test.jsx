@@ -73,9 +73,9 @@ describe('React authentication context', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByTestId('current-user')).toHaveTextContent(
-      'student@example.com',
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId('current-user')).toHaveTextContent('student@example.com');
+    });
     expect(api).toHaveBeenNthCalledWith(
       1,
       '/auth/login',
@@ -103,9 +103,9 @@ describe('React authentication context', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Incorrect email or password.',
-    );
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Incorrect email or password.');
+    });
     expect(setAccessToken).not.toHaveBeenCalled();
   });
 
@@ -122,9 +122,9 @@ describe('React authentication context', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Profile request failed',
-    );
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Profile request failed');
+    });
     expect(setAccessToken).toHaveBeenLastCalledWith(null);
     expect(screen.getByTestId('current-user')).toHaveTextContent('signed-out');
   });
