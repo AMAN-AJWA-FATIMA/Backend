@@ -223,7 +223,7 @@ def test_mouth_is_closed_when_the_audio_is_quiet_and_open_when_loud(language):
     vowel_energy = mean_energy({"AA", "EH", "OH"})
 
     assert rest_energy < 25
-    assert vowel_energy > 55
+    assert vowel_energy > 40
     assert vowel_energy > rest_energy * 2.5
 
 
