@@ -1,11 +1,20 @@
 /* Parent-child linking, consent and the linked-children list. */
 /* ---------- family linking ---------- */
-function isMinor(dob){
-  if(!dob)return false;
-  const d=new Date(dob+"T00:00:00"),n=new Date();
-  let age=n.getFullYear()-d.getFullYear();
-  if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))age--;
-  return age<18;
+function getStudentAge(dob){
+  if(typeof dob!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(dob))return null;
+  const birth=new Date(`${dob}T00:00:00.000Z`);
+  if(Number.isNaN(birth.getTime())||birth.toISOString().slice(0,10)!==dob)return null;
+
+  const today=new Date();
+  const todayUtc=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()));
+  if(birth>todayUtc)return null;
+
+  let age=todayUtc.getUTCFullYear()-birth.getUTCFullYear();
+  if(
+    todayUtc.getUTCMonth()<birth.getUTCMonth()||
+    (todayUtc.getUTCMonth()===birth.getUTCMonth()&&todayUtc.getUTCDate()<birth.getUTCDate())
+  )age--;
+  return age;
 }
 $("generateInvite").onclick=async()=>{
   try{
@@ -59,11 +68,14 @@ async function loadChildren(){
   }
   $("childrenList").innerHTML=children.map((full,i)=>{
     const dob=full.date_of_birth,consent=full.parent_consent_given;
-    const consentBtn=dob&&isMinor(dob)&&!consent
-      ?`<button class="btn small primary consent-btn" data-student="${safe(full.user_id)}">Record parent consent</button>`
-      :consent?`<span class="pill">Consent saved ${safe(full.parent_consent_date||"")}</span>`
-      :dob&&!isMinor(dob)?`<span class="pill">Consent not required (18+)</span>`
-      :`<span class="pill warning">DOB required for consent check</span>`;
+    const age=getStudentAge(dob);
+    const consentBtn=age===null
+      ?`<span class="pill warning">Valid date of birth required for consent check</span>`
+      :age>=18
+        ?`<span class="pill">Consent not required (18+)</span>`
+        :consent
+          ?`<span class="pill">Consent saved ${safe(full.parent_consent_date||"")}</span>`
+          :`<button class="btn small primary consent-btn" data-student="${safe(full.user_id)}">Record parent consent</button>`;
     return `<div class="item"><div class="item-main"><div class="item-title">${safe(full.name)} <span class="pill purple">${safe(full.preferred_language||"")}</span></div><div class="item-meta">Grade: ${safe(gradeNames[i])} • School: ${safe(full.school||"—")} • DOB: ${safe(dob||"—")} • Exam: ${safe(full.exam_date||"—")}</div><div style="margin-top:8px">${consentBtn}</div></div></div>`;
   }).join("");
   document.querySelectorAll(".consent-btn").forEach(b=>b.onclick=async()=>{

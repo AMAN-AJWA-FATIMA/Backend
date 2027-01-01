@@ -75,6 +75,28 @@ def require_tutor_consent(db: Session, student_id: int) -> StudentProfile:
     if profile is None:
         raise HTTPException(status_code=403, detail="Student profile is required.")
 
+    dob = profile.date_of_birth
+    if dob is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Student date of birth is required before using the AI tutor.",
+        )
+
+    today = datetime.now(UTC).date()
+    if dob > today:
+        raise HTTPException(
+            status_code=403,
+            detail="Student date of birth cannot be in the future.",
+        )
+
+    age = today.year - dob.year
+    if (today.month, today.day) < (dob.month, dob.day):
+        age -= 1
+
+    # Adults can use the AI tutor without parental consent.
+    if age >= 18:
+        return profile
+
     if (
         not profile.parent_consent_given
         or profile.parent_consent_date is None

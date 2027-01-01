@@ -149,62 +149,110 @@ describe("Parent family workspace", () => {
     expect(api).not.toHaveBeenCalledWith("/family/link", expect.anything());
   });
 
-  it("allows parental consent when a linked student has no date of birth", async () => {
+  it("blocks consent when a linked student has no date of birth", async () => {
     api.mockImplementation(async (url) => {
       if (url === "/profiles/parent/me") return parentProfile;
-
       if (url === "/family/children") {
-        return [
-          {
-            user_id: 23,
-            name: "Student Without DOB",
-            grade_id: "grade-3",
-            school: "School Three",
-            exam_date: null,
-            preferred_language: "English",
-            date_of_birth: null,
-            parent_consent_given: false,
-            parent_consent_date: null,
-          },
-        ];
+        return [{
+          user_id: 23,
+          name: "Student Without DOB",
+          grade_id: "grade-3",
+          school: "School Three",
+          exam_date: null,
+          preferred_language: "English",
+          date_of_birth: null,
+          parent_consent_given: false,
+          parent_consent_date: null,
+        }];
       }
-
-      if (url.includes("/consent")) {
-        return {
-          student_id: 23,
-          consent_given: true,
-          consent_date: "2026-12-31T10:00:00Z",
-          consent_parent_id: 10,
-        };
-      }
-
       return [];
     });
 
     render(<ParentWorkspacePage />);
-
     fireEvent.click(screen.getByRole("tab", { name: "Link Student" }));
 
-    const consentButton = await screen.findByRole("button", {
-      name: "Give consent",
-    });
+    expect(await screen.findByText(
+      "Date of birth required or invalid for consent check",
+    )).toBeInTheDocument();
 
-    fireEvent.click(consentButton);
+    expect(screen.queryByRole("button", { name: "Give consent" }))
+      .not.toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(api).toHaveBeenCalledWith(
-        "/family/children/23/consent",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ consent_given: true }),
-        }),
-      );
-    });
-
-    expect(
-      await screen.findByText("Parental consent recorded successfully."),
-    ).toBeInTheDocument();
+    expect(api).not.toHaveBeenCalledWith(
+      "/family/children/23/consent", expect.anything(),
+    );
   });
+
+  it("does not request parental consent for an adult student", async () => {
+    api.mockImplementation(async (url) => {
+      if (url === "/profiles/parent/me") return parentProfile;
+      if (url === "/family/children") {
+        return [{
+          user_id: 24,
+          name: "Adult Student",
+          grade_id: "grade-4",
+          school: "School Four",
+          exam_date: null,
+          preferred_language: "English",
+          date_of_birth: "2000-01-01",
+          parent_consent_given: false,
+          parent_consent_date: null,
+        }];
+      }
+      return [];
+    });
+
+    render(<ParentWorkspacePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Link Student" }));
+
+    expect(await screen.findByText(
+      "Parental consent not required (18+)",
+    )).toBeInTheDocument();
+
+    expect(screen.queryByRole("button", { name: "Give consent" }))
+      .not.toBeInTheDocument();
+
+    expect(api).not.toHaveBeenCalledWith(
+      "/family/children/24/consent", expect.anything(),
+    );
+  });
+
+  it.each(["not-a-date", "2099-01-01"])(
+    "blocks consent for invalid or future DOB %s",
+    async (dateOfBirth) => {
+      api.mockImplementation(async (url) => {
+        if (url === "/profiles/parent/me") return parentProfile;
+        if (url === "/family/children") {
+          return [{
+            user_id: 25,
+            name: "Student With Invalid DOB",
+            grade_id: "grade-5",
+            school: "School Five",
+            exam_date: null,
+            preferred_language: "English",
+            date_of_birth: dateOfBirth,
+            parent_consent_given: false,
+            parent_consent_date: null,
+          }];
+        }
+        return [];
+      });
+
+      render(<ParentWorkspacePage />);
+      fireEvent.click(screen.getByRole("tab", { name: "Link Student" }));
+
+      expect(await screen.findByText(
+        "Date of birth required or invalid for consent check",
+      )).toBeInTheDocument();
+
+      expect(screen.queryByRole("button", { name: "Give consent" }))
+        .not.toBeInTheDocument();
+
+      expect(api).not.toHaveBeenCalledWith(
+        "/family/children/25/consent", expect.anything(),
+      );
+    },
+  );
 
   it("submits parental consent for a linked student", async () => {
     render(<ParentWorkspacePage />);

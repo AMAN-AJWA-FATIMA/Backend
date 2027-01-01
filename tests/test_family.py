@@ -236,7 +236,7 @@ def test_student_profile_creation_rejects_empty_name(client, db_session, name):
     assert response.status_code == 422
 
 
-def test_parent_consent_is_not_age_gated(client, db_session):
+def test_parent_cannot_grant_consent_to_adult_student(client, db_session):
     grade_id = create_grade(db_session)
     student_id, _ = create_student_profile(
         client,
@@ -275,12 +275,16 @@ def test_parent_consent_is_not_age_gated(client, db_session):
         headers=auth(parent_token),
         json={"consent_given": True},
     )
-    assert response.status_code == 200, response.text
-    assert response.json()["consent_given"] is True
-    assert response.json()["consent_parent_id"] == parent_id
+    assert response.status_code == 400
+    assert "only required for students under 18" in response.json()["detail"]
+
+    profile = db_session.get(StudentProfile, student_id)
+    assert profile.parent_consent_given is False
+    assert profile.parent_consent_date is None
+    assert profile.consent_parent_id is None
 
 
-def test_parent_can_grant_consent_without_student_date_of_birth(client, db_session):
+def test_parent_cannot_grant_consent_without_student_date_of_birth(client, db_session):
     grade_id = create_grade(db_session)
     student_id, _ = create_student_profile(
         client, db_session, "no-dob-student@example.com", grade_id, dob=None
@@ -312,8 +316,13 @@ def test_parent_can_grant_consent_without_student_date_of_birth(client, db_sessi
         headers=auth(parent_token),
         json={"consent_given": True},
     )
-    assert response.status_code == 200, response.text
-    assert response.json()["consent_given"] is True
+    assert response.status_code == 400
+    assert "date of birth is required" in response.json()["detail"]
+
+    profile = db_session.get(StudentProfile, student_id)
+    assert profile.parent_consent_given is False
+    assert profile.parent_consent_date is None
+    assert profile.consent_parent_id is None
 
 
 def test_parent_can_revoke_consent_and_cannot_revoke_another_parents_consent(

@@ -627,7 +627,12 @@ def grant_test_tutor_consent(db_session, user_id):
 def create_student_chat_session(client, db_session, user_id=1):
     avatar = create_avatar(client)
     if db_session.get(StudentProfile, user_id) is None:
-        create_student_profile(db_session, user_id=user_id, language="Urdu")
+        create_student_profile(
+            db_session,
+            user_id=user_id,
+            language="Urdu",
+            date_of_birth=date.today().replace(year=date.today().year - 12),
+        )
 
     grant_test_tutor_consent(db_session, user_id)
 
@@ -868,6 +873,44 @@ def test_minor_without_parental_consent_cannot_send_chat_message(
 
     assert response.status_code == 403
     assert "Parent consent is required" in response.json()["detail"]
+
+
+def test_adult_student_can_start_tutor_session_without_parental_consent(
+    client, db_session
+):
+    avatar = create_avatar(client)
+    create_student_profile(
+        db_session,
+        date_of_birth=date(2000, 1, 1),
+    )
+
+    set_role(client, "student")
+
+    response = client.post(
+        "/ai-tutor/sessions",
+        json={"avatar_id": avatar["id"]},
+    )
+
+    assert response.status_code == 201, response.text
+    profile = db_session.get(StudentProfile, 1)
+    assert profile.parent_consent_given is False
+    assert profile.parent_consent_date is None
+    assert profile.consent_parent_id is None
+
+
+def test_student_without_date_of_birth_cannot_start_tutor_session(client, db_session):
+    avatar = create_avatar(client)
+    create_student_profile(db_session, date_of_birth=None)
+
+    set_role(client, "student")
+
+    response = client.post(
+        "/ai-tutor/sessions",
+        json={"avatar_id": avatar["id"]},
+    )
+
+    assert response.status_code == 403
+    assert "date of birth is required" in response.json()["detail"]
 
 
 def test_minor_without_parental_consent_cannot_start_tutor_session(client, db_session):

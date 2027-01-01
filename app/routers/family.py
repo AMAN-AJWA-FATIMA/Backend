@@ -254,6 +254,33 @@ def record_parent_consent(
     verify_parent_student_access(db, parent.id, student_id)
     profile = require_student_profile(db, student_id)
 
+    dob = profile.date_of_birth
+    if dob is None:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Student date of birth is required before parental "
+                "consent can be recorded."
+            ),
+        )
+
+    today = now_utc().date()
+    if dob > today:
+        raise HTTPException(
+            status_code=400,
+            detail="Student date of birth cannot be in the future.",
+        )
+
+    age = today.year - dob.year
+    if (today.month, today.day) < (dob.month, dob.day):
+        age -= 1
+
+    if age >= 18:
+        raise HTTPException(
+            status_code=400,
+            detail="Parental consent is only required for students under 18.",
+        )
+
     profile.parent_consent_given = True
     profile.parent_consent_date = now_utc()
     profile.consent_parent_id = parent.id

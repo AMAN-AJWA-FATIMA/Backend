@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'screens/admin/admin_common.dart';
 import 'screens/student/student_profile.dart';
 import 'services/api.dart';
+import 'services/consent_utils.dart';
 import 'theme/app_theme.dart';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -2881,26 +2882,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
     }
   }
 
-  bool? isMinor(dynamic dateOfBirth) {
-    if (dateOfBirth == null || dateOfBirth.toString().isEmpty) {
-      return null;
-    }
-
-    final dob = DateTime.tryParse(dateOfBirth.toString());
-    if (dob == null) return null;
-
-    // The backend calculates age from the UTC date.
-    final today = DateTime.now().toUtc();
-    var age = today.year - dob.year;
-
-    if (today.month < dob.month ||
-        (today.month == dob.month && today.day < dob.day)) {
-      age--;
-    }
-
-    return age < 18;
-  }
-
   Future<void> updateConsent(dynamic userId, {required bool grant}) async {
     final id = userId.toString();
     if (updatingConsent.contains(id)) return;
@@ -2956,30 +2937,31 @@ class _ParentDashboardState extends State<ParentDashboard> {
   }
 
   Widget consentControls(dynamic child) {
-    final minor = isMinor(child['date_of_birth']);
+    final consentStatus = studentConsentStatus(child['date_of_birth']);
     final consentGiven = child['parent_consent_given'] == true;
     final busy = updatingConsent.contains(child['user_id'].toString());
 
     final String status;
-    if (minor == null) {
-      status = 'Tutor consent: Date of birth is required for consent actions';
-    } else if (!minor) {
+    if (consentStatus == StudentConsentStatus.dateOfBirthRequired) {
+      status = 'Tutor consent: A valid date of birth is required';
+    } else if (consentStatus == StudentConsentStatus.adult) {
       status = 'Tutor consent: Not required (18+)';
+    } else if (consentGiven) {
+      final recordedDate =
+          child['parent_consent_date']?.toString() ?? 'Date unavailable';
+      status = 'Tutor consent: Granted — recorded $recordedDate';
     } else {
-      status = consentGiven
-          ? 'Tutor consent: Granted'
-          : 'Tutor consent: Not granted';
+      status = 'Tutor consent: Not granted';
     }
 
-    // Adults need no consent, but an existing one can still be withdrawn.
-    final showButton = minor != false || consentGiven;
+    final showButton = consentStatus == StudentConsentStatus.under18;
 
     return Row(
       children: [
         Expanded(child: Text(status)),
         if (showButton)
           TextButton(
-            onPressed: minor == null || busy
+            onPressed: busy
                 ? null
                 : consentGiven
                 ? () => confirmRevoke(child['user_id'])

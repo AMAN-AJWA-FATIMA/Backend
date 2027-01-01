@@ -44,6 +44,43 @@ function formatDate(value) {
   return date.toLocaleDateString();
 }
 
+function getStudentAge(dateOfBirth) {
+  if (
+    typeof dateOfBirth !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)
+  ) {
+    return null;
+  }
+
+  const birthDate = new Date(`${dateOfBirth}T00:00:00.000Z`);
+
+  if (
+    Number.isNaN(birthDate.getTime()) ||
+    birthDate.toISOString().slice(0, 10) !== dateOfBirth
+  ) {
+    return null;
+  }
+
+  const now = new Date();
+  const today = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+
+  if (birthDate > today) return null;
+
+  let age = today.getUTCFullYear() - birthDate.getUTCFullYear();
+
+  if (
+    today.getUTCMonth() < birthDate.getUTCMonth() ||
+    (today.getUTCMonth() === birthDate.getUTCMonth() &&
+      today.getUTCDate() < birthDate.getUTCDate())
+  ) {
+    age -= 1;
+  }
+
+  return age;
+}
+
 export default function ParentWorkspacePage() {
   const { user } = useAuth();
 
@@ -613,7 +650,15 @@ export default function ParentWorkspacePage() {
                       View curriculum
                     </button>
 
-                    {child.parent_consent_given ? (
+                    {getStudentAge(child.date_of_birth) === null ? (
+                      <span className="consent-status">
+                        Date of birth required or invalid for consent check
+                      </span>
+                    ) : getStudentAge(child.date_of_birth) >= 18 ? (
+                      <span className="consent-status">
+                        Parental consent not required (18+)
+                      </span>
+                    ) : child.parent_consent_given ? (
                       <span className="consent-status">
                         <ShieldCheck size={15} />
                         Consent recorded:{" "}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/api.dart';
+import '../../services/consent_utils.dart';
 
 const _gradient = LinearGradient(
   colors: [Color(0xFF8F7AB8), Color(0xFF7A64A8)],
@@ -364,6 +365,84 @@ class _FamilyScreenState extends State<FamilyScreen> {
     await loadChildren();
   });
 
+  Future<void> confirmRevoke(dynamic userId) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Revoke tutor consent?'),
+        content: const Text(
+          'This will disable AI tutor access for this child.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Revoke'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true || !mounted) return;
+
+    await run(() async {
+      await Api.instance.post('/family/children/$userId/consent/revoke');
+      await loadChildren();
+    }, 'Parental consent revoked successfully.');
+  }
+
+  Widget consentControls(Map<String, dynamic> child) {
+    final consentStatus = studentConsentStatus(child['date_of_birth']);
+    final consentGiven = child['parent_consent_given'] == true;
+
+    if (consentStatus == StudentConsentStatus.dateOfBirthRequired) {
+      return _muted(
+        context,
+        'Tutor consent: A valid date of birth is required. No consent action is available.',
+      );
+    }
+
+    if (consentStatus == StudentConsentStatus.adult) {
+      return _muted(context, 'Tutor consent: Not required (18+).');
+    }
+
+    if (consentGiven) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Chip(
+            avatar: const Icon(Icons.verified_user_outlined, size: 15),
+            label: Text(
+              'Consent recorded: ${_date(child['parent_consent_date'])}',
+            ),
+          ),
+          TextButton(
+            onPressed: busy ? null : () => confirmRevoke(child['user_id']),
+            child: const Text('Revoke consent'),
+          ),
+        ],
+      );
+    }
+
+    return GradientButton(
+      'Give consent',
+      busy
+          ? null
+          : () => run(() async {
+              await Api.instance.post(
+                '/family/children/${child['user_id']}/consent',
+                data: {'consent_given': true},
+              );
+              await loadChildren();
+            }, 'Parental consent recorded successfully.'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PageList(
@@ -522,29 +601,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                       icon: const Icon(Icons.menu_book_outlined, size: 15),
                       label: const Text('View curriculum'),
                     ),
-                    if (child['parent_consent_given'] == true)
-                      Chip(
-                        avatar: const Icon(
-                          Icons.verified_user_outlined,
-                          size: 15,
-                        ),
-                        label: Text(
-                          'Consent recorded: ${_date(child['parent_consent_date'])}',
-                        ),
-                      )
-                    else
-                      GradientButton(
-                        'Give consent',
-                        busy
-                            ? null
-                            : () => run(() async {
-                                await Api.instance.post(
-                                  '/family/children/${child['user_id']}/consent',
-                                  data: {'consent_given': true},
-                                );
-                                await loadChildren();
-                              }, 'Parental consent recorded successfully.'),
-                      ),
+                    consentControls(child),
                   ],
                 ),
               ],
